@@ -555,7 +555,7 @@ async def on_payment_approved(bot, db, user, amount: int) -> int:
         language = "kk" if getattr(user, "kazakh", False) else language_of(user.language)
         try:
             from services import site_mode
-            if not site_mode.ON:      # sayt rejimida botda to'lov/bonus summasi yozilmaydi
+            if not site_mode.active():      # sayt rejimida botda to'lov/bonus summasi yozilmaydi
                 await bot.send_message(user.telegram_id, T.BONUS_PAID[language].replace(
                     "{amount}", f"{bonus:,}".replace(",", " ")))
         except Exception as exc:
@@ -640,7 +640,7 @@ async def _enabled(name: str) -> bool:
     from database.database import Database
     from services import site_mode
 
-    if site_mode.ON:        # sayt rejimida botdan «bonus bilan to'ldiring» xabarlari ketmaydi
+    if site_mode.active():        # sayt rejimida botdan «bonus bilan to'ldiring» xabarlari ketmaydi
         return False
     try:
         return bool(await Database().get_feature_status(name))

@@ -641,6 +641,10 @@ def reasoning_for(max_tokens: int, model: str):
     Faqat daraja qo'llaydigan modellarda (masalan DeepSeek) OpenRouter byudjetni eng yaqin darajaga aylantiradi.
     """
     setting = (config.PREMIUM_REASONING or "").strip().lower()
+    from services import sub_bots
+    own = sub_bots.toggle("ai_reasoning")      # qo'shimcha bot o'zi tanlagan bo'lsa — o'shanisi
+    if own is not None:
+        setting = (config.REASONING_SHARE if own else "none").strip().lower()
     answer = int(max_tokens or 0)
     if not setting:
         return None, answer
@@ -699,14 +703,16 @@ def _request(kind: str, payload: dict, timeout: int = 180,
     yoki `accept` uni rad etsa ham keyingi model sinaladi. Ilgari bunday
     javob "muvaffaqiyatli" hisoblanib, slayd jimgina tashlab ketilardi.
     """
-    if not config.OPENROUTER_API_KEY:
+    from services import sub_bots
+    api_key = sub_bots.key("openrouter") or config.OPENROUTER_API_KEY    # qo'shimcha botning o'z kaliti
+    if not api_key:
         raise RuntimeError(
             "OpenRouter kaliti topilmadi — muhitda AI_INTEGRATIONS_OPENROUTER_API_KEY "
             "yoki OPENROUTER_API_KEY bo'lishi kerak"
         )
 
     headers = {
-        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
     chain = _models(kind)

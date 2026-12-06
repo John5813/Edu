@@ -38,7 +38,35 @@ if not BOT_TOKEN:
 # TOGETHER_API_KEY is optional - images won't be generated if not provided
 
 # Admin configuration
-ADMIN_IDS = list(map(int, filter(None, os.getenv("ADMIN_IDS", "5304482470").split(",")))) if os.getenv("ADMIN_IDS") else [5304482470]
+class _AdminIds(list):
+    """Markaziy adminlar ro'yxati, qo'shimcha botlar kontekstini hisobga oladi (`services/sub_bots.py`).
+
+    Markaziy botda — oddiy ro'yxat. Qo'shimcha bot yangilanishida:
+      * `x in ADMIN_IDS` — admin paneliga kira oladimi (markaziy adminlar + shu botning yangi adminlari);
+      * `for a in ADMIN_IDS` — to'lov cheklari va admin xabarlari kimga ketadi (botning admin rejimi:
+        asosiy / yangi / asosiy + yangi).
+    """
+
+    @staticmethod
+    def _bot():
+        import sys
+        module = sys.modules.get("services.sub_bots")
+        return module.current() if module is not None else None
+
+    def __contains__(self, item) -> bool:
+        record = self._bot()
+        if record is not None and item in record.admins:
+            return True
+        return list.__contains__(self, item)
+
+    def __iter__(self):
+        record = self._bot()
+        if record is None:
+            return list.__iter__(self)
+        return iter(record.receipt_admins(list.__iter__(self)))
+
+
+ADMIN_IDS = _AdminIds(map(int, filter(None, os.getenv("ADMIN_IDS", "5304482470").split(",")))) if os.getenv("ADMIN_IDS") else _AdminIds([5304482470])
 
 # Database configuration
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///bot.db")
@@ -47,6 +75,29 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///bot.db")
 PAYMENT_CARD = os.getenv("PAYMENT_CARD", "9860160606136655")
 PAYMENT_CARD_2 = os.getenv("PAYMENT_CARD_2", "9860160104562378")
 PAYMENT_CARD_OWNER = os.getenv("PAYMENT_CARD_OWNER", "Moʻydinov Javlonbek")
+
+
+def payment_card_groups():
+    """To'lov kartalari egasi bo'yicha: [(kartalar ro'yxati, egasining ismi), ...].
+
+    Qo'shimcha bot (`services/sub_bots.py`): `card_mode` "new" — faqat botning o'z kartasi,
+    "mix" — markaziy kartalar + botning kartasi, "main" — markaziy `PAYMENT_CARD`, `PAYMENT_CARD_2`."""
+    import sys
+    module = sys.modules.get("services.sub_bots")
+    record = module.current() if module is not None else None
+    central = ([c for c in (PAYMENT_CARD, PAYMENT_CARD_2) if c], PAYMENT_CARD_OWNER)
+    if record is None or not record.cards or record.card_mode not in ("new", "mix"):
+        return [central]
+    own = (list(record.cards), record.card_owner)
+    return [own] if record.card_mode == "new" else [central, own]
+
+
+def payment_cards():
+    """Barcha to'lov kartalari va egasi: (kartalar ro'yxati, egasining ismi — bir nechta bo'lsa « / » bilan)."""
+    groups = payment_card_groups()
+    cards = [c for group, _ in groups for c in group]
+    owners = list(dict.fromkeys(owner for _, owner in groups if owner))
+    return cards, " / ".join(owners)
 
 # Click (SHOP API, services/click_pay.py). Kalitlar Click kabinetidan (merchant.click.uz → Sozlamalar).
 # Uchalasi (SERVICE_ID, MERCHANT_ID, SECRET_KEY) bo'lsa — Click tugmasi botda ham, saytda ham chiqadi.

@@ -4332,9 +4332,14 @@ async def help_handler(message: Message, state: FSMContext, user_lang: str):
     """Handles the 'Help' button click."""
     await state.clear()
 
-    help_text = get_text(user_lang, "help_text")
-
     from bot.keyboards import get_help_keyboard
+    from bot.handlers import sub_bots as _sub_bots_ui
+    own = _sub_bots_ui.help_text(user_lang)       # qo'shimcha bot: o'z nomi va o'z xizmatlari bilan
+    if own is not None:
+        return await message.answer(own, reply_markup=get_help_keyboard(user_lang), parse_mode="HTML",
+                                    disable_web_page_preview=True)
+
+    help_text = get_text(user_lang, "help_text")
     await message.answer(
         help_text,
         reply_markup=get_help_keyboard(user_lang),

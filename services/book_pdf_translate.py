@@ -339,9 +339,10 @@ def extract_blocks(doc, source_lang: str, pages=None,
 
 def _client():
     from openai import AsyncOpenAI
+    from services import sub_bots
 
     return AsyncOpenAI(
-        api_key=(os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY")
+        api_key=(sub_bots.key("openrouter") or os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY")
                  or os.environ.get("OPENROUTER_API_KEY") or "dummy-key"),
         base_url=(os.environ.get("AI_INTEGRATIONS_OPENROUTER_BASE_URL")
                   or os.environ.get("OPENROUTER_BASE_URL")

@@ -285,7 +285,8 @@ def photos_enabled() -> bool:
         return False
     if flag in ("1", "true", "yes", "on", "ha"):
         return True
-    return bool(os.getenv("TOGETHER_API_KEY"))
+    from services import sub_bots
+    return bool(sub_bots.key("together") or os.getenv("TOGETHER_API_KEY"))
 
 
 def photo_blocks(page: str) -> List[Tuple[int, int, str]]:

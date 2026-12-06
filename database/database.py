@@ -178,7 +178,8 @@ async def init_db():
                 file_id TEXT NOT NULL,
                 file_type TEXT NOT NULL,
                 is_active BOOLEAN DEFAULT 1,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                bot_id INTEGER NOT NULL DEFAULT 0
             )
         """)
 
@@ -410,6 +411,29 @@ async def _log_spend(db, telegram_id: int, amount: int) -> None:
         await db.execute("INSERT INTO balance_spends (telegram_id, amount) VALUES (?, ?)", (telegram_id, int(amount)))
     except Exception as exc:          # eski bazada jadval hali yaratilmagan bo'lishi mumkin
         logger.warning(f"Balans yechimi yozilmadi: {exc}")
+
+
+_SAMPLE_COLUMN_READY = False
+
+
+def _sample_owner() -> int:
+    """Namuna egasi: 0 — markaziy bot, aks holda qo'shimcha botning ID si."""
+    from services import sub_bots
+    record = sub_bots.current()
+    return record.bot_id if record is not None else 0
+
+
+async def _sample_bot_column(db) -> None:
+    """`sample_files.bot_id` (keyin qo'shilgan ustun): yo'q bo'lsa qo'shiladi. Jadval markaziy (umumiy)."""
+    global _SAMPLE_COLUMN_READY
+    if _SAMPLE_COLUMN_READY:
+        return
+    async with db.execute("SELECT * FROM sample_files LIMIT 0") as cursor:
+        columns = [c[0] for c in cursor.description or ()]
+    if "bot_id" not in columns:
+        await db.execute("ALTER TABLE sample_files ADD COLUMN bot_id INTEGER NOT NULL DEFAULT 0")
+        await db.commit()
+    _SAMPLE_COLUMN_READY = True
 
 
 class Database:
@@ -836,6 +860,13 @@ class Database:
 
     async def get_feature_status(self, feature_name: str, default: bool = True) -> bool:
         """Get feature toggle status (`default` — admin hali tanlamagan bo'lsa)."""
+        from services import sub_bots
+        if sub_bots.current() is not None:
+            # Qo'shimcha bot: 4 ta funksiya shu botning o'zida, ba'zilari doim o'chiq, qolgani — markaziy.
+            if feature_name in sub_bots.BOT_TOGGLES:
+                return sub_bots.toggle(feature_name, default)
+            if feature_name in sub_bots.BOT_DISABLED:
+                return False
         async with aiosqlite.connect(DATABASE_FILE) as db:
             async with db.execute(
                 "SELECT is_enabled FROM feature_toggles WHERE feature_name = ?",
@@ -846,6 +877,12 @@ class Database:
 
     async def set_feature_status(self, feature_name: str, is_enabled: bool):
         """Set feature toggle status"""
+        from services import sub_bots
+        if sub_bots.current() is not None:
+            # Qo'shimcha bot markaziy sozlamani o'zgartira olmaydi — faqat o'zining 4 ta funksiyasini.
+            if feature_name in sub_bots.BOT_TOGGLES:
+                await sub_bots.set_toggle(feature_name, is_enabled)
+            return
         async with aiosqlite.connect(DATABASE_FILE) as db:
             await db.execute(
                 "INSERT OR REPLACE INTO feature_toggles (feature_name, is_enabled) VALUES (?, ?)",
@@ -955,11 +992,14 @@ class Database:
 
     @staticmethod
     async def get_active_sample_files() -> List[Dict]:
-        """Get only active sample files"""
+        """Admin «📁 Namunalar boshqaruvi» ro'yxati: shu botning o'z namunalari
+        (markaziy botda — markaziy, qo'shimcha botda — faqat o'sha bot admini qo'shganlari)."""
         async with aiosqlite.connect(DATABASE_FILE) as db:
+            await _sample_bot_column(db)
             db.row_factory = aiosqlite.Row
             async with db.execute(
-                "SELECT * FROM sample_files WHERE is_active = 1 ORDER BY created_at DESC"
+                "SELECT * FROM sample_files WHERE is_active = 1 AND bot_id = ? ORDER BY created_at DESC",
+                (_sample_owner(),)
             ) as cursor:
                 rows = await cursor.fetchall()
                 return [dict(row) for row in rows]
@@ -1313,12 +1353,13 @@ class Database:
 
     @staticmethod
     async def add_sample_file(title: str, description: str, file_id: str, file_type: str) -> bool:
-        """Add a new sample file"""
+        """Add a new sample file (qo'shimcha botda — shu botning o'z namunasi)"""
         try:
             async with aiosqlite.connect(DATABASE_FILE) as db:
+                await _sample_bot_column(db)
                 await db.execute(
-                    "INSERT INTO sample_files (title, description, file_id, file_type) VALUES (?, ?, ?, ?)",
-                    (title, description, file_id, file_type)
+                    "INSERT INTO sample_files (title, description, file_id, file_type, bot_id) VALUES (?, ?, ?, ?, ?)",
+                    (title, description, file_id, file_type, _sample_owner())
                 )
                 await db.commit()
                 return True
@@ -1328,23 +1369,34 @@ class Database:
 
     @staticmethod
     async def get_all_sample_files() -> List[Dict]:
-        """Get all active sample files"""
+        """Mijozga ko'rsatiladigan namunalar.
+
+        Markaziy bot — markaziy namunalar. Qo'shimcha bot — o'z admini qo'shganlari; hali yo'q bo'lsa,
+        markaziy namunalardan faqat shu bot taklif qiladigan xizmatlarnikilari (`sub_bots.sample_allowed`)."""
+        owner = _sample_owner()
         async with aiosqlite.connect(DATABASE_FILE) as db:
+            await _sample_bot_column(db)
             db.row_factory = aiosqlite.Row
-            async with db.execute(
-                "SELECT * FROM sample_files WHERE is_active = 1 ORDER BY created_at DESC"
-            ) as cursor:
-                rows = await cursor.fetchall()
-                return [dict(row) for row in rows]
+            query = "SELECT * FROM sample_files WHERE is_active = 1 AND bot_id = ? ORDER BY created_at DESC"
+            async with db.execute(query, (owner,)) as cursor:
+                rows = [dict(row) for row in await cursor.fetchall()]
+            if rows or not owner:
+                return rows
+            async with db.execute(query, (0,)) as cursor:
+                central = [dict(row) for row in await cursor.fetchall()]
+        from services import sub_bots
+        return [row for row in central
+                if sub_bots.sample_allowed(f"{row.get('title') or ''} {row.get('description') or ''}")]
 
     @staticmethod
     async def delete_sample_file(sample_id: int) -> bool:
-        """Delete a sample file (soft delete)"""
+        """Delete a sample file (soft delete) — faqat shu botning o'z namunasi."""
         try:
             async with aiosqlite.connect(DATABASE_FILE) as db:
+                await _sample_bot_column(db)
                 await db.execute(
-                    "UPDATE sample_files SET is_active = 0 WHERE id = ?",
-                    (sample_id,)
+                    "UPDATE sample_files SET is_active = 0 WHERE id = ? AND bot_id = ?",
+                    (sample_id, _sample_owner())
                 )
                 await db.commit()
                 return True

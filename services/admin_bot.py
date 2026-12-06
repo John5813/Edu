@@ -34,7 +34,7 @@ def make(**session_kwargs):
 
 def active() -> bool:
     from services import site_mode
-    return BOT is not None and site_mode.ON
+    return BOT is not None and site_mode.active()
 
 
 def for_admins(bot):

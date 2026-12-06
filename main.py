@@ -504,6 +504,10 @@ async def main():
 
     dp = Dispatcher(storage=MemoryStorage())
     webapp.DISPATCHER = dp
+    # Bot liniyasi (admin «🤖 Botlar»): qo'shimcha botdan kelgan yangilanish o'sha bot kontekstida ishlaydi —
+    # o'z bazasi, adminlari, imkoniyatlari va kalitlari bilan (services/sub_bots.py).
+    from services import sub_bots as _sub_bots
+    dp.update.outer_middleware(_sub_bots.context_middleware)
     # Alohida admin-bot (ixtiyoriy, ADMIN_BOT_TOKEN): sayt rejimida to'lov/chek xabarlari adminlarga shu bot orqali.
     from services import admin_bot as _admin_bot
     admin_bot = _admin_bot.make(**_bot_session_kwargs())
@@ -598,8 +602,13 @@ async def main():
     from bot.middlewares import UzScriptMiddleware
     dp.message.middleware(UzScriptMiddleware())
     dp.callback_query.middleware(UzScriptMiddleware())
+    # Qo'shimcha botda tanlanmagan imkoniyatlar va markaziy admin bo'limlari yopiq.
+    from bot.handlers import sub_bots as sub_bots_handler
+    dp.message.outer_middleware(sub_bots_handler.SubBotGate())
+    dp.callback_query.outer_middleware(sub_bots_handler.SubBotGate())
     
     # Register handlers - important order: specific handlers first, catch-all last!
+    dp.include_router(sub_bots_handler.router)  # «🤖 Botlar» — faqat markaziy botda
     dp.include_router(admin.router)  # Admin commands first
     # «Sayt rejimi» (admin tugmasi): yoqilsa xizmat tugmalari saytda ochiladi; o'chiq bo'lsa hech narsani ushlamaydi.
     from bot.handlers import site_mode as site_mode_handler
@@ -714,11 +723,19 @@ async def main():
     # Xotira/disk tugashidan OLDIN adminga xabar; brauzer va node jarayonlari Linux uchun "birinchi qurbon".
     from services import memory_watch
     memory_task = asyncio.create_task(memory_watch.run())
+    # Markaziy botga ulangan botlar (admin «🤖 Botlar»): har biri o'z kaliti bilan shu dispatcher'da.
+    try:
+        started = await _sub_bots.start_all(dp, _bot_session_kwargs)
+        if started:
+            logger.info("Qo'shimcha botlar ishga tushdi: %d ta", started)
+    except Exception as exc:
+        logger.error("Qo'shimcha botlar ishga tushmadi: %s", exc)
 
     try:
         await stop_event.wait()
     finally:
         logger.info("Cancelling tasks...")
+        await _sub_bots.stop_all()
         for task in (polling_task, web_task, cleanup_task, report_task, web_jobs_task, reengage_task, memory_task):
             task.cancel()
         await asyncio.gather(polling_task, web_task, cleanup_task, report_task, web_jobs_task, reengage_task,

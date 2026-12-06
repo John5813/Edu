@@ -104,6 +104,10 @@ async def available() -> bool:
     """Mijozga Payme tugmasini ko'rsatish mumkinmi: kalitlar bor va admin paneldan o'chirilmagan."""
     if not enabled():
         return False
+    from services import sub_bots
+    record = sub_bots.current()
+    if record is not None and not record.gateways:   # qo'shimcha bot: faqat «asosiy + yangi admin» rejimida
+        return False
     try:
         from database.database import Database
         return bool(await Database().get_feature_status(FEATURE))
@@ -129,8 +133,10 @@ def pay_url(order_id: int, amount: int, return_url: str = "", lang: str = "uz") 
     """Payme checkout havolasi (summa tiyinda). `return_url` bo'lmasa — sozlamadagi yoki bot."""
     import webapp
 
-    return_url = return_url or config.PAYME_RETURN_URL or (
-        f"https://t.me/{webapp.BOT_USERNAME}" if webapp.BOT_USERNAME else "")
+    from services import sub_bots
+    own = sub_bots.username()
+    return_url = return_url or (config.PAYME_RETURN_URL if sub_bots.current() is None else "") or (
+        f"https://t.me/{own}" if own else "")
     parts = [f"m={config.PAYME_MERCHANT_ID}", f"ac.{config.PAYME_ACCOUNT}={order_id}", f"a={int(amount) * 100}",
              f"l={lang if lang in ('uz', 'ru', 'en') else 'uz'}"]
     if return_url:
@@ -143,6 +149,8 @@ async def new_payment(telegram_id: int, amount, source: str, return_url: str = "
     """Buyurtma yaratib, Payme to'lov havolasini qaytaradi."""
     amount = valid_amount(amount)
     order_id = await orders.create_order(telegram_id, amount, source)
+    from services import sub_bots
+    await sub_bots.remember_payment("payme", order_id)          # qo'shimcha botdan — pul o'sha botga tushadi
     log.info("Payme buyurtma %s: %s so'm (%s, %s)", order_id, amount, telegram_id, source)
     return pay_url(order_id, amount, return_url, lang)
 
@@ -366,7 +374,14 @@ async def handle(body, auth_header: str) -> Dict:
 
 async def _refund(order: Dict, tx: Dict, reason) -> None:
     """Payme qaytargan to'lov: balansdan yechish (yetmasa — manfiyga), to'lov yozuvi rad etilgan."""
+    from services import sub_bots
+    with sub_bots.using(await sub_bots.payment_origin("payme", order["id"])):
+        return await _refund_here(order, tx, reason)
+
+
+async def _refund_here(order: Dict, tx: Dict, reason) -> None:
     import webapp
+    from services import sub_bots
     from database.database import Database
 
     if not await Database.charge_balance(order["telegram_id"], order["amount"]):
@@ -380,15 +395,24 @@ async def _refund(order: Dict, tx: Dict, reason) -> None:
     log.info("Payme to'lovi %s qaytarildi (sabab %s)%s", tx["payme_id"], reason, note)
     for admin_id in config.ADMIN_IDS:
         try:
-            await webapp.BOT.send_message(admin_id, f"↩️ Payme to'lovi qaytarildi: {order['amount']:,} so'm · "
+            await (sub_bots.current_bot() or webapp.BOT).send_message(admin_id, f"↩️ Payme to'lovi qaytarildi: {order['amount']:,} so'm · "
                                                     f"mijoz {order['telegram_id']}{note}", disable_notification=True)
         except Exception as exc:
             log.debug("Adminga Payme qaytarish xabari yuborilmadi: %s", exc)
 
 
 async def _credit(order: Dict) -> int:
-    """To'lov yozuvi (`source='payme'`) va chek tasdig'i bilan bir xil balans oqimi."""
+    """To'lov yozuvi (`source='payme'`) va chek tasdig'i bilan bir xil balans oqimi.
+
+    Buyurtma qo'shimcha botdan ochilgan bo'lsa — o'sha botning bazasi, adminlari va boti bilan."""
+    from services import sub_bots
+    with sub_bots.using(await sub_bots.payment_origin("payme", order["id"])):
+        return await _credit_here(order)
+
+
+async def _credit_here(order: Dict) -> int:
     import webapp
+    from services import sub_bots
     from bot.handlers.admin import credit_approved_payment
     from database.database import Database
 
@@ -397,7 +421,7 @@ async def _credit(order: Dict) -> int:
         raise RuntimeError(f"mijoz topilmadi: {order['telegram_id']}")
     payment_id = await Database.create_payment(user.id, order["amount"], "", "payme")
     payment = await Database.get_payment_by_id(payment_id)
-    bot = webapp.BOT
+    bot = sub_bots.current_bot() or webapp.BOT
     text = f"✅ Payme orqali to'lov qabul qilindi! {order['amount']:,} so'm hisobingizga qo'shildi."
     try:
         await credit_approved_payment(bot, Database, payment, user_message=text)

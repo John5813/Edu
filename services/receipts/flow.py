@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -35,12 +36,19 @@ class Outcome:
 
 
 def card_tails() -> tuple:
-    return tuple(c[-4:] for c in (config.PAYMENT_CARD, config.PAYMENT_CARD_2) if c)
+    return tuple(c[-4:] for c in config.payment_cards()[0])
 
 
 def owner_keys() -> tuple:
+    from services import sub_bots
+    record = sub_bots.current()
     raw = os.getenv("RECEIPT_RECEIVER_NAMES", "JAVLONBEK")
-    return tuple(x.strip().upper() for x in raw.split(",") if x.strip())
+    central = tuple(x.strip().upper() for x in raw.split(",") if x.strip())
+    if record is None or not record.card_owner or record.card_mode not in ("new", "mix"):
+        return central
+    # Qo'shimcha botning o'z kartasi: qabul qiluvchi shu karta egasining ismi bo'yicha ham tekshiriladi.
+    own = tuple(w.upper() for w in re.split(r"[\s.,'ʻʼ`‘’-]+", record.card_owner) if len(w) >= 3)
+    return own if record.card_mode == "new" else tuple(dict.fromkeys(central + own))
 
 
 def _lang(lang: str) -> str:

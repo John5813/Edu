@@ -76,6 +76,10 @@ async def available() -> bool:
     """
     if not enabled():
         return False
+    from services import sub_bots
+    record = sub_bots.current()
+    if record is not None and not record.gateways:   # qo'shimcha bot: faqat «asosiy + yangi admin» rejimida
+        return False
     try:
         from database.database import Database
         return bool(await Database().get_feature_status(FEATURE))
@@ -108,8 +112,10 @@ def pay_url(invoice_id: int, amount: int, return_url: str = "") -> str:
 
     params = {"service_id": config.CLICK_SERVICE_ID, "merchant_id": config.CLICK_MERCHANT_ID,
               "amount": int(amount), "transaction_param": invoice_id}
-    return_url = return_url or config.CLICK_RETURN_URL or (
-        f"https://t.me/{webapp.BOT_USERNAME}" if webapp.BOT_USERNAME else "")
+    from services import sub_bots
+    own = sub_bots.username()
+    return_url = return_url or (config.CLICK_RETURN_URL if sub_bots.current() is None else "") or (
+        f"https://t.me/{own}" if own else "")
     if return_url:
         params["return_url"] = return_url
     return f"{PAY_URL}?{urlencode(params)}"
@@ -119,6 +125,8 @@ async def new_payment(telegram_id: int, amount, source: str, return_url: str = "
     """Invoys yaratib, Click to'lov havolasini qaytaradi."""
     amount = valid_amount(amount)
     invoice_id = await invoices.create(telegram_id, amount, source)
+    from services import sub_bots
+    await sub_bots.remember_payment("click", invoice_id)       # qo'shimcha botdan — pul o'sha botga tushadi
     log.info("Click invoys %s: %s so'm (%s, %s)", invoice_id, amount, telegram_id, source)
     return pay_url(invoice_id, amount, return_url)
 
@@ -244,8 +252,17 @@ async def handle(p: Mapping[str, str], action: Optional[int] = None) -> Dict:
 
 
 async def _credit(invoice: Dict) -> int:
-    """To'lov yozuvi (`source='click'`) va chek tasdig'i bilan bir xil balans oqimi."""
+    """To'lov yozuvi (`source='click'`) va chek tasdig'i bilan bir xil balans oqimi.
+
+    Invoys qo'shimcha botdan ochilgan bo'lsa — o'sha botning bazasi, adminlari va boti bilan."""
+    from services import sub_bots
+    with sub_bots.using(await sub_bots.payment_origin("click", invoice["id"])):
+        return await _credit_here(invoice)
+
+
+async def _credit_here(invoice: Dict) -> int:
     import webapp
+    from services import sub_bots
     from bot.handlers.admin import credit_approved_payment
     from database.database import Database
 
@@ -254,7 +271,7 @@ async def _credit(invoice: Dict) -> int:
         raise RuntimeError(f"mijoz topilmadi: {invoice['telegram_id']}")
     payment_id = await Database.create_payment(user.id, invoice["amount"], "", "click")
     payment = await Database.get_payment_by_id(payment_id)
-    bot = webapp.BOT
+    bot = sub_bots.current_bot() or webapp.BOT
     text = f"✅ Click orqali to'lov qabul qilindi! {invoice['amount']:,} so'm hisobingizga qo'shildi."
     try:
         await credit_approved_payment(bot, Database, payment, user_message=text)

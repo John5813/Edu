@@ -44,7 +44,7 @@ ACCOUNT_LABELS.update({text: "cabinet" for text in _flat("site_mode_cabinet_btn"
 
 
 def _on(_event=None) -> bool:
-    return site_mode.ON
+    return site_mode.active()
 
 
 async def site_keyboard(telegram_id: int, to: str, text: str) -> InlineKeyboardMarkup:
@@ -112,7 +112,7 @@ async def menu_cabinet(message: Message, state: FSMContext, user_lang: str):
 
 
 def _off(_event=None) -> bool:
-    return not site_mode.ON
+    return not site_mode.active()
 
 
 @router.message(_off, F.text.in_(set(_flat("site_mode_cabinet_btn"))))

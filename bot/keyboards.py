@@ -125,20 +125,24 @@ def get_article_page_keyboard(language: str = "uz") -> InlineKeyboardMarkup:
 
 def get_main_keyboard(language: str, presentation_enabled: bool = True, independent_work_enabled: bool = True, referat_enabled: bool = True, course_work_enabled: bool = True, tezis_enabled: bool = True, media_enabled: bool = True, diploma_work_enabled: bool = True, maqola_enabled: bool = True, pdf_convert_enabled: bool = True, book_translate_enabled: bool = True, mahsus_ishlanma_enabled: bool = True, project_work_enabled: bool = True) -> ReplyKeyboardMarkup:
     """Main reply keyboard with feature toggles"""
+    from services import sub_bots
+    ok = sub_bots.allowed          # cheklangan qo'shimcha botda faqat tanlangan imkoniyatlar ko'rinadi
     keyboard = ReplyKeyboardBuilder()
 
-    keyboard.add(KeyboardButton(text=get_text(language, "main_menu.other_services")))
+    if any(ok(key) for key in sub_bots.OTHER_KEYS + ["add_thanks"]):
+        keyboard.add(KeyboardButton(text=get_text(language, "main_menu.other_services")))
 
-    if presentation_enabled:
+    if presentation_enabled and ok("presentation"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.presentation")))
+    if presentation_enabled and ok("presentation_3d"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.presentation_3d")))
-    if independent_work_enabled:
+    if independent_work_enabled and ok("independent_work"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.independent_work")))
-    if referat_enabled:
+    if referat_enabled and ok("referat"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.referat")))
-    if course_work_enabled:
+    if course_work_enabled and ok("course_work"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.course_work")))
-    if project_work_enabled:
+    if project_work_enabled and ok("project_work"):
         keyboard.add(KeyboardButton(text=get_text(language, "main_menu.project_work")))
     # mahsus_ishlanma button temporarily hidden
     # if mahsus_ishlanma_enabled:
@@ -150,13 +154,19 @@ def get_main_keyboard(language: str, presentation_enabled: bool = True, independ
     def button(key: str) -> KeyboardButton:
         return KeyboardButton(text=get_text(language, "main_menu." + key))
 
+    def row(*keys):
+        buttons = [button(key) for key in keys if ok(key)]
+        if buttons:
+            keyboard.row(*buttons)
+
     from services import site_mode
-    if site_mode.ON:
+    if site_mode.active():
         # Sayt rejimi: botda to'lov yo'q — «Mening hisobim»/«To'lov qilish» o'rnida saytdagi kabinet.
-        keyboard.row(KeyboardButton(text=get_text(language, "site_mode_cabinet_btn")), button("samples"))
+        keyboard.row(KeyboardButton(text=get_text(language, "site_mode_cabinet_btn")),
+                     *([button("samples")] if ok("samples") else []))
     else:
-        keyboard.row(button("my_account"), button("payment"))
-        keyboard.row(button("samples"), button("prices"))
+        row("my_account", "payment")
+        row("samples", "prices")
     keyboard.row(button("help"), button("settings"))
 
     return keyboard.as_markup(resize_keyboard=True)
@@ -164,6 +174,15 @@ def get_main_keyboard(language: str, presentation_enabled: bool = True, independ
 
 def get_other_services_keyboard(language: str, media_enabled: bool = True, pdf_convert_enabled: bool = True, book_translate_enabled: bool = True, diploma_work_enabled: bool = True, tezis_enabled: bool = True, maqola_enabled: bool = True, bitiruv_ishi_enabled: bool = True, dissertatsiya_enabled: bool = True, thanks_url: str = "") -> InlineKeyboardMarkup:
     """Other services submenu inline keyboard"""
+    from services import sub_bots
+    ok = sub_bots.allowed          # cheklangan qo'shimcha botda faqat tanlangan xizmatlar
+    dissertatsiya_enabled = dissertatsiya_enabled and ok("dissertatsiya")
+    bitiruv_ishi_enabled = bitiruv_ishi_enabled and ok("bitiruv_ishi")
+    diploma_work_enabled = diploma_work_enabled and ok("diploma_work")
+    tezis_enabled = tezis_enabled and ok("tezis")
+    maqola_enabled = maqola_enabled and ok("maqola")
+    pdf_convert_enabled = pdf_convert_enabled and ok("pdf_convert")
+    thanks_url = thanks_url if ok("add_thanks") else ""
     keyboard = InlineKeyboardBuilder()
 
     if dissertatsiya_enabled:
@@ -178,9 +197,9 @@ def get_other_services_keyboard(language: str, media_enabled: bool = True, pdf_c
         keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.maqola"), callback_data="os:maqola"))
     if pdf_convert_enabled:
         keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.pdf_convert"), callback_data="os:pdf_convert"))
-    keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.pptx_to_pdf"), callback_data="os:pptx_to_pdf"))
-    keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.edit_file"), callback_data="os:edit_file"))
-    keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.test"), callback_data="os:test"))
+    for key in ("pptx_to_pdf", "edit_file", "test"):
+        if ok(key):
+            keyboard.add(InlineKeyboardButton(text=get_text(language, f"main_menu.{key}"), callback_data=f"os:{key}"))
     if thanks_url:      # «🎬 Personaj qo'shish» — bepul: mini ilova darhol ochiladi
         keyboard.add(InlineKeyboardButton(text=get_text(language, "main_menu.add_thanks"), web_app=WebAppInfo(url=thanks_url)))
 
@@ -768,8 +787,11 @@ def get_payment_amount_keyboard(language: str = "uz") -> InlineKeyboardMarkup:
     else:
         keyboard.add(InlineKeyboardButton(text="✏️ Other amount", callback_data="pay_custom"))
 
-    # Add referral button
-    if language == "uz":
+    # Add referral button (qo'shimcha botda — faqat «Pul ishlab topish» tanlangan bo'lsa)
+    from services import sub_bots as _sub_bots
+    if not _sub_bots.allowed("referral"):
+        pass
+    elif language == "uz":
         keyboard.add(InlineKeyboardButton(text="💰 Pul ishlab topish", callback_data="show_referral"))
     elif language == "ru":
         keyboard.add(InlineKeyboardButton(text="👥 Реферальная программа", callback_data="show_referral"))
@@ -853,14 +875,23 @@ def get_admin_keyboard() -> ReplyKeyboardMarkup:
     keyboard.add(KeyboardButton(text="👥 Mijoz bilan ishlash"))
     keyboard.add(KeyboardButton(text="➕ Yangi mijoz qo'shish"))
 
-    # Saytdagi katalogni boshqarish
-    keyboard.add(KeyboardButton(text="🏪 Do'kon katalogi"))
+    # Bot liniyasi: markaziy botga ulangan botlar (services/sub_bots.py) — faqat markaziy botda
+    keyboard.add(KeyboardButton(text="🤖 Botlar"))
 
     # Kodni GitHub'dan yangilash — serverga kirmasdan
     keyboard.add(KeyboardButton(text="🔄 Botni yangilash"))
 
     # Orqaga qaytish
     keyboard.add(KeyboardButton(text="👤 Foydalanuvchi rejimi"))
+
+    from services import sub_bots
+    if sub_bots.current() is not None:
+        # Qo'shimcha botda markaziy sozlamalar (botlar, AI modeli, kalitlar, funksiyalar...) ko'rinmaydi.
+        kept = ReplyKeyboardBuilder()
+        for button in keyboard.buttons:
+            if button.text not in sub_bots.CENTRAL_ADMIN_BUTTONS:
+                kept.add(button)
+        keyboard = kept
 
     keyboard.adjust(2)
     return keyboard.as_markup(resize_keyboard=True)
@@ -1309,6 +1340,27 @@ def get_feature_management_keyboard(
 
     keyboard.adjust(1)
     return keyboard.as_markup()
+
+def get_sub_bot_feature_keyboard(startup_bonus_enabled: bool, reasoning_enabled: bool,
+                                 reengage_enabled: bool, reengage_weekly_enabled: bool) -> InlineKeyboardMarkup:
+    """Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: 4 ta tugma (services/sub_bots.BOT_TOGGLES) va «Yopish»."""
+    def state(on: bool) -> str:
+        return "🟢 Yoqilgan" if on else "🔴 O'chirilgan"
+
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text=f"🎁 Start bonus (5000): {state(startup_bonus_enabled)}",
+                                      callback_data=f"toggle_startup_bonus_{'off' if startup_bonus_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"🧠 AI o'ylashi: {'🟢 18%' if reasoning_enabled else '🔴 Oylamaydi'}"
+                                      .replace("Oylamaydi", "O'ylamaydi"),
+                                      callback_data=f"toggle_ai_reasoning_{'off' if reasoning_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"🔁 Qayta jalb xabarlari: {state(reengage_enabled)}",
+                                      callback_data=f"toggle_reengage_{'off' if reengage_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"💎 Juma bonusi (hammaga): {state(reengage_weekly_enabled)}",
+                                      callback_data=f"toggle_reengage_weekly_{'off' if reengage_weekly_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text="❌ Yopish", callback_data="features_close"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
 
 def get_help_keyboard(language: str = "uz") -> InlineKeyboardMarkup:
     """Help section keyboard with view samples button"""
