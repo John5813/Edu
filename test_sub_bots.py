@@ -439,6 +439,44 @@ def part_brand():
     check("tayyor ishlanmalar do'koni qo'shimcha botda yo'q", store is False)
 
 
+async def part_samples():
+    print("10) Namunalar: yangi admin o'z botiga qo'shadi")
+    from bot.keyboards import get_admin_keyboard
+    db = Database()
+    await db.add_sample_file("Taqdimot namunasi", "", "f-pres", "document")
+    await db.add_sample_file("Referat namunasi", "", "f-ref", "document")
+    await db.add_sample_file("Umumiy namuna", "", "f-gen", "photo")
+    rec = sub_bots.SubBot(bot_id=6060, token="x", mode=sub_bots.LIMITED, features=["presentation"])
+    other = sub_bots.SubBot(bot_id=6061, token="x")
+    with sub_bots.using(rec):
+        admin = [b.text for row in get_admin_keyboard().keyboard for b in row]
+        fallback = [r["file_id"] for r in await db.get_all_sample_files()]
+        own_before = await db.get_active_sample_files()
+        await db.add_sample_file("Mening taqdimotim", "", "f-own", "document")
+        shown = [r["file_id"] for r in await db.get_all_sample_files()]
+        own = await db.get_active_sample_files()
+        central_id = next(r["id"] for r in (await Database.get_all_sample_files()) if r["file_id"] == "f-own")
+    check("yangi adminda «📁 Namunalar boshqaruvi» bor", "📁 Namunalar boshqaruvi" in admin, admin)
+    check("o'z namunasi yo'q: markaziydan faqat shu bot xizmatlari", sorted(fallback) == ["f-gen", "f-pres"], fallback)
+    check("admin ro'yxatida markaziy namunalar yo'q", own_before == [], own_before)
+    check("o'z namunasi qo'shilgach — faqat o'ziniki", shown == ["f-own"] and [r["file_id"] for r in own] == ["f-own"],
+          shown)
+    central = [r["file_id"] for r in await db.get_all_sample_files()]
+    check("markaziy botda bot namunasi ko'rinmaydi", "f-own" not in central and "f-ref" in central, central)
+    with sub_bots.using(other):
+        await db.delete_sample_file(central_id)
+        other_shown = [r["file_id"] for r in await db.get_all_sample_files()]
+    check("boshqa bot o'chira olmaydi va ko'rmaydi", "f-own" not in other_shown and "f-ref" in other_shown, other_shown)
+    pres_id = next(r["id"] for r in await db.get_active_sample_files() if r["file_id"] == "f-pres")
+    with sub_bots.using(rec):
+        await db.delete_sample_file(pres_id)
+        mine = [r["file_id"] for r in await db.get_all_sample_files()]
+        await db.delete_sample_file(central_id)
+        after = await db.get_active_sample_files()
+    check("bot markaziy namunani o'chira olmaydi", "f-pres" in [r["file_id"] for r in await db.get_all_sample_files()])
+    check("bot o'z namunasini o'chiradi", mine == ["f-own"] and after == [], (mine, after))
+
+
 async def main():
     await part_db()
     part_admins()
@@ -448,6 +486,7 @@ async def main():
     await part_toggles()
     await part_payments()
     part_brand()
+    await part_samples()
     print()
     print("HAMMASI O'TDI" if not FAILS else f"XATOLAR: {len(FAILS)} — {FAILS}")
     sys.exit(1 if FAILS else 0)

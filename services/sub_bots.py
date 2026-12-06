@@ -183,7 +183,7 @@ OTHER_KEYS = [f["key"] for f in FEATURES if f.get("os")]
 
 # Faqat markaziy botdagi admin bo'limlari: qo'shimcha botda ko'rinmaydi va ishlamaydi.
 CENTRAL_ADMIN_BUTTONS = (
-    "🤖 Botlar", "📁 Namunalar boshqaruvi", "🧠 AI nazorati",
+    "🤖 Botlar", "🧠 AI nazorati",
     "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "🏪 Do'kon katalogi",
     "🔁 Qayta jalb",
 )
@@ -254,6 +254,38 @@ def feature_of_text(text: str) -> Optional[str]:
                 return feature["key"]
         return None
     return _text_index().get(text)
+
+
+# Markaziy namuna qaysi xizmatniki — nomi/izohidagi so'z bo'yicha (birinchi mos kelgani; tartib muhim).
+_SAMPLE_WORDS = (
+    ("presentation_3d", ("3d",)),
+    ("independent_work", ("mustaqil", "самостоят", "independent", "өзіндік")),
+    ("course_work", ("kurs ish", "курсов", "course work", "coursework", "курстық")),
+    ("project_work", ("loyiha", "проект", "project", "жоба")),
+    ("dissertatsiya", ("dissertat", "диссертац")),
+    ("bitiruv_ishi", ("bitiruv", "выпускн")),
+    ("diploma_work", ("diplom", "диплом")),
+    ("referat", ("referat", "реферат", "essay")),
+    ("tezis", ("tezis", "тезис", "thesis")),
+    ("maqola", ("maqola", "статья", "статьи", "article", "мақала")),
+    ("test", ("test", "тест")),
+    ("presentation", ("taqdimot", "презентац", "presentation", "slayd", "слайд", "pptx", "ppt")),
+)
+
+
+def sample_feature(text: str) -> Optional[str]:
+    """Namuna qaysi xizmatga tegishli (topilmasa — None)."""
+    low = (text or "").lower()
+    for feature, words in _SAMPLE_WORDS:
+        if any(word in low for word in words):
+            return feature
+    return None
+
+
+def sample_allowed(text: str) -> bool:
+    """Markaziy namunani shu botda ko'rsatish mumkinmi: xizmati shu botda bor (yoki umumiy namuna)."""
+    feature = sample_feature(text)
+    return feature is None or allowed(feature)
 
 
 def feature_of_callback(data: str) -> Optional[str]:
