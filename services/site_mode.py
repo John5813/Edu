@@ -46,6 +46,18 @@ PRICES_KEY = "main_menu.prices"
 ACCOUNT_KEYS = ("main_menu.payment", "main_menu.my_account")
 
 
+def active() -> bool:
+    """Sayt rejimi shu yangilanish uchun ishlaydimi.
+
+    Qo'shimcha botlarda (`services/sub_bots.py`) — yo'q: sayt markaziy bazadagi akkauntlar bilan ishlaydi,
+    qo'shimcha botning mijozlari va balansi esa o'z bazasida. U yerda hamma xizmat botning o'zida.
+    """
+    if not ON:
+        return False
+    from services import sub_bots
+    return sub_bots.current() is None
+
+
 def login_url_buttons() -> bool:
     """`SITE_LOGIN_URL=1` — Telegramning «Login URL» tugmasi (BotFather'da /setdomain qilingandan keyin)."""
     return os.getenv("SITE_LOGIN_URL", "0").lower() in {"1", "true", "yes"}

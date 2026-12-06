@@ -429,10 +429,21 @@ class AIService:
             or os.environ.get("OPENROUTER_BASE_URL")
             or "https://openrouter.ai/api/v1"
         )
-        self.client = AsyncOpenAI(
+        self._client = AsyncOpenAI(
             api_key=api_key,
             base_url=base_url
         )
+
+    @property
+    def client(self):
+        """OpenRouter mijozi; qo'shimcha bot o'z kaliti bilan yaratilgan bo'lsa — o'sha kalit bilan."""
+        from services import sub_bots
+        own = sub_bots.key("openrouter")
+        return self._client.with_options(api_key=own) if own else self._client
+
+    @client.setter
+    def client(self, value):
+        self._client = value
     
     @classmethod
     def clear_model_cache(cls):

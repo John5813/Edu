@@ -76,8 +76,17 @@ def _pick(doc: dict) -> Optional[int]:
     return next((i for i, k in enumerate(keys) if not k.get("failed")), None)
 
 
+def _own_key() -> str:
+    """Qo'shimcha bot o'z Brave kaliti bilan yaratilgan bo'lsa — o'sha kalit (navbat va hisob markaziy kalitlarniki)."""
+    from services import sub_bots
+    return sub_bots.key("brave")
+
+
 def current() -> str:
     """Hozir ishlatiladigan kalit (hisoblagich oshmaydi) — "Brave yoqilganmi" tekshiruvi uchun."""
+    own = _own_key()
+    if own:
+        return own
     with _lock:
         doc = _load()
         i = _pick(doc)
@@ -86,6 +95,9 @@ def current() -> str:
 
 def take() -> str:
     """So'rov uchun kalit: hisoblagich bittaga oshadi, limitga yetsa keyingisiga o'tiladi."""
+    own = _own_key()
+    if own:
+        return own
     with _lock:
         doc = _load()
         i = _pick(doc)
@@ -150,6 +162,8 @@ def note_response(key: str, headers) -> None:
     """Muvaffaqiyatli javob sarlavhalaridan oylik qoldiqni yozadi (oylik limitli tariflarda) va kam qolsa ogohlantiradi.
 
     Kredit bo'yicha (oylik limit «0») tariflarda Brave qoldiqni bermaydi — u holda kredit tugaganini 402 bildiradi."""
+    if key and key == _own_key():
+        return                           # qo'shimcha botning kaliti markaziy ro'yxatda yuritilmaydi
     limits, left = _windows(headers, "X-RateLimit-Limit"), _windows(headers, "X-RateLimit-Remaining")
     with _lock:
         doc = _load()
@@ -176,6 +190,10 @@ def report_failure(key: str, status: int, headers=None) -> None:
     """Brave kalitni rad etdi: 402 (kredit tugagan) yoki oylik 429 — shu oy limiti tugagan, 401/403 — kalit yaroqsiz.
 
     Soniyalik cheklov (429, oylik qoldiq hali bor) kalitni «tugagan» qilmaydi. Har holatda adminga xabar boriladi."""
+    if key and key == _own_key():
+        import logging
+        logging.getLogger(__name__).warning("Qo'shimcha botning Brave kaliti rad etildi: HTTP %s", status)
+        return
     if status == 429 and headers is not None:
         limits, left = _windows(headers, "X-RateLimit-Limit"), _windows(headers, "X-RateLimit-Remaining")
         if len(left) >= 2 and (len(limits) < 2 or limits[1] <= 0 or left[1] > 0):

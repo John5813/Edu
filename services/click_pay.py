@@ -76,6 +76,9 @@ async def available() -> bool:
     """
     if not enabled():
         return False
+    from services import sub_bots
+    if sub_bots.current() is not None:     # qo'shimcha bot: to'lov webhook'i markaziy bazaga yozadi
+        return False
     try:
         from database.database import Database
         return bool(await Database().get_feature_status(FEATURE))

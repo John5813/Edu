@@ -43,10 +43,16 @@ LANG_SUFFIXES = {
 }
 
 
+def _sub_bot_key() -> str:
+    from services import sub_bots
+    return sub_bots.key("openrouter")      # qo'shimcha bot o'z kaliti bilan yaratilgan bo'lsa
+
+
 def _get_client() -> AsyncOpenAI:
     return AsyncOpenAI(
         api_key=(
-            os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY")
+            _sub_bot_key()
+            or os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY")
             or os.environ.get("OPENROUTER_API_KEY")
             or "dummy-key"
         ),

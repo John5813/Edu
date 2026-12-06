@@ -106,14 +106,19 @@ async def _choose_method(message: Message, telegram_id: int, amount: int, state:
 
 def _card_text(amount: int, user_lang: str):
     """Karta orqali to'lov ko'rsatmasi: (matn, «chek yuborish», «orqaga»)."""
-    card1_fmt = f"{PAYMENT_CARD[:4]} {PAYMENT_CARD[4:8]} {PAYMENT_CARD[8:12]} {PAYMENT_CARD[12:]}"
-    card2_fmt = f"{PAYMENT_CARD_2[:4]} {PAYMENT_CARD_2[4:8]} {PAYMENT_CARD_2[8:12]} {PAYMENT_CARD_2[12:]}"
+    # Kartalar shu botniki: qo'shimcha bot o'z kartasi bilan yaratilgan bo'lsa — o'sha karta (config.payment_cards).
+    import config as _config
+    cards, PAYMENT_CARD_OWNER = _config.payment_cards()
+
+    def _cards(word: str) -> str:
+        return "".join(f"🏦 {word} {n}:\n<code>{c[:4]} {c[4:8]} {c[8:12]} {c[12:]}</code>\n\n"
+                       for n, c in enumerate(cards, 1))
+
     if user_lang == "uz":
         return (
             f"💳 <b>To'lov qilish uchun:</b>\n\n"
             f"1️⃣ Quyidagi kartalardan <b>biriga</b> pul o'tkazing:\n\n"
-            f"🏦 Karta 1:\n<code>{card1_fmt}</code>\n\n"
-            f"🏦 Karta 2:\n<code>{card2_fmt}</code>\n\n"
+            f"{_cards('Karta')}"
             f"👤 Karta egasi: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
             f"2️⃣ <b>{amount:,} so'm</b> o'tkazing\n\n"
             f"3️⃣ «📤 To'lov chekini yuborish» tugmasini bosib chekni yuboring\n\n"
@@ -124,8 +129,7 @@ def _card_text(amount: int, user_lang: str):
         return (
             f"💳 <b>Для оплаты:</b>\n\n"
             f"1️⃣ Переведите деньги на <b>любую</b> из карт:\n\n"
-            f"🏦 Карта 1:\n<code>{card1_fmt}</code>\n\n"
-            f"🏦 Карта 2:\n<code>{card2_fmt}</code>\n\n"
+            f"{_cards('Карта')}"
             f"👤 Владелец карты: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
             f"2️⃣ Переведите <b>{amount:,} сум</b>\n\n"
             f"3️⃣ Нажмите «📤 Отправить чек» и отправьте чек\n\n"
@@ -135,8 +139,7 @@ def _card_text(amount: int, user_lang: str):
     return (
         f"💳 <b>To pay:</b>\n\n"
         f"1️⃣ Transfer money to <b>any</b> of the cards:\n\n"
-        f"🏦 Card 1:\n<code>{card1_fmt}</code>\n\n"
-        f"🏦 Card 2:\n<code>{card2_fmt}</code>\n\n"
+        f"{_cards('Card')}"
         f"👤 Card owner: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
         f"2️⃣ Transfer <b>{amount:,} som</b>\n\n"
         f"3️⃣ Click «📤 Upload receipt» and send the receipt\n\n"

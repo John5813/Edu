@@ -146,7 +146,8 @@ class TogetherImageService:
             raise ValueError("TOGETHER_API_KEY environment variable is required")
         # _call_model owns retries, so SDK-level retries would multiply requests and
         # obscure the rate-limit headers needed to schedule the next attempt.
-        self.client = Together(api_key=self.api_key, max_retries=0)
+        self._client = Together(api_key=self.api_key, max_retries=0)
+        self._own_clients = {}             # qo'shimcha botlarning o'z Together kalitlari bilan mijozlar
         self.image_semaphore = asyncio.Semaphore(
             max(1, int(os.getenv("TOGETHER_IMAGE_CONCURRENCY", "2"))))
         # Aks holda parallel so'rov darhol yana urilib, o'zi ham 429 olardi (Together cheklovi oyna bo'yicha).
@@ -154,13 +155,38 @@ class TogetherImageService:
         # Rasm modeli har xizmat uchun alohida tanlanadi (admin panel) —
         # qarang: `chosen_image_model`.
         
-        self.ai_client = AsyncOpenAI(
+        self._ai_client = AsyncOpenAI(
             api_key=os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY") or "dummy-key",
             base_url=os.environ.get("AI_INTEGRATIONS_OPENROUTER_BASE_URL")
         )
         # GPT-4o - rasm promptlari uchun (kuchliroq versiya)
         self.ai_model = "openai/gpt-4o"
     
+    @property
+    def client(self):
+        """Together mijozi; qo'shimcha bot o'z kaliti bilan yaratilgan bo'lsa — o'sha kalit bilan."""
+        from services import sub_bots
+        own = sub_bots.key("together")
+        if not own:
+            return self._client
+        if own not in self._own_clients:
+            self._own_clients[own] = Together(api_key=own, max_retries=0)
+        return self._own_clients[own]
+
+    @client.setter
+    def client(self, value):
+        self._client = value
+
+    @property
+    def ai_client(self):
+        from services import sub_bots
+        own = sub_bots.key("openrouter")
+        return self._ai_client.with_options(api_key=own) if own else self._ai_client
+
+    @ai_client.setter
+    def ai_client(self, value):
+        self._ai_client = value
+
     async def _generate_image_prompt(self, topic: str, slide_title: str) -> str:
         """Generate a context-aware English image prompt using topic + slide title."""
         medical_rule = _MEDICAL_PROMPT_RULE if is_medical(topic, slide_title) else ""

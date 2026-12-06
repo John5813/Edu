@@ -699,14 +699,16 @@ def _request(kind: str, payload: dict, timeout: int = 180,
     yoki `accept` uni rad etsa ham keyingi model sinaladi. Ilgari bunday
     javob "muvaffaqiyatli" hisoblanib, slayd jimgina tashlab ketilardi.
     """
-    if not config.OPENROUTER_API_KEY:
+    from services import sub_bots
+    api_key = sub_bots.key("openrouter") or config.OPENROUTER_API_KEY    # qo'shimcha botning o'z kaliti
+    if not api_key:
         raise RuntimeError(
             "OpenRouter kaliti topilmadi — muhitda AI_INTEGRATIONS_OPENROUTER_API_KEY "
             "yoki OPENROUTER_API_KEY bo'lishi kerak"
         )
 
     headers = {
-        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
     chain = _models(kind)

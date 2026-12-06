@@ -64,7 +64,7 @@ async def _nudge_pending_order(bot, db, telegram_id: int) -> None:
 def _site_quiet() -> bool:
     """Sayt rejimi: mijozga botda to'lov, summa va bonus haqida yozilmaydi (natija saytda ko'rinadi)."""
     from services import site_mode
-    return site_mode.ON
+    return site_mode.active()
 
 
 def _user_bot(bot):
@@ -790,7 +790,7 @@ async def credit_approved_payment(bot, db, payment, user_message: str = None, re
                             'en': f"💰 Your referral made their first payment!\n💵 +{PAYMENT_BONUS:,} som added to your balance."
                         }
                         try:
-                            if not site_mode.ON:     # sayt rejimida bot pul haqida yozmaydi (bonus baribir qo'shildi)
+                            if not site_mode.active():     # sayt rejimida bot pul haqida yozmaydi (bonus baribir qo'shildi)
                                 await _user_bot(bot).send_message(
                                     user.referred_by,
                                     bonus_text.get(referrer.language, bonus_text['uz'])

@@ -26,7 +26,7 @@ FILES = F.photo | F.document | F.video | F.animation
 async def stray_file(message: Message, user_lang: str = "uz"):
     from services import site_mode
 
-    if not site_mode.ON:
+    if not site_mode.active():
         await message.answer(get_text(user_lang, "stray_file_bot", button=get_text(user_lang, "main_menu.payment")),
                              parse_mode="HTML")
         return

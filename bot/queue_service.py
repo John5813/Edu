@@ -18,7 +18,7 @@ import logging
 import random
 import time
 
-from services import uz_script, workload
+from services import sub_bots as _sub_bots, uz_script, workload
 from dataclasses import dataclass, field
 from typing import Any, Callable, Coroutine, Optional
 
@@ -171,6 +171,8 @@ class HeavyDocTask:
     created_at: float = field(default_factory=time.time)
     # Navbatga qo'shilgan paytdagi o'zbek yozuvi (yangi alifbo): ishchi boshqa kontekstda ishlaydi.
     script: str = field(default_factory=uz_script.current)
+    # Qaysi botdan kelgan (qo'shimcha bot — o'z bazasi, adminlari va kalitlari): ishchi boshqa kontekstda ishlaydi.
+    sub_bot: Any = field(default_factory=lambda: _sub_bots.current())
 
 
 # ── Queue ─────────────────────────────────────────────────────────────────────
@@ -246,7 +248,7 @@ class DocumentQueue:
                 # ishlab turgan generatsiyani uzib qo'ymasligi kerak.
                 script_token = uz_script.use(task.script)
                 try:
-                    with workload.track(task.doc_type):
+                    with _sub_bots.using(task.sub_bot), workload.track(task.doc_type):
                         await task.coro_factory()
                 finally:
                     uz_script.reset(script_token)

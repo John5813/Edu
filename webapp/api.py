@@ -100,9 +100,32 @@ async def _require(request: web.Request) -> int:
 
 
 def _admin_init_data(request: web.Request) -> Optional[int]:
-    """Validate Telegram Mini App initData and return its user ID only for admins."""
-    from config import ADMIN_IDS, BOT_TOKEN
+    """Validate Telegram Mini App initData and return its user ID only for central-bot admins."""
+    scope = _admin_scope(request)
+    return scope[0] if scope is not None and scope[1] is None else None
 
+
+def _admin_scope(request: web.Request):
+    """Mini App kimdan va qaysi botdan ochilgan: (admin ID, qo'shimcha bot yoki None — markaziy bot).
+
+    initData qaysi bot kaliti bilan imzolangani tekshiriladi: markaziy bot yoki ishlab turgan qo'shimcha bot
+    (`services/sub_bots.py`). Admin bo'lmasa yoki imzo mos kelmasa — None."""
+    from config import BOT_TOKEN
+    from services import sub_bots
+
+    for record in [None] + sub_bots.running_records():
+        token = BOT_TOKEN if record is None else record.token
+        with sub_bots.using(record):
+            user_id = _verify_admin_init_data(request, token)
+        if user_id is not None:
+            return user_id, record
+    return None
+
+
+def _verify_admin_init_data(request: web.Request, bot_token: str) -> Optional[int]:
+    from config import ADMIN_IDS
+
+    BOT_TOKEN = bot_token
     raw = request.headers.get("X-Telegram-Init-Data", "")
     if not raw or len(raw) > 16_384 or not BOT_TOKEN:
         return None
@@ -131,7 +154,8 @@ def _admin_init_data(request: web.Request) -> Optional[int]:
 
 
 async def admin_statistics(request: web.Request) -> web.Response:
-    if _admin_init_data(request) is None:
+    scope = _admin_scope(request)
+    if scope is None:
         return _error("Faqat adminlar uchun", 403, "admin")
     try:
         days = int(request.query.get("days", "30"))
@@ -140,9 +164,12 @@ async def admin_statistics(request: web.Request) -> web.Response:
     if days not in (1, 7, 30, 90):
         return _error("Davr 1, 7, 30 yoki 90 kun bo‘lishi kerak")
     try:
+        from services import sub_bots
         from services.admin_analytics import dashboard
 
-        return web.json_response(await dashboard(days), headers={"Cache-Control": "no-store"})
+        with sub_bots.using(scope[1]):          # qo'shimcha botdan ochilgan — o'sha botning o'z statistikasi
+            report = await dashboard(days)
+        return web.json_response(report, headers={"Cache-Control": "no-store"})
     except Exception:
         log.exception("Admin statistikasi tayyorlanmadi")
         return _error("Statistikani yuklab bo‘lmadi", 500, "statistics")
