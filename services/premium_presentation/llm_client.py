@@ -641,6 +641,10 @@ def reasoning_for(max_tokens: int, model: str):
     Faqat daraja qo'llaydigan modellarda (masalan DeepSeek) OpenRouter byudjetni eng yaqin darajaga aylantiradi.
     """
     setting = (config.PREMIUM_REASONING or "").strip().lower()
+    from services import sub_bots
+    own = sub_bots.toggle("ai_reasoning")      # qo'shimcha bot o'zi tanlagan bo'lsa — o'shanisi
+    if own is not None:
+        setting = (config.REASONING_SHARE if own else "none").strip().lower()
     answer = int(max_tokens or 0)
     if not setting:
         return None, answer

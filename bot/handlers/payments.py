@@ -108,18 +108,27 @@ def _card_text(amount: int, user_lang: str):
     """Karta orqali to'lov ko'rsatmasi: (matn, «chek yuborish», «orqaga»)."""
     # Kartalar shu botniki: qo'shimcha bot o'z kartasi bilan yaratilgan bo'lsa — o'sha karta (config.payment_cards).
     import config as _config
-    cards, PAYMENT_CARD_OWNER = _config.payment_cards()
+    groups = _config.payment_card_groups()
+    _, PAYMENT_CARD_OWNER = _config.payment_cards()
+    # Kartalar har xil egalarniki bo'lsa (asosiy + yangi admin) — ega har kartaning ostida, umumiy qator yo'q.
+    split = len(groups) > 1
+    owner_word = {"uz": "Karta egasi", "ru": "Владелец карты"}.get(user_lang, "Card owner")
 
     def _cards(word: str) -> str:
-        return "".join(f"🏦 {word} {n}:\n<code>{c[:4]} {c[4:8]} {c[8:12]} {c[12:]}</code>\n\n"
-                       for n, c in enumerate(cards, 1))
+        out, n = "", 0
+        for group, owner in groups:
+            for c in group:
+                n += 1
+                out += f"🏦 {word} {n}:\n<code>{c[:4]} {c[4:8]} {c[8:12]} {c[12:]}</code>\n"
+                out += f"👤 {owner_word}: <b>{owner}</b>\n\n" if split else "\n"
+        return out
 
     if user_lang == "uz":
         return (
             f"💳 <b>To'lov qilish uchun:</b>\n\n"
             f"1️⃣ Quyidagi kartalardan <b>biriga</b> pul o'tkazing:\n\n"
             f"{_cards('Karta')}"
-            f"👤 Karta egasi: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
+            f"{'' if split else f'👤 Karta egasi: <b>{PAYMENT_CARD_OWNER}</b>{chr(10) * 2}'}"
             f"2️⃣ <b>{amount:,} so'm</b> o'tkazing\n\n"
             f"3️⃣ «📤 To'lov chekini yuborish» tugmasini bosib chekni yuboring\n\n"
             f"⚠️ <b>DIQQAT:</b> Chekni faqat haqiqiy to'lovdan keyin yuboring. "
@@ -130,7 +139,7 @@ def _card_text(amount: int, user_lang: str):
             f"💳 <b>Для оплаты:</b>\n\n"
             f"1️⃣ Переведите деньги на <b>любую</b> из карт:\n\n"
             f"{_cards('Карта')}"
-            f"👤 Владелец карты: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
+            f"{'' if split else f'👤 Владелец карты: <b>{PAYMENT_CARD_OWNER}</b>{chr(10) * 2}'}"
             f"2️⃣ Переведите <b>{amount:,} сум</b>\n\n"
             f"3️⃣ Нажмите «📤 Отправить чек» и отправьте чек\n\n"
             f"⚠️ <b>ВНИМАНИЕ:</b> Отправляйте чек только после реального платежа. "
@@ -140,7 +149,7 @@ def _card_text(amount: int, user_lang: str):
         f"💳 <b>To pay:</b>\n\n"
         f"1️⃣ Transfer money to <b>any</b> of the cards:\n\n"
         f"{_cards('Card')}"
-        f"👤 Card owner: <b>{PAYMENT_CARD_OWNER}</b>\n\n"
+        f"{'' if split else f'👤 Card owner: <b>{PAYMENT_CARD_OWNER}</b>{chr(10) * 2}'}"
         f"2️⃣ Transfer <b>{amount:,} som</b>\n\n"
         f"3️⃣ Click «📤 Upload receipt» and send the receipt\n\n"
         f"⚠️ <b>WARNING:</b> Send receipt only after real payment. "

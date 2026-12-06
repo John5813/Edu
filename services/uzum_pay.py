@@ -72,7 +72,8 @@ async def available() -> bool:
     if not enabled() or config.UZUM_TEST:
         return False
     from services import sub_bots
-    if sub_bots.current() is not None:     # qo'shimcha bot: to'lov webhook'i markaziy bazaga yozadi
+    record = sub_bots.current()
+    if record is not None and not record.gateways:   # qo'shimcha bot: faqat «asosiy + yangi admin» rejimida
         return False
     try:
         from database.database import Database
@@ -110,13 +111,15 @@ def pay_url(telegram_id: int, amount: int) -> str:
 async def new_payment(telegram_id: int, amount, source: str = "", **_) -> str:
     """Deeplink (buyurtma yaratilmaydi — tranzaksiyani Uzum /create bilan ochadi)."""
     amount = valid_amount(amount)
-    log.info("Uzum havolasi: %s so'm → %s (%s)", amount, telegram_id, source)
+    from services import sub_bots
+    account = await sub_bots.uzum_account(telegram_id)   # qo'shimcha bot mijozi — o'z hisob raqami
+    log.info("Uzum havolasi: %s so'm → %s (%s)", amount, account, source)
     try:
         from services import payment_origin
-        await payment_origin.remember_uzum(telegram_id, source)
+        await payment_origin.remember_uzum(account, source)
     except Exception as exc:                 # manba eslab qolinmasa ham to'lov havolasi beriladi
         log.debug("Uzum havolasi manbasi yozilmadi: %s", exc)
-    return pay_url(telegram_id, amount)
+    return pay_url(account, amount)
 
 
 def authorized(header: str) -> bool:
@@ -156,27 +159,36 @@ def _account_value(params) -> str:
 
 
 async def _user(params):
-    """Hisob maydonidagi Telegram ID bo'yicha mijoz; topilmasa 10007."""
+    """Hisob maydonidagi raqam bo'yicha mijoz; topilmasa 10007.
+
+    Raqam — Telegram ID (markaziy bot) yoki qo'shimcha bot mijoziga berilgan raqam (`sub_bots.uzum_account`).
+    Qaytadi: (mijoz, hisob raqami)."""
     from database.database import Database
+    from services import sub_bots
 
     value = _account_value(params)
     if not value.isdigit():
         raise UzumError(NO_ACCOUNT)
-    user = await Database.get_user(int(value))
+    record, telegram_id = await sub_bots.resolve_uzum(int(value))
+    with sub_bots.using(record):
+        user = await Database.get_user(telegram_id)
     if user is None:
         raise UzumError(NO_ACCOUNT)
-    return user
+    return user, int(value)
 
 
-async def _data(telegram_id) -> Dict:
+async def _data(account) -> Dict:
     """/check va /status uchun bir xil `data`: mijoz ismi.
 
     Hisob (`account`) qaytarilmaydi — u asosiy parametr, Uzum xodimi shunday dedi.
     """
     from database.database import Database
+    from services import sub_bots
 
     data = {}
-    user = await Database.get_user(int(telegram_id))
+    record, telegram_id = await sub_bots.resolve_uzum(int(account))
+    with sub_bots.using(record):
+        user = await Database.get_user(telegram_id)
     if user is not None and user.first_name:
         data["fio"] = {"value": user.first_name}
     return data
@@ -222,8 +234,8 @@ async def _tx(body: Mapping) -> Dict:
 # ─────────────────────────────────────────────────────────────── usullar
 
 async def check(body: Mapping) -> Dict:
-    user = await _user(_require(body, "params"))
-    return {**_base(body), "status": "OK", "data": await _data(user.telegram_id)}
+    user, account = await _user(_require(body, "params"))
+    return {**_base(body), "status": "OK", "data": await _data(account)}
 
 
 async def create(body: Mapping) -> Dict:
@@ -231,12 +243,13 @@ async def create(body: Mapping) -> Dict:
     params = _require(body, "params")
     if await orders.get_tx(trans_id) is not None:
         raise UzumError(TX_EXISTS)
-    user = await _user(params)
+    user, account = await _user(params)
     amount = _amount(body)
-    tx = await orders.create_tx(trans_id, user.telegram_id, amount, config.UZUM_TEST)
+    # Tranzaksiyada hisob raqami saqlanadi: tasdiqlanganda pul shu raqamning botiga tushadi.
+    tx = await orders.create_tx(trans_id, account, amount, config.UZUM_TEST)
     if tx is None:                                 # parallel so'rov bizdan oldin yaratdi
         raise UzumError(TX_EXISTS)
-    log.info("Uzum tranzaksiya %s: %s so'm → %s", trans_id, amount // 100, user.telegram_id)
+    log.info("Uzum tranzaksiya %s: %s so'm → %s", trans_id, amount // 100, account)
     return {**_base(body), "transId": trans_id, "status": orders.CREATED, "transTime": tx["create_time"],
             "amount": amount}
 
@@ -334,13 +347,22 @@ async def _notify_admins(text: str) -> None:
     for admin_id in config.ADMIN_IDS:
         try:
             from services import admin_bot
-            await admin_bot.for_admins(webapp.BOT).send_message(admin_id, text, disable_notification=True)
+            from services import sub_bots
+            await admin_bot.for_admins(sub_bots.current_bot() or webapp.BOT).send_message(
+                admin_id, text, disable_notification=True)
         except Exception as exc:
             log.debug("Adminga Uzum xabari yuborilmadi: %s", exc)
 
 
 async def _refund(tx: Dict) -> None:
     """Uzum qaytargan to'lov: balansdan yechish (yetmasa — manfiyga), to'lov yozuvi rad etilgan."""
+    from services import sub_bots
+    record, telegram_id = await sub_bots.resolve_uzum(tx["telegram_id"])
+    with sub_bots.using(record):
+        return await _refund_here({**tx, "telegram_id": telegram_id})
+
+
+async def _refund_here(tx: Dict) -> None:
     from database.database import Database
 
     amount = tx["amount"] // 100
@@ -356,8 +378,18 @@ async def _refund(tx: Dict) -> None:
 
 
 async def _credit(tx: Dict) -> int:
-    """To'lov yozuvi (`source='uzum'`) va chek tasdig'i bilan bir xil balans oqimi."""
+    """To'lov yozuvi (`source='uzum'`) va chek tasdig'i bilan bir xil balans oqimi.
+
+    Hisob raqami qo'shimcha bot mijozniki bo'lsa — o'sha botning bazasi, adminlari va boti bilan."""
+    from services import sub_bots
+    record, telegram_id = await sub_bots.resolve_uzum(tx["telegram_id"])
+    with sub_bots.using(record):
+        return await _credit_here({**tx, "telegram_id": telegram_id, "account": tx["telegram_id"]})
+
+
+async def _credit_here(tx: Dict) -> int:
     import webapp
+    from services import sub_bots
     from bot.handlers.admin import credit_approved_payment
     from database.database import Database
 
@@ -369,7 +401,7 @@ async def _credit(tx: Dict) -> int:
     payment = await Database.get_payment_by_id(payment_id)
     text = f"✅ Uzum Bank orqali to'lov qabul qilindi! {amount:,} so'm hisobingizga qo'shildi."
     try:
-        await credit_approved_payment(webapp.BOT, Database, payment, user_message=text)
+        await credit_approved_payment(sub_bots.current_bot() or webapp.BOT, Database, payment, user_message=text)
     except Exception:
         # Balans qo'shilgandan keyingi xato (bonus, xabar) to'lovni bekor qilmasin — aks holda
         # Uzum qayta yuborganda pul ikki marta qo'shilardi.
@@ -380,7 +412,7 @@ async def _credit(tx: Dict) -> int:
         log.exception("Uzum to'lovi %s: balans qo'shildi, keyingi qadamda xato", tx["trans_id"])
     from services import payment_origin
     try:
-        origin = payment_origin.note(await payment_origin.uzum_source(tx["telegram_id"]))
+        origin = payment_origin.note(await payment_origin.uzum_source(tx.get("account", tx["telegram_id"])))
     except Exception:
         origin = ""
     await _notify_admins(f"🟣 Uzum to'lovi: {amount:,} so'm · mijoz {tx['telegram_id']} · to'lov ID {payment_id}{origin}")

@@ -836,6 +836,13 @@ class Database:
 
     async def get_feature_status(self, feature_name: str, default: bool = True) -> bool:
         """Get feature toggle status (`default` — admin hali tanlamagan bo'lsa)."""
+        from services import sub_bots
+        if sub_bots.current() is not None:
+            # Qo'shimcha bot: 4 ta funksiya shu botning o'zida, ba'zilari doim o'chiq, qolgani — markaziy.
+            if feature_name in sub_bots.BOT_TOGGLES:
+                return sub_bots.toggle(feature_name, default)
+            if feature_name in sub_bots.BOT_DISABLED:
+                return False
         async with aiosqlite.connect(DATABASE_FILE) as db:
             async with db.execute(
                 "SELECT is_enabled FROM feature_toggles WHERE feature_name = ?",
@@ -846,6 +853,12 @@ class Database:
 
     async def set_feature_status(self, feature_name: str, is_enabled: bool):
         """Set feature toggle status"""
+        from services import sub_bots
+        if sub_bots.current() is not None:
+            # Qo'shimcha bot markaziy sozlamani o'zgartira olmaydi — faqat o'zining 4 ta funksiyasini.
+            if feature_name in sub_bots.BOT_TOGGLES:
+                await sub_bots.set_toggle(feature_name, is_enabled)
+            return
         async with aiosqlite.connect(DATABASE_FILE) as db:
             await db.execute(
                 "INSERT OR REPLACE INTO feature_toggles (feature_name, is_enabled) VALUES (?, ?)",

@@ -59,15 +59,22 @@ class SubBot:
     admins: List[int] = field(default_factory=list)
     api_mode: str = API_MAIN
     keys: Dict[str, str] = field(default_factory=dict)
-    card_mode: str = "main"                # main — markaziy karta, new — botning o'z kartasi
+    card_mode: str = "main"                # main — markaziy karta, new — botning o'z kartasi, mix — ikkalasi
     cards: List[str] = field(default_factory=list)
     card_owner: str = ""
     created_by: int = 0
     created_at: float = 0.0
+    toggles: Dict[str, bool] = field(default_factory=dict)   # «🎛 Funksiyalar boshqaruvi»: shu botning o'zi
 
     @property
     def db_path(self) -> str:
         return os.path.join(bots_dir(), f"{self.bot_id}.db")
+
+    @property
+    def gateways(self) -> bool:
+        """Click / Payme / Uzum shu botda ham ishlaydimi: faqat «asosiy + yangi admin» rejimida
+        (pul markaziy hisobga tushadi, asosiy admin ham ko'radi)."""
+        return self.admin_mode == ADMIN_BOTH
 
     def receipt_admins(self, main_admins: Iterable[int]) -> List[int]:
         """To'lov cheklari boradigan adminlar: asosiy / yangi / ikkalasi."""
@@ -94,10 +101,19 @@ def using(record: Optional[SubBot]):
         CURRENT.reset(token)
 
 
+# Har botda doim bor (tanlanmaydi): namunalar, yordam, sozlamalar.
+ALWAYS = ("samples", "help", "settings")
+# Qo'shimcha botda hech qachon yo'q: tayyor ishlanmalar do'koni (sotish ham, do'konga chiqarish ham — markaziy).
+NEVER = ("store",)
+NEVER_DEEPLINKS = ("buy_",)
+
+
 def allowed(feature: str) -> bool:
     """Imkoniyat shu botda bormi (markaziy va «hamma imkoniyat»li botlarda — doim bor)."""
     record = CURRENT.get()
-    if record is None or record.mode != LIMITED:
+    if record is not None and feature in NEVER:
+        return False
+    if record is None or record.mode != LIMITED or feature in ALWAYS:
         return True
     return feature in record.features
 
@@ -139,7 +155,6 @@ FEATURES: List[dict] = [
     {"key": "project_work", "label": "📐 Loyiha ishi", "group": "menu", "texts": ["main_menu.project_work"]},
     {"key": "my_account", "label": "💎 Mening hisobim", "group": "menu", "texts": ["main_menu.my_account"]},
     {"key": "payment", "label": "💳 To'lov qilish", "group": "menu", "texts": ["main_menu.payment"]},
-    {"key": "samples", "label": "📁 Namunalar", "group": "menu", "texts": ["main_menu.samples"]},
     {"key": "prices", "label": "💵 Narxlar", "group": "menu", "texts": ["main_menu.prices"]},
 
     {"key": "dissertatsiya", "label": "📕 Magistrlik dissertatsiyasi", "group": "other", "os": True},
@@ -162,18 +177,45 @@ FEATURES: List[dict] = [
     {"key": "mahsus_ishlanma", "label": "🔬 Mahsus ishlanma", "group": "hidden",
      "texts": ["main_menu.mahsus_ishlanma"]},
     {"key": "abs", "label": "🔤 PPTX lotin ↔ kirill (/abs)", "group": "hidden", "commands": ["abs"]},
-    {"key": "store", "label": "🛒 Do'kondan tayyor ish xaridi", "group": "hidden", "deeplinks": ["buy_"]},
 ]
 FEATURE_KEYS = [f["key"] for f in FEATURES]
 OTHER_KEYS = [f["key"] for f in FEATURES if f.get("os")]
 
 # Faqat markaziy botdagi admin bo'limlari: qo'shimcha botda ko'rinmaydi va ishlamaydi.
 CENTRAL_ADMIN_BUTTONS = (
-    "🤖 Botlar", "🎛 Funksiyalar boshqaruvi", "📁 Namunalar boshqaruvi", "🧠 AI nazorati",
+    "🤖 Botlar", "📁 Namunalar boshqaruvi", "🧠 AI nazorati",
     "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "🏪 Do'kon katalogi",
     "🔁 Qayta jalb",
 )
 CENTRAL_ADMIN_COMMANDS = ("nashr", "nashr_ochir", "dokon", "emojiid")
+
+# Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: faqat shu 4 tugma, har biri shu botning o'zida saqlanadi.
+# Qolganlari (sayt rejimi, do'konga chiqarish, to'lov tizimlari, chek AI, animatsiyalar...) — faqat markaziy botda.
+BOT_TOGGLES = ("startup_bonus", "ai_reasoning", "reengage", "reengage_weekly")
+BOT_TOGGLE_CALLBACKS = tuple(f"toggle_{name}_{action}" for name in BOT_TOGGLES for action in ("on", "off")) + (
+    "features_close",)
+# Qo'shimcha botda doim o'chiq (markaziy sozlamadan qat'i nazar).
+BOT_DISABLED = ("reengage_old", "bot_site_mode", "store_publish")
+
+
+def toggle(name: str, default=None):
+    """Hozirgi qo'shimcha botning funksiya holati (`BOT_TOGGLES`); tanlanmagan bo'lsa — `default`."""
+    record = CURRENT.get()
+    if record is None:
+        return default
+    return bool(record.toggles[name]) if name in record.toggles else default
+
+
+async def set_toggle(name: str, enabled: bool) -> None:
+    """Qo'shimcha botning funksiyasini yoqish/o'chirish (reestrda va ishlab turgan nusxada)."""
+    record = CURRENT.get()
+    if record is None or name not in BOT_TOGGLES:
+        return
+    record.toggles[name] = bool(enabled)
+    runtime = _RUNNING.get(record.bot_id)
+    if runtime is not None and runtime.record is not record:
+        runtime.record.toggles[name] = bool(enabled)
+    await save(record)
 
 _TEXT_INDEX: Dict[str, str] = {}
 
@@ -201,6 +243,8 @@ def feature_of_text(text: str) -> Optional[str]:
         command, _, args = text[1:].partition(" ")
         command = command.split("@", 1)[0].lower()
         if command == "start":
+            if any(args.strip().startswith(p) for p in NEVER_DEEPLINKS):
+                return NEVER[0]
             for feature in FEATURES:
                 if any(args.strip().startswith(p) for p in feature.get("deeplinks") or ()):
                     return feature["key"]
@@ -234,6 +278,7 @@ SHARED = frozenset({
     "click_invoices", "payme_orders", "payme_transactions", "uzum_transactions", "uzum_link_source",
     "web_drafts", "web_go_log", "web_identities", "web_jobs", "web_link", "web_login", "web_pending",
     "web_sessions",
+    "sub_bot_pay", "sub_bot_uzum",                   # Click/Payme/Uzum to'lovi qaysi botdan
 })
 
 _orig_connect = aiosqlite.connect
@@ -323,8 +368,23 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS sub_bots (
     cards TEXT NOT NULL DEFAULT '[]',
     card_owner TEXT NOT NULL DEFAULT '',
     created_by INTEGER NOT NULL DEFAULT 0,
-    created_at REAL NOT NULL DEFAULT 0
+    created_at REAL NOT NULL DEFAULT 0,
+    toggles TEXT NOT NULL DEFAULT '{}'
 )"""
+# Keyin qo'shilgan ustunlar: eski jadvalga ALTER bilan qo'shiladi.
+_LATE_COLUMNS = {
+    "card_mode": "TEXT NOT NULL DEFAULT 'main'", "cards": "TEXT NOT NULL DEFAULT '[]'",
+    "card_owner": "TEXT NOT NULL DEFAULT ''", "toggles": "TEXT NOT NULL DEFAULT '{}'",
+}
+
+
+async def _ensure_schema(conn) -> None:
+    await conn.execute(SCHEMA)
+    async with conn.execute("PRAGMA table_info(sub_bots)") as cur:
+        have = {row[1] for row in await cur.fetchall()}
+    for column, kind in _LATE_COLUMNS.items():
+        if column not in have:
+            await conn.execute(f"ALTER TABLE sub_bots ADD COLUMN {column} {kind}")
 
 
 def _main_db() -> str:
@@ -339,13 +399,14 @@ def _row_to_record(row) -> SubBot:
                   admins=[int(a) for a in json.loads(row["admins"] or "[]")], api_mode=row["api_mode"] or API_MAIN,
                   keys=json.loads(row["keys"] or "{}"), card_mode=row["card_mode"] or "main",
                   cards=json.loads(row["cards"] or "[]"), card_owner=row["card_owner"] or "", created_by=int(row["created_by"] or 0),
-                  created_at=float(row["created_at"] or 0))
+                  created_at=float(row["created_at"] or 0),
+                  toggles={k: bool(v) for k, v in json.loads(row["toggles"] or "{}").items()})
 
 
 async def list_all() -> List[SubBot]:
     with using(None):
         async with aiosqlite.connect(_main_db()) as conn:
-            await conn.execute(SCHEMA)
+            await _ensure_schema(conn)
             conn.row_factory = aiosqlite.Row
             async with conn.execute("SELECT * FROM sub_bots ORDER BY created_at") as cur:
                 return [_row_to_record(r) for r in await cur.fetchall()]
@@ -358,15 +419,15 @@ async def get(bot_id: int) -> Optional[SubBot]:
 async def save(record: SubBot) -> None:
     with using(None):
         async with aiosqlite.connect(_main_db()) as conn:
-            await conn.execute(SCHEMA)
+            await _ensure_schema(conn)
             await conn.execute(
                 "INSERT OR REPLACE INTO sub_bots (bot_id, token, username, title, mode, features, admin_mode, admins,"
-                " api_mode, keys, card_mode, cards, card_owner, created_by, created_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " api_mode, keys, card_mode, cards, card_owner, created_by, created_at, toggles)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (record.bot_id, record.token, record.username, record.title, record.mode,
                  json.dumps(record.features), record.admin_mode, json.dumps(record.admins), record.api_mode,
                  json.dumps(record.keys), record.card_mode, json.dumps(record.cards), record.card_owner,
-                 record.created_by, record.created_at or time.time()))
+                 record.created_by, record.created_at or time.time(), json.dumps(record.toggles)))
             await conn.commit()
 
 
@@ -406,6 +467,7 @@ class _Runtime:
     record: SubBot
     bot: object
     task: asyncio.Task
+    background: List[asyncio.Task] = field(default_factory=list)   # qayta jalb va h.k. — shu bot kontekstida
 
 
 _RUNNING: Dict[int, _Runtime] = {}
@@ -447,7 +509,79 @@ def _make_bot(token: str):
     from aiogram.client.default import DefaultBotProperties
     from aiogram.enums import ParseMode
     kwargs = _SESSION_FACTORY() if _SESSION_FACTORY else {}
-    return Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML), **kwargs)
+    bot = Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML), **kwargs)
+    bot.session.middleware(Rebrand())
+    return bot
+
+
+# ─────────────────────────────────────────────────────────────── botning o'z nomi
+
+# Markaziy brend: «@Edufayl_bot» (havolalarda ham) va «Edufayl» so'zi. Sayt manzili (edufayl.org) va
+# qo'llab-quvvatlash akkaunti (Edufail) tegilmaydi.
+_BRAND_HANDLE = re.compile(r"edufayl_bot", re.IGNORECASE)
+_BRAND_WORD = re.compile(r"(?<![\w/.@-])edu ?fayl(?![\w]|\.(?:org|uz|com)\b)", re.IGNORECASE)
+_BRAND_FIELDS = ("text", "caption", "title", "description", "short_description", "question", "explanation")
+
+
+def brand_name(record: Optional[SubBot] = None) -> str:
+    """Botning foydalanuvchiga ko'rinadigan nomi: Telegram'dagi nomi, bo'lmasa @username."""
+    record = record or CURRENT.get()
+    if record is None:
+        return "Edufayl"
+    return record.title or (f"@{record.username}" if record.username else "Bot")
+
+
+def rebrand(text, record: Optional[SubBot] = None):
+    """Matndagi markaziy brendni shu botning nomi bilan almashtirish (markaziy botda — o'zgarishsiz)."""
+    record = record or CURRENT.get()
+    if record is None or not isinstance(text, str) or not text:
+        return text
+    if record.username:
+        text = _BRAND_HANDLE.sub(record.username, text)
+    return _BRAND_WORD.sub(lambda m: brand_name(record), text)
+
+
+def _rebrand_markup(markup, record: SubBot) -> None:
+    rows = getattr(markup, "inline_keyboard", None)
+    for row in rows or ():
+        for button in row:
+            button.text = rebrand(button.text, record)
+            if getattr(button, "url", None) and record.username:
+                button.url = _BRAND_HANDLE.sub(record.username, button.url)
+
+
+def _rebrand_method(method, record: SubBot) -> None:
+    for name in _BRAND_FIELDS:
+        value = getattr(method, name, None)
+        if isinstance(value, str):
+            setattr(method, name, rebrand(value, record))
+    for item in getattr(method, "media", None) or ():
+        if isinstance(getattr(item, "caption", None), str):
+            item.caption = rebrand(item.caption, record)
+    markup = getattr(method, "reply_markup", None)
+    if markup is not None:
+        _rebrand_markup(markup, record)
+
+
+try:
+    from aiogram.client.session.middlewares.base import BaseRequestMiddleware as _RequestMiddleware
+except Exception:  # pragma: no cover
+    _RequestMiddleware = object
+
+
+class Rebrand(_RequestMiddleware):
+    """Qo'shimcha botdan chiqadigan har bir xabar, izoh, tugma va hisob-faktura sarlavhasida «Edufayl» —
+    shu botning o'z nomi (yordam, salomlashish, qayta jalb xabarlari, admin hisobotlari — hammasida)."""
+
+    async def __call__(self, make_request, bot, method):
+        runtime = _RUNNING.get(getattr(bot, "id", None))
+        record = runtime.record if runtime is not None else CURRENT.get()
+        if record is not None:
+            try:
+                _rebrand_method(method, record)
+            except Exception as exc:          # nom almashmasa ham xabar ketaveradi
+                log.debug("rebrand: %s", exc)
+        return await make_request(bot, method)
 
 
 async def _prepare_db(record: SubBot, bot) -> None:
@@ -505,18 +639,27 @@ async def launch(record: SubBot) -> None:
         await bot.session.close()
         raise
     task = asyncio.create_task(_poll(record, bot))
-    _RUNNING[record.bot_id] = _Runtime(record, bot, task)
+    _RUNNING[record.bot_id] = _Runtime(record, bot, task, [asyncio.create_task(_reengage(record, bot))])
+
+
+async def _reengage(record: SubBot, bot) -> None:
+    """Qayta jalb xabarlari va juma bonusi — shu botning mijozlariga, shu botning bazasi bilan
+    (yoqish/o'chirish — shu botning «🎛 Funksiyalar boshqaruvi»)."""
+    from services import reengage
+    with using(record):
+        await reengage.run(bot)
 
 
 async def stop(bot_id: int) -> None:
     runtime = _RUNNING.pop(int(bot_id), None)
     if runtime is None:
         return
-    runtime.task.cancel()
-    try:
-        await runtime.task
-    except (asyncio.CancelledError, Exception):
-        pass
+    for task in (runtime.task, *runtime.background):
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):
+            pass
     try:
         await runtime.bot.session.close()
     except Exception:
@@ -540,6 +683,109 @@ async def start_all(dispatcher, session_factory=None) -> int:
 async def stop_all() -> None:
     for bot_id in list(_RUNNING):
         await stop(bot_id)
+
+
+# ─────────────────────────────────────────────────────────────── Click / Payme / Uzum
+
+PAY_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS sub_bot_pay (
+        provider TEXT NOT NULL, ref TEXT NOT NULL, bot_id INTEGER NOT NULL, created_at REAL NOT NULL,
+        PRIMARY KEY (provider, ref))""",
+    """CREATE TABLE IF NOT EXISTS sub_bot_uzum (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id INTEGER NOT NULL, telegram_id INTEGER NOT NULL,
+        UNIQUE (bot_id, telegram_id))""",
+)
+# Uzum'da hisob raqami — Telegram ID. Qo'shimcha bot mijozi uchun alohida raqam beriladi (shundan boshlab),
+# aks holda bir odam ikki botda bo'lsa pul qaysi botga tushishi noma'lum bo'lardi.
+UZUM_ALIAS_BASE = 10 ** 13
+
+
+async def _pay_conn():
+    conn = await _orig_connect(_main_db())
+    for statement in PAY_SCHEMA:
+        await conn.execute(statement)
+    return conn
+
+
+def current_bot():
+    """Hozirgi qo'shimcha botning Bot obyekti (markaziy botda — None)."""
+    record = CURRENT.get()
+    return bot_of(record.bot_id) if record is not None else None
+
+
+def username() -> str:
+    """Hozirgi botning @username'i (to'lovdan keyin qaytish havolasi uchun)."""
+    record = CURRENT.get()
+    if record is not None:
+        return record.username
+    import webapp
+    return webapp.BOT_USERNAME or ""
+
+
+async def remember_payment(provider: str, ref) -> None:
+    """Click/Payme buyurtmasi qaysi botdan ochilgani (markaziy botda hech narsa yozilmaydi)."""
+    record = CURRENT.get()
+    if record is None:
+        return
+    conn = await _pay_conn()
+    try:
+        await conn.execute("INSERT OR REPLACE INTO sub_bot_pay (provider, ref, bot_id, created_at) VALUES (?,?,?,?)",
+                           (provider, str(ref), record.bot_id, time.time()))
+        await conn.commit()
+    finally:
+        await conn.close()
+
+
+async def payment_origin(provider: str, ref) -> Optional[SubBot]:
+    """To'lov qaysi botniki: qo'shimcha bot yoki None (markaziy)."""
+    conn = await _pay_conn()
+    try:
+        async with conn.execute("SELECT bot_id FROM sub_bot_pay WHERE provider = ? AND ref = ?",
+                                (provider, str(ref))) as cur:
+            row = await cur.fetchone()
+    finally:
+        await conn.close()
+    if not row:
+        return None
+    runtime = _RUNNING.get(int(row[0]))
+    return runtime.record if runtime else await get(int(row[0]))
+
+
+async def uzum_account(telegram_id: int) -> int:
+    """Uzum hisob raqami: markaziy botda — Telegram ID, qo'shimcha botda — shu bot va mijozga xos raqam."""
+    record = CURRENT.get()
+    if record is None:
+        return int(telegram_id)
+    conn = await _pay_conn()
+    try:
+        await conn.execute("INSERT OR IGNORE INTO sub_bot_uzum (bot_id, telegram_id) VALUES (?, ?)",
+                           (record.bot_id, int(telegram_id)))
+        await conn.commit()
+        async with conn.execute("SELECT id FROM sub_bot_uzum WHERE bot_id = ? AND telegram_id = ?",
+                                (record.bot_id, int(telegram_id))) as cur:
+            row = await cur.fetchone()
+    finally:
+        await conn.close()
+    return UZUM_ALIAS_BASE + int(row[0])
+
+
+async def resolve_uzum(account: int) -> tuple:
+    """Uzum hisob raqami → (bot yoki None, Telegram ID). Noma'lum raqam — (None, raqamning o'zi)."""
+    account = int(account)
+    if account < UZUM_ALIAS_BASE:
+        return None, account
+    conn = await _pay_conn()
+    try:
+        async with conn.execute("SELECT bot_id, telegram_id FROM sub_bot_uzum WHERE id = ?",
+                                (account - UZUM_ALIAS_BASE,)) as cur:
+            row = await cur.fetchone()
+    finally:
+        await conn.close()
+    if not row:
+        return None, account
+    runtime = _RUNNING.get(int(row[0]))
+    record = runtime.record if runtime else await get(int(row[0]))
+    return record, int(row[1])
 
 
 # ─────────────────────────────────────────────────────────────── kalitlarni sinash

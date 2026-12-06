@@ -42,11 +42,13 @@ def card_tails() -> tuple:
 def owner_keys() -> tuple:
     from services import sub_bots
     record = sub_bots.current()
-    if record is not None and record.card_mode == "new" and record.card_owner:
-        # Qo'shimcha botning o'z kartasi: qabul qiluvchi shu karta egasining ismi bo'yicha tekshiriladi.
-        return tuple(w.upper() for w in re.split(r"[\s.,'ʻʼ`‘’-]+", record.card_owner) if len(w) >= 3)
     raw = os.getenv("RECEIPT_RECEIVER_NAMES", "JAVLONBEK")
-    return tuple(x.strip().upper() for x in raw.split(",") if x.strip())
+    central = tuple(x.strip().upper() for x in raw.split(",") if x.strip())
+    if record is None or not record.card_owner or record.card_mode not in ("new", "mix"):
+        return central
+    # Qo'shimcha botning o'z kartasi: qabul qiluvchi shu karta egasining ismi bo'yicha ham tekshiriladi.
+    own = tuple(w.upper() for w in re.split(r"[\s.,'ʻʼ`‘’-]+", record.card_owner) if len(w) >= 3)
+    return own if record.card_mode == "new" else tuple(dict.fromkeys(central + own))
 
 
 def _lang(lang: str) -> str:

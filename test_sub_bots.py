@@ -58,7 +58,8 @@ async def part_db():
     check("bot mijozi bot bazasida, balansi bilan", in_sub is not None and in_sub.balance == 7000, in_sub)
     check("markaziy mijoz bot ichida ko'rinmaydi", main_user_seen is None)
     check("bot mijozi markaziy bazaga tushmadi", await Database.get_user(2002) is None)
-    check("funksiya sozlamasi markaziy (umumiy)", flag is False and await Database().get_feature_status("referat") is False)
+    check("qo'shimcha bot markaziy sozlamani o'zgartira olmaydi", flag is True
+          and await Database().get_feature_status("referat") is True, flag)
     sub_tables = tables(rec.db_path)
     check("bot bazasida umumiy jadvallarning soyasi yo'q", not (sub_tables & sub_bots.SHARED),
           sub_tables & sub_bots.SHARED)
@@ -232,7 +233,7 @@ async def part_wizard():
               and last_buttons() == ["sb:go:admin"], last_text())
         await text(f"{NEW_ADMIN}")
         check("4-qadam: karta (asosiy / yangi / orqaga)", "4/5. To'lov kartasi" in last_text()
-              and last_buttons() == ["sb:card:main", "sb:card:new", "sb:go:admin_ids"], last_buttons())
+              and last_buttons() == ["sb:card:main", "sb:card:new", "sb:card:mix", "sb:go:admin_ids"], last_buttons())
         await press("sb:card:new")
         check("yangi karta: raqam so'raladi", "Karta raqami" in last_text() and last_buttons() == ["sb:go:card"])
         await text("8600 1234 5678 9013")
@@ -296,6 +297,20 @@ async def part_wizard():
         calls.clear()
         await press("sb:new", who=admin, on=sub)
         check("qo'shimcha botda yaratish tugmasi ishlamaydi", not any(isinstance(m, EditMessageText) for m in calls))
+        calls.clear()
+        await press("toggle_site_mode_on", who=admin, on=sub)
+        from aiogram.methods import AnswerCallbackQuery
+        check("qo'shimcha botda sayt rejimi tugmasi ishlamaydi",
+              any(isinstance(m, AnswerCallbackQuery) and "markaziy" in (m.text or "") for m in calls)
+              and await Database().get_feature_status("bot_site_mode", default=False) is False, calls)
+        from bot.handlers import sub_bots as ui
+        with sub_bots.using(record):
+            help_ = ui.help_text("uz")
+        check("yordam: botning o'z nomi, faqat uning xizmatlari, Edufayl yo'q",
+              sub_bots.brand_name(record) in help_ and "Taqdimot" in help_ and "Referat" not in help_
+              and "Namunalar" in help_ and "edufayl" not in help_.lower() and "Edufail" not in help_
+              and f"tg://user?id={NEW_ADMIN}" in help_, help_)
+        check("markaziy botda yordam o'zgarmaydi", ui.help_text("uz") is None)
         del sub_bots._RUNNING[999000]
         await sub.session.close()
 
@@ -310,12 +325,129 @@ async def part_wizard():
     await bot.session.close()
 
 
+async def part_toggles():
+    print("7) Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: 4 tugma, har bot o'zi")
+    from bot.handlers.admin import _feature_keyboard
+    from services.premium_presentation import llm_client
+    db = Database()
+    await db.set_feature_status("startup_bonus", True)
+    rec = sub_bots.SubBot(bot_id=4242, token="4242:" + "t" * 35, username="tg_bot")
+    await sub_bots.save(rec)
+    with sub_bots.using(rec):
+        kb = await _feature_keyboard(db)
+        names = [b.callback_data for row in kb.inline_keyboard for b in row]
+        await db.set_feature_status("startup_bonus", False)
+        await db.set_feature_status("ai_reasoning", False)
+        await db.set_feature_status("reengage_weekly", True)
+        own_bonus = await db.get_feature_status("startup_bonus")
+        old = await db.get_feature_status("reengage_old")
+        reasoning, _ = llm_client.reasoning_for(1000, "deepseek/x")
+    check("faqat start bonus, AI o'ylashi, qayta jalb, juma bonusi (+ Yopish)",
+          [n.rsplit("_", 1)[0] for n in names[:-1]] == ["toggle_startup_bonus", "toggle_ai_reasoning",
+                                                       "toggle_reengage", "toggle_reengage_weekly"]
+          and names[-1] == "features_close", names)
+    check("start bonus shu botda o'chdi", own_bonus is False)
+    check("markaziy start bonus o'zgarmadi", await db.get_feature_status("startup_bonus") is True)
+    check("eski bazaga xabarlar qo'shimcha botda doim o'chiq", old is False)
+    check("AI o'ylashi shu botda o'chiq", reasoning == {"effort": "none", "exclude": True}, reasoning)
+    saved = await sub_bots.get(4242)
+    check("tanlov reestrda saqlandi", saved.toggles == {"startup_bonus": False, "ai_reasoning": False,
+                                                       "reengage_weekly": True}, saved.toggles)
+    await sub_bots.delete(4242)
+
+
+async def part_payments():
+    print("8) To'lov: kartalar (3 xil) va Click/Payme/Uzum (asosiy + yangi admin)")
+    import config as cfg
+    from bot.handlers.payments import _card_text
+    from services.receipts import flow as receipt_flow
+    mix = sub_bots.SubBot(bot_id=77, token="x", card_mode="mix", cards=["4111111111111111"], card_owner="Aliyev Vali")
+    with sub_bots.using(mix):
+        cards, _ = cfg.payment_cards()
+        text = _card_text(5000, "uz")[0]
+        tails, owners = receipt_flow.card_tails(), receipt_flow.owner_keys()
+    check("asosiy + yangi: hamma kartalar", cards[:1] == [cfg.PAYMENT_CARD] and cards[-1] == "4111111111111111", cards)
+    check("har karta ostida o'z egasi", text.count("Karta egasi") == len(cards) and "Aliyev Vali" in text
+          and cfg.PAYMENT_CARD_OWNER in text, text)
+    check("chek ikkala karta va ikkala ega bo'yicha", "1111" in tails and cfg.PAYMENT_CARD[-4:] in tails
+          and "ALIYEV" in owners and len(owners) > 2, (tails, owners))
+    with sub_bots.using(sub_bots.SubBot(bot_id=78, token="x", card_mode="main", cards=["4111111111111111"])):
+        check("asosiy karta: faqat markaziy", "4111111111111111" not in cfg.payment_cards()[0])
+
+    from services import click_pay, payme_pay, uzum_pay
+    both = sub_bots.SubBot(bot_id=4343, token="4343:" + "p" * 35, username="pay_bot", admin_mode="both",
+                           admins=[NEW_ADMIN])
+    only_new = sub_bots.SubBot(bot_id=4344, token="x", admin_mode="new", admins=[NEW_ADMIN])
+    await sub_bots.save(both)
+    with mock.patch.object(cfg, "CLICK_SERVICE_ID", "1"), mock.patch.object(cfg, "CLICK_MERCHANT_ID", "1"), \
+            mock.patch.object(cfg, "CLICK_SECRET_KEY", "s"):
+        central = await click_pay.available()
+        with sub_bots.using(both):
+            in_both = await click_pay.available()
+        with sub_bots.using(only_new):
+            in_new = await click_pay.available()
+    check("Click: «asosiy + yangi» botda bor, «yangi admin» botida yo'q", in_both == central and in_new is False,
+          (central, in_both, in_new))
+    with sub_bots.using(both):
+        await sub_bots.remember_payment("click", 501)
+        account = await sub_bots.uzum_account(7007)
+    origin = await sub_bots.payment_origin("click", 501)
+    check("Click invoysi qaysi botdan — eslab qolindi", origin is not None and origin.bot_id == 4343, origin)
+    check("markaziy invoys — markaziy", await sub_bots.payment_origin("click", 502) is None)
+    resolved, tg = await sub_bots.resolve_uzum(account)
+    check("Uzum: bot mijoziga alohida hisob raqami", account >= sub_bots.UZUM_ALIAS_BASE and resolved.bot_id == 4343
+          and tg == 7007, (account, resolved, tg))
+    check("Uzum: markaziy hisob — Telegram ID", await sub_bots.uzum_account(7007) == 7007
+          and (await sub_bots.resolve_uzum(7007))[0] is None)
+    with sub_bots.using(both):
+        await Database.create_user(7007, "m", "Mijoz", "uz")
+    with mock.patch("bot.handlers.admin.credit_approved_payment", new=mock.AsyncMock()) as credit:
+        try:
+            await uzum_pay._credit({"telegram_id": account, "amount": 500000, "trans_id": "t1", "id": 1})
+        except Exception as exc:
+            print("    (uzum _credit:", exc, ")")
+    with sub_bots.using(both):
+        payments = await Database.get_user_payments(7007) if hasattr(Database, "get_user_payments") else None
+    check("Uzum to'lovi bot bazasiga yozildi", credit.await_count == 1 or payments, (credit.await_count, payments))
+    await sub_bots.delete(4343)
+
+
+def part_brand():
+    print("9) Botning o'z nomi: «Edufayl» qo'shimcha botda ko'rinmaydi")
+    rec = sub_bots.SubBot(bot_id=5, token="x", username="TaqdimotPro_bot", title="Taqdimot Pro")
+    check("@Edufayl_bot → @TaqdimotPro_bot", sub_bots.rebrand("🎓 @Edufayl_bot ga xush kelibsiz!", rec)
+          == "🎓 @TaqdimotPro_bot ga xush kelibsiz!")
+    check("Edufayl'ga → Taqdimot Pro'ga", sub_bots.rebrand("Siz Edufayl'ga kirgansiz", rec) == "Siz Taqdimot Pro'ga kirgansiz")
+    check("havola botning o'ziga", sub_bots.rebrand("https://t.me/Edufayl_bot?start=x", rec)
+          == "https://t.me/TaqdimotPro_bot?start=x")
+    check("markaziy botda o'zgarmaydi", sub_bots.rebrand("Edufayl") == "Edufayl")
+    from aiogram.methods import SendMessage
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    method = SendMessage(chat_id=1, text="Edufayl sizni kutmoqda", reply_markup=InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="Edufayl'ga o'tish", url="https://t.me/Edufayl_bot")]]))
+    sub_bots._rebrand_method(method, rec)
+    button = method.reply_markup.inline_keyboard[0][0]
+    check("chiquvchi xabar va tugma ham", method.text == "Taqdimot Pro sizni kutmoqda"
+          and button.text == "Taqdimot Pro'ga o'tish" and button.url == "https://t.me/TaqdimotPro_bot", method)
+    limited = sub_bots.SubBot(bot_id=6, token="x", mode=sub_bots.LIMITED, features=["presentation_3d"])
+    from bot.keyboards import get_main_keyboard
+    with sub_bots.using(limited):
+        labels = [b.text for row in get_main_keyboard("uz").keyboard for b in row]
+        store = sub_bots.allowed("store")
+    check("faqat 3D taqdimot: menyuda 3D, Namunalar, Yordam, Sozlamalar", any("3D" in t for t in labels)
+          and "📁 Namunalar" in labels and len(labels) == 4, labels)
+    check("tayyor ishlanmalar do'koni qo'shimcha botda yo'q", store is False)
+
+
 async def main():
     await part_db()
     part_admins()
     part_menu()
     part_keys()
     await part_wizard()
+    await part_toggles()
+    await part_payments()
+    part_brand()
     print()
     print("HAMMASI O'TDI" if not FAILS else f"XATOLAR: {len(FAILS)} — {FAILS}")
     sys.exit(1 if FAILS else 0)

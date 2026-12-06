@@ -753,8 +753,9 @@ async def credit_approved_payment(bot, db, payment, user_message: str = None, re
     await reengage.on_payment_approved(_user_bot(bot), db, user, payment.amount)
     await _nudge_pending_order(_user_bot(bot), db, user.telegram_id)
     # Saytda to'lovni kutayotgan buyurtma bo'lsa — o'zi boshlanadi (mijoz saytga qaytmasa ham).
-    from services import site_mode, web_jobs
-    await web_jobs.start_pending(user.telegram_id)
+    from services import site_mode, sub_bots, web_jobs
+    if sub_bots.current() is None:      # sayt markaziy akkauntlar bilan ishlaydi; qo'shimcha bot mijozi saytga bog'lanmagan
+        await web_jobs.start_pending(user.telegram_id)
 
     # Check if this is user's first payment and if they were referred
     # If yes, give payment bonus to referrer
@@ -2297,6 +2298,13 @@ async def handle_ad_menu_button(callback: CallbackQuery, state: FSMContext, db: 
 async def _feature_keyboard(db):
     """Helper: build feature management keyboard with current statuses."""
     from bot.keyboards import get_feature_management_keyboard as _kb
+    from services import sub_bots
+    if sub_bots.current() is not None:
+        # Qo'shimcha bot admini: faqat start bonus, AI o'ylashi, qayta jalb va juma bonusi.
+        from bot.keyboards import get_sub_bot_feature_keyboard
+        return get_sub_bot_feature_keyboard(
+            await db.get_feature_status("startup_bonus"), await db.get_feature_status("ai_reasoning"),
+            await db.get_feature_status(reengage.FEATURE), await db.get_feature_status(reengage.FEATURE_WEEKLY))
     startup = await db.get_feature_status("startup_bonus")
     mahsus = await db.get_feature_status("mahsus_ishlanma")
     receipt_ai = await db.get_feature_status("receipt_ai")
@@ -2470,8 +2478,10 @@ async def toggle_ai_reasoning(callback: CallbackQuery, db: Database):
         return
     from services.premium_presentation import llm_client as premium_llm
     new_status = callback.data.split("_")[-1] == "on"
-    await db.set_feature_status("ai_reasoning", new_status)
-    premium_llm.set_reasoning(new_status)
+    await db.set_feature_status("ai_reasoning", new_status)   # qo'shimcha botda — faqat shu botniki
+    from services import sub_bots
+    if sub_bots.current() is None:
+        premium_llm.set_reasoning(new_status)
     await callback.answer("🧠 AI o'ylashi yoqildi: javob chegarasining 18% i." if new_status
                           else "🧠 AI o'ylamaydi: tezroq va arzonroq, murakkab hisoblarda sifat biroz pasayishi mumkin.",
                           show_alert=True)

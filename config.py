@@ -77,17 +77,27 @@ PAYMENT_CARD_2 = os.getenv("PAYMENT_CARD_2", "9860160104562378")
 PAYMENT_CARD_OWNER = os.getenv("PAYMENT_CARD_OWNER", "Moʻydinov Javlonbek")
 
 
-def payment_cards():
-    """To'lov kartalari va egasi: (kartalar ro'yxati, egasining ismi).
+def payment_card_groups():
+    """To'lov kartalari egasi bo'yicha: [(kartalar ro'yxati, egasining ismi), ...].
 
-    Qo'shimcha bot o'z kartasi bilan yaratilgan bo'lsa (`services/sub_bots.py`) — o'sha karta(lar);
-    aks holda markaziy `PAYMENT_CARD`, `PAYMENT_CARD_2`, `PAYMENT_CARD_OWNER`."""
+    Qo'shimcha bot (`services/sub_bots.py`): `card_mode` "new" — faqat botning o'z kartasi,
+    "mix" — markaziy kartalar + botning kartasi, "main" — markaziy `PAYMENT_CARD`, `PAYMENT_CARD_2`."""
     import sys
     module = sys.modules.get("services.sub_bots")
     record = module.current() if module is not None else None
-    if record is not None and record.card_mode == "new" and record.cards:
-        return list(record.cards), record.card_owner
-    return [c for c in (PAYMENT_CARD, PAYMENT_CARD_2) if c], PAYMENT_CARD_OWNER
+    central = ([c for c in (PAYMENT_CARD, PAYMENT_CARD_2) if c], PAYMENT_CARD_OWNER)
+    if record is None or not record.cards or record.card_mode not in ("new", "mix"):
+        return [central]
+    own = (list(record.cards), record.card_owner)
+    return [own] if record.card_mode == "new" else [central, own]
+
+
+def payment_cards():
+    """Barcha to'lov kartalari va egasi: (kartalar ro'yxati, egasining ismi — bir nechta bo'lsa « / » bilan)."""
+    groups = payment_card_groups()
+    cards = [c for group, _ in groups for c in group]
+    owners = list(dict.fromkeys(owner for _, owner in groups if owner))
+    return cards, " / ".join(owners)
 
 # Click (SHOP API, services/click_pay.py). Kalitlar Click kabinetidan (merchant.click.uz → Sozlamalar).
 # Uchalasi (SERVICE_ID, MERCHANT_ID, SECRET_KEY) bo'lsa — Click tugmasi botda ham, saytda ham chiqadi.

@@ -38,7 +38,7 @@ MODE_TEXT = {sub_bots.FULL: "hamma imkoniyat", sub_bots.LIMITED: "cheklangan"}
 ADMIN_TEXT = {sub_bots.ADMIN_MAIN: "asosiy admin", sub_bots.ADMIN_NEW: "yangi admin",
               sub_bots.ADMIN_BOTH: "asosiy + yangi admin"}
 API_TEXT = {sub_bots.API_MAIN: "asosiy API", sub_bots.API_NEW: "yangi API"}
-CARD_TEXT = {"main": "asosiy karta", "new": "yangi karta"}
+CARD_TEXT = {"main": "asosiy karta", "new": "yangi karta", "mix": "asosiy + yangi karta"}
 
 
 class SubBotWizard(StatesGroup):
@@ -259,11 +259,12 @@ def _view(step: str, data: dict, note: str = "") -> tuple:
         return text, _kb(_back("admin"))
     if step == "card":
         text = (head + note + "<b>4/5. To'lov kartasi</b>\nMijozlar pulni qaysi kartaga o'tkazadi?\n\n"
-                "• <b>Asosiy karta</b> — markaziy botning kartalari.\n"
-                "• <b>Yangi karta</b> — shu bot uchun alohida karta; cheklar shu karta bo'yicha tekshiriladi.")
+                "• <b>Asosiy karta</b> — hozirgi (markaziy botning) kartalari qoladi.\n"
+                "• <b>Yangi karta</b> — faqat shu bot uchun alohida karta; cheklar shu karta bo'yicha tekshiriladi.\n"
+                "• <b>Asosiy + yangi</b> — hozirgi kartalar ham qoladi, yoniga yangi adminning kartasi qo'shiladi.")
         back = "admin_ids" if data.get("admin_mode") in (sub_bots.ADMIN_NEW, sub_bots.ADMIN_BOTH) else "admin"
         return text, _kb([_btn("1️⃣ Asosiy karta", "sb:card:main")], [_btn("2️⃣ Yangi karta", "sb:card:new")],
-                         _back(back))
+                         [_btn("3️⃣ Asosiy + yangi karta", "sb:card:mix")], _back(back))
     if step == "card_number":
         text = (head + note + "<b>4/5. Karta raqami</b>\n16 xonali karta raqamini yuboring "
                 "(ikkita bo'lsa — vergul bilan).\nMasalan: <code>8600 1234 5678 9012</code>")
@@ -276,7 +277,7 @@ def _view(step: str, data: dict, note: str = "") -> tuple:
         text = (head + note + "<b>5/5. API kalitlar</b>\nYangi bot qaysi kalitlar bilan ishlaydi?\n\n"
                 "• <b>Asosiy</b> — markaziy botning kalitlari (xarajat umumiy hisobdan).\n"
                 "• <b>Yangi</b> — OpenRouter, Together va Brave kalitlarini berasiz; har biri sinab ko'riladi.")
-        back = "card_owner" if data.get("card_mode") == "new" else "card"
+        back = "card_owner" if data.get("card_mode") in ("new", "mix") else "card"
         return text, _kb([_btn("1️⃣ Asosiy API", "sb:api:main")], [_btn("2️⃣ Yangi API", "sb:api:new")], _back(back))
     if step.startswith("key:"):
         name = step[4:]
@@ -553,7 +554,7 @@ async def got_admin_ids(message: Message, state: FSMContext):
     await _show(message.bot, state, "card")
 
 
-@router.callback_query(SubBotWizard.step, F.data.in_({"sb:card:main", "sb:card:new"}))
+@router.callback_query(SubBotWizard.step, F.data.in_({"sb:card:main", "sb:card:new", "sb:card:mix"}))
 async def choose_card(callback: CallbackQuery, state: FSMContext):
     if not _is_central_admin(callback.from_user.id):
         return await callback.answer()
@@ -700,6 +701,7 @@ REFUSE = {
     "kk": "⛔ Бұл қызмет бұл ботта қолжетімсіз.",
 }
 CENTRAL_ONLY = "🔒 Bu bo'lim faqat markaziy botda ishlaydi."
+CENTRAL_CALLBACKS = ("giftlinks", "adlinks", "mass_gift_start", "mass_take_back_start", "fix_negative_balances")
 
 
 async def _lang(event) -> str:
@@ -741,8 +743,72 @@ class SubBotGate(BaseMiddleware):
                 await event.answer(REFUSE[lang], reply_markup=markup)
                 return None
         elif isinstance(event, CallbackQuery):
-            feature = sub_bots.feature_of_callback(event.data or "")
+            data_ = event.data or ""
+            # Markaziy «Funksiyalar boshqaruvi» tugmalari (eski xabardan bosilsa ham) — qo'shimcha botda ishlamaydi.
+            if ((data_.startswith("toggle_") and data_ not in sub_bots.BOT_TOGGLE_CALLBACKS)
+                    or data_ in CENTRAL_CALLBACKS):
+                await event.answer(CENTRAL_ONLY, show_alert=True)
+                return None
+            feature = sub_bots.feature_of_callback(data_)
             if feature and not sub_bots.allowed(feature):
                 await event.answer(REFUSE[await _lang(event)], show_alert=True)
                 return None
         return await handler(event, data)
+
+
+# ─────────────────────────────────────────────────────────────── botning o'z «Yordam» bo'limi
+
+HELP_HEAD = {
+    "uz": ("📞 <b>Yordam bo'limi — {name}</b>\n\n💡 Bot qanday ishlaydi:\n1️⃣ Hisobingizni to'ldiring\n"
+           "2️⃣ Kerakli xizmatni tanlang\n3️⃣ Mavzuni kiriting\n4️⃣ Tayyor faylni oling!\n\n"
+           "⚡️ Odatda 2-5 daqiqada tayyor bo'ladi.\n\n🟩 <b>{name} xizmatlari:</b>\n"),
+    "ru": ("📞 <b>Помощь — {name}</b>\n\n💡 Как работает бот:\n1️⃣ Пополните счёт\n2️⃣ Выберите услугу\n"
+           "3️⃣ Введите тему\n4️⃣ Получите готовый файл!\n\n⚡️ Обычно готово за 2-5 минут.\n\n"
+           "🟩 <b>Услуги {name}:</b>\n"),
+    "en": ("📞 <b>Help — {name}</b>\n\n💡 How the bot works:\n1️⃣ Top up your balance\n2️⃣ Choose a service\n"
+           "3️⃣ Enter the topic\n4️⃣ Get the ready file!\n\n⚡️ Usually ready in 2-5 minutes.\n\n"
+           "🟩 <b>{name} services:</b>\n"),
+    "kk": ("📞 <b>Көмек — {name}</b>\n\n💡 Бот қалай жұмыс істейді:\n1️⃣ Шотыңызды толтырыңыз\n"
+           "2️⃣ Қызметті таңдаңыз\n3️⃣ Тақырыпты енгізіңіз\n4️⃣ Дайын файлды алыңыз!\n\n"
+           "⚡️ Әдетте 2-5 минутта дайын.\n\n🟩 <b>{name} қызметтері:</b>\n"),
+}
+HELP_ALWAYS = {
+    "uz": "\n📁 Namunalar — tayyor ishlardan namunalar\n⚙️ Sozlamalar — tilni o'zgartirish va promokod\n",
+    "ru": "\n📁 Образцы — примеры готовых работ\n⚙️ Настройки — смена языка и промокод\n",
+    "en": "\n📁 Samples — examples of finished work\n⚙️ Settings — language and promo code\n",
+    "kk": "\n📁 Үлгілер — дайын жұмыс үлгілері\n⚙️ Баптаулар — тілді өзгерту және промокод\n",
+}
+HELP_CONTACT = {
+    "uz": "\n📞 Muammo va savollar uchun: {who}",
+    "ru": "\n📞 По вопросам и проблемам: {who}",
+    "en": "\n📞 For questions and issues: {who}",
+    "kk": "\n📞 Сұрақ пен мәселе бойынша: {who}",
+}
+HELP_ADMIN_WORD = {"uz": "bot admini", "ru": "администратор бота", "en": "bot admin", "kk": "бот әкімшісі"}
+
+
+def help_text(lang: str) -> Optional[str]:
+    """Qo'shimcha botning o'z «Yordam» matni (HTML): bot nomi, faqat shu botdagi xizmatlar, shu botning admini.
+    Markaziy botda — None (odatdagi matn)."""
+    record = sub_bots.current()
+    if record is None:
+        return None
+    from translations import get_text
+    lang = lang if lang in HELP_HEAD else "uz"
+    name = html.escape(sub_bots.brand_name(record))
+    lines = []
+    for feature in sub_bots.FEATURES:
+        if feature["group"] == "hidden" or not sub_bots.allowed(feature["key"]):
+            continue
+        label = feature["label"]
+        if feature.get("texts"):
+            translated = get_text(lang, feature["texts"][0])
+            if translated and translated != feature["texts"][0]:
+                label = translated
+        lines.append(f"• {html.escape(label)}")
+    text = HELP_HEAD[lang].format(name=name) + "\n".join(lines) + "\n" + HELP_ALWAYS[lang]
+    # Murojaat — shu botning yangi admini (markaziy qo'llab-quvvatlash havolasi ko'rsatilmaydi).
+    if record.admins and record.admin_mode in (sub_bots.ADMIN_NEW, sub_bots.ADMIN_BOTH):
+        who = f'<a href="tg://user?id={record.admins[0]}">{HELP_ADMIN_WORD[lang]}</a>'
+        text += HELP_CONTACT[lang].format(who=who)
+    return text

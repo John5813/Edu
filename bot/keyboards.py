@@ -1338,6 +1338,27 @@ def get_feature_management_keyboard(
     keyboard.adjust(1)
     return keyboard.as_markup()
 
+def get_sub_bot_feature_keyboard(startup_bonus_enabled: bool, reasoning_enabled: bool,
+                                 reengage_enabled: bool, reengage_weekly_enabled: bool) -> InlineKeyboardMarkup:
+    """Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: 4 ta tugma (services/sub_bots.BOT_TOGGLES) va «Yopish»."""
+    def state(on: bool) -> str:
+        return "🟢 Yoqilgan" if on else "🔴 O'chirilgan"
+
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text=f"🎁 Start bonus (5000): {state(startup_bonus_enabled)}",
+                                      callback_data=f"toggle_startup_bonus_{'off' if startup_bonus_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"🧠 AI o'ylashi: {'🟢 18%' if reasoning_enabled else '🔴 Oylamaydi'}"
+                                      .replace("Oylamaydi", "O'ylamaydi"),
+                                      callback_data=f"toggle_ai_reasoning_{'off' if reasoning_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"🔁 Qayta jalb xabarlari: {state(reengage_enabled)}",
+                                      callback_data=f"toggle_reengage_{'off' if reengage_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text=f"💎 Juma bonusi (hammaga): {state(reengage_weekly_enabled)}",
+                                      callback_data=f"toggle_reengage_weekly_{'off' if reengage_weekly_enabled else 'on'}"))
+    keyboard.add(InlineKeyboardButton(text="❌ Yopish", callback_data="features_close"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
+
 def get_help_keyboard(language: str = "uz") -> InlineKeyboardMarkup:
     """Help section keyboard with view samples button"""
     keyboard = InlineKeyboardBuilder()
