@@ -291,6 +291,8 @@ def sample_allowed(text: str) -> bool:
 def feature_of_callback(data: str) -> Optional[str]:
     if (data or "").startswith("os:") and data[3:] in OTHER_KEYS:
         return data[3:]
+    if data == "show_referral":
+        return "referral"
     return None
 
 
@@ -339,20 +341,34 @@ def _authorizer(action, arg1, arg2, dbname, _source):
     return sqlite3.SQLITE_OK
 
 
-_SHARED_INDEX = re.compile(r"^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?[\w.\"]+\s+ON\s+\"?(\w+)",
+_SHARED_TABLE = re.compile(r"^(\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?)\"?(\w+)\"?", re.IGNORECASE)
+_SHARED_INDEX = re.compile(r"^(\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?)\"?(\w+)\"?(\s+ON\s+)\"?(\w+)",
                            re.IGNORECASE)
 
 
-class _BotConnection(sqlite3.Connection):
-    """Bot bazasiga ulanish: umumiy jadvalga indeks yaratish markaziy bazada allaqachon qilingan — o'tkaziladi.
+def _to_shared(sql: str) -> str:
+    """Umumiy jadval (yoki uning indeksi) yaratilishi — markaziy bazada (`shared.`), bot faylida emas.
 
-    (SQLite indeksni jadval bilan bir faylda yaratmoqchi bo'ladi va bot faylida jadval yo'qligi uchun xato
-    beradi; authorizer bu yerga yetmaydi — jadval undan oldin qidiriladi.)"""
+    Masalan, markaziy botda hali Click to'lovi bo'lmagan bo'lsa `click_invoices` jadvali yo'q; qo'shimcha
+    botdan birinchi to'lovda u markaziy bazada yaratiladi."""
+    match = _SHARED_TABLE.match(sql)
+    if match and match.group(2) in SHARED:
+        return f"{match.group(1)}shared.{match.group(2)}{sql[match.end():]}"
+    match = _SHARED_INDEX.match(sql)
+    if match and match.group(4) in SHARED:
+        return f"{match.group(1)}shared.{match.group(2)}{match.group(3)}{match.group(4)}{sql[match.end():]}"
+    return sql
+
+
+class _BotConnection(sqlite3.Connection):
+    """Bot bazasiga ulanish: umumiy jadval va uning indeksini yaratish markaziy bazaga yo'naltiriladi.
+
+    (Aks holda SQLite jadvalni bot faylida — bo'sh soya qilib — yaratardi, indeksni esa bot faylida jadval
+    yo'qligi uchun xato bilan rad etardi.)"""
 
     def execute(self, sql, *args, **kwargs):
-        match = _SHARED_INDEX.match(sql or "")
-        if match and match.group(1) in SHARED:
-            return super().execute("SELECT 1")
+        if isinstance(sql, str):
+            sql = _to_shared(sql)
         return super().execute(sql, *args, **kwargs)
 
 
@@ -595,13 +611,9 @@ def _rebrand_method(method, record: SubBot) -> None:
         _rebrand_markup(markup, record)
 
 
-try:
-    from aiogram.client.session.middlewares.base import BaseRequestMiddleware as _RequestMiddleware
-except Exception:  # pragma: no cover
-    _RequestMiddleware = object
-
-
-class Rebrand(_RequestMiddleware):
+class Rebrand:
+    # aiogram so'rov middleware'i — oddiy chaqiriladigan obyekt yetarli (aiogram bu yerda import qilinmaydi:
+    # `services.sub_bots` yengil qolishi kerak, uni ko'p modul birinchi so'rovda chaqiradi).
     """Qo'shimcha botdan chiqadigan har bir xabar, izoh, tugma va hisob-faktura sarlavhasida «Edufayl» —
     shu botning o'z nomi (yordam, salomlashish, qayta jalb xabarlari, admin hisobotlari — hammasida)."""
 

@@ -477,6 +477,25 @@ async def part_samples():
     check("bot o'z namunasini o'chiradi", mine == ["f-own"] and after == [], (mine, after))
 
 
+async def part_fresh_shared():
+    print("11) Yangi o'rnatish: umumiy jadval qo'shimcha botdan birinchi marta — markaziy bazada yaratiladi")
+    rec = sub_bots.SubBot(bot_id=7070, token="x")
+    os.makedirs(sub_bots.bots_dir(), exist_ok=True)
+    import aiosqlite
+    with sub_bots.using(rec):
+        async with aiosqlite.connect(dbmod.DATABASE_FILE) as conn:
+            await conn.execute("CREATE TABLE IF NOT EXISTS payme_orders (id INTEGER PRIMARY KEY, note TEXT)")
+            await conn.execute("CREATE INDEX IF NOT EXISTS idx_po_note ON payme_orders(note)")
+            await conn.execute("INSERT INTO payme_orders (note) VALUES ('botdan')")
+            await conn.commit()
+    check("jadval markaziy bazada, bot faylida soya yo'q", "payme_orders" in tables(dbmod.DATABASE_FILE)
+          and "payme_orders" not in tables(rec.db_path), tables(rec.db_path))
+    with sqlite3.connect(dbmod.DATABASE_FILE) as conn:
+        rows = conn.execute("SELECT note FROM payme_orders").fetchall()
+        index = conn.execute("SELECT name FROM sqlite_master WHERE name='idx_po_note'").fetchall()
+    check("yozuv va indeks markaziy bazada", rows == [("botdan",)] and index, (rows, index))
+
+
 async def main():
     await part_db()
     part_admins()
@@ -487,6 +506,7 @@ async def main():
     await part_payments()
     part_brand()
     await part_samples()
+    await part_fresh_shared()
     print()
     print("HAMMASI O'TDI" if not FAILS else f"XATOLAR: {len(FAILS)} — {FAILS}")
     sys.exit(1 if FAILS else 0)

@@ -787,8 +787,11 @@ def get_payment_amount_keyboard(language: str = "uz") -> InlineKeyboardMarkup:
     else:
         keyboard.add(InlineKeyboardButton(text="✏️ Other amount", callback_data="pay_custom"))
 
-    # Add referral button
-    if language == "uz":
+    # Add referral button (qo'shimcha botda — faqat «Pul ishlab topish» tanlangan bo'lsa)
+    from services import sub_bots as _sub_bots
+    if not _sub_bots.allowed("referral"):
+        pass
+    elif language == "uz":
         keyboard.add(InlineKeyboardButton(text="💰 Pul ishlab topish", callback_data="show_referral"))
     elif language == "ru":
         keyboard.add(InlineKeyboardButton(text="👥 Реферальная программа", callback_data="show_referral"))
