@@ -652,32 +652,40 @@
 
     view.innerHTML = `<div id="pend"></div>
       <div class="cols">
-        <div class="card panel">
-          <div class="row" style="justify-content:space-between"><b style="font-size:18px">Balansni to‘ldirish</b><span class="bal">${E.fmt(w.balance)} so‘m</span></div>
-          <div class="row" style="margin-top:16px">
-            ${w.methods.map((m) => `<span class="chip ${m.enabled ? 'on' : 'soon'}">${E.esc(m.label)}${m.enabled ? '' : ' <small>tez orada</small>'}</span>`).join('')}
+        <div class="card panel wallet">
+          <div class="row" style="justify-content:space-between"><b class="wt">Balansni to‘ldirish</b><span class="bal">${E.fmt(w.balance)} so‘m</span></div>
+
+          <div class="ws"><div class="lab">1. Summani tanlang</div>
+            <div class="amts" id="presets">${w.presets.map((p) => `<button type="button" class="chip" data-v="${p}">${E.fmt(p)}</button>`).join('')}
+              <input class="fld" id="amount" inputmode="numeric" placeholder="Boshqa summa"></div></div>
+
+          ${online ? `<div class="ws"><div class="lab">2. To‘lov usulini tanlang</div>
+            <div class="paychoice">
+              <button type="button" class="payopt" data-way="online"><b>⚡ ${[click && 'Click', payme && 'Payme', uzum && 'Uzum'].filter(Boolean).join(' / ')}</b>
+                <span class="hint">Avtomatik · chek kerak emas</span></button>
+              <button type="button" class="payopt" data-way="card"><b>🏦 Kartaga o‘tkazma</b>
+                <span class="hint">Chek yuklanadi</span></button>
+            </div></div>
+
+          <div id="way-online" hidden>
+            <div class="ws"><div class="lab">3. To‘lov tizimini tanlang</div>
+              <div class="paybtns">${click ? '<button type="button" class="btn" id="click-pay">⚡ Click</button>' : ''}${payme ? '<button type="button" class="btn" id="payme-pay">💠 Payme</button>' : ''}${uzum ? '<button type="button" class="btn" id="uzum-pay">🟣 Uzum</button>' : ''}</div>
+              <div id="c-out"></div>
+              <div class="hint wn">✅ Chek yuborish shart emas: to‘lov tugagach summa hisobingizga o‘zi tushadi.</div></div>
+          </div>` : ''}
+
+          <div id="way-card"${online ? ' hidden' : ''}>
+            <div class="ws"><div class="lab">${online ? '3' : '2'}. Pulni shu kartalardan biriga o‘tkazing</div>
+              ${receipt.cards.map((c) => `<div class="cardno"><span>${E.esc(c)}</span><button type="button" class="link" data-copy="${E.esc(c.replace(/ /g, ''))}">Nusxalash</button></div>`).join('')}
+              <div class="hint">Qabul qiluvchi: ${E.esc(receipt.owner)}</div></div>
+
+            <div class="ws"><div class="lab">${online ? '4' : '3'}. To‘lov chekini yuklang</div>
+              <label class="drop" id="drop"><span class="btn">📎 Chekni yuklash</span>
+                <span class="hint">Chek yuklanmasa pul hisobga tushmaydi</span>
+                <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.pdf" hidden></label>
+              ${online ? '<div class="hint wn">Kartaga Click yoki Payme ilovasidan o‘tkazsangiz ham, chekni yuklang.</div>' : ''}
+              <div id="r-out"></div></div>
           </div>
-
-          <div style="margin-top:22px"><div class="lab">1. Summani tanlang</div>
-            <div class="row" id="presets">${w.presets.map((p) => `<button type="button" class="chip" data-v="${p}">${E.fmt(p)}</button>`).join('')}</div>
-            <input class="fld" id="amount" inputmode="numeric" placeholder="Boshqa summa (so'm)" style="margin-top:10px;max-width:260px"></div>
-
-          ${online ? `<div style="margin-top:22px"><div class="lab">2. ${[click && 'Click', payme && 'Payme', uzum && 'Uzum Bank'].filter(Boolean).join(' yoki ')} orqali to‘lang — summa darhol hisobga tushadi</div>
-            <div class="row">${click ? '<button type="button" class="btn" id="click-pay">⚡ Click orqali to‘lash</button>' : ''}
-            ${payme ? '<button type="button" class="btn" id="payme-pay">💠 Payme orqali to‘lash</button>' : ''}
-            ${uzum ? '<button type="button" class="btn" id="uzum-pay">🟣 Uzum Bank orqali to‘lash</button>' : ''}</div>
-            <div id="c-out" style="margin-top:10px"></div>
-            <div class="hint" style="margin-top:14px">yoki kartaga o‘tkazib, chek yuklang:</div></div>` : ''}
-
-          <div style="margin-top:22px"><div class="lab">${online ? '3' : '2'}. Pulni kartalardan biriga o‘tkazing</div>
-            ${receipt.cards.map((c) => `<div class="cardno"><span>${E.esc(c)}</span><button type="button" class="link" data-copy="${E.esc(c.replace(/ /g, ''))}">Nusxalash</button></div>`).join('')}
-            <div class="hint">Qabul qiluvchi: ${E.esc(receipt.owner)}</div></div>
-
-          <div style="margin-top:22px"><div class="lab">${online ? '4' : '3'}. To‘lov chekini yuklang</div>
-            <div class="drop" id="drop"><div style="font-weight:700">Chekni shu yerga tashlang yoki tanlang</div>
-              <div class="hint">Rasm yoki PDF · 5 MB gacha. Eng yaxshisi: to‘lov tarixidagi asl kvitansiya (sana, qabul qiluvchi karta va ID ko‘rinsin).</div>
-              <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.pdf" style="margin-top:12px"></div>
-            <div id="r-out" style="margin-top:14px"></div></div>
         </div>
 
         <div class="card panel">
@@ -699,6 +707,14 @@
     pendingBanner($('pend'), (missing) => { setAmount(missing, false); $('amount').value = String(missing); });
     $('amount').oninput = (e) => setAmount(parseInt(e.target.value.replace(/\D/g, ''), 10) || 0, false);
     view.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => E.copy(b.dataset.copy)));
+    // To'lov usuli: avtomatik (Click/Payme/Uzum — chek kerak emas) yoki kartaga o'tkazma (chek bilan). Tanlanmagan
+    // usulning qadamlari ko'rinmaydi — mijoz Click bilan to'lab chek yuklamaydi, kartaga o'tkazib Click'ni kutmaydi.
+    const way = (w) => {
+      view.querySelectorAll('.payopt').forEach((b) => b.classList.toggle('on', b.dataset.way === w));
+      $('way-online').hidden = w !== 'online'; $('way-card').hidden = w !== 'card';
+      $('way-' + w).scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    };
+    view.querySelectorAll('.payopt').forEach((b) => (b.onclick = () => way(b.dataset.way)));
     const payOnline = (path) => async () => {
       if (!amount) { $('c-out').innerHTML = '<div class="note bad">Avval summani tanlang yoki kiriting.</div>'; return; }
       $('c-out').innerHTML = '<span class="spin"></span>';
