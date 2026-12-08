@@ -677,7 +677,7 @@ input[type=range]{accent-color:var(--brand)}
   .st-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .st-chips::-webkit-scrollbar{display:none}
   .st-chips .chip{flex:0 0 auto;white-space:nowrap}
-  #pref-ex,#extras{flex-wrap:wrap}
+  #extras{flex-wrap:wrap}
 }
 
 /* ───────── taqdimotni qo'lda tahrirlash (bepul): matn, diagramma, tartib — deckedit.js */
@@ -861,4 +861,37 @@ body.noscroll{overflow:hidden}
   .mp-mos{bottom:44px;left:7px;font-size:9.5px}
   .mp-ck{top:7px;left:7px;width:22px;height:22px;font-size:12px}
   .mp-zoom{top:7px;right:7px;width:26px;height:26px;font-size:12px}
+}
+
+/* Yaratish oynasi telefonda ixcham (oxirida — yuqoridagi umumiy qoidalarni ustidan yozadi) */
+@media (max-width:620px){
+  .st-sec{padding:10px 2px 8px}
+  .st-lab{font-size:14px;margin-bottom:7px}
+  .st-sec .hint{margin-top:6px;font-size:12px;line-height:1.4}
+  .st-sec .srcs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .st-sec #photos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .st-sec .src{padding:7px 9px;font-size:12.5px;border-radius:10px}
+  .st-sec .src small{display:none}
+  .st-sec .src.on small{display:block;font-size:11px;line-height:1.3}
+  .st-sec #photos .src.on small{display:none}
+  .st-sec #photos .src{justify-content:center;text-align:center}
+  .st-sw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .st-sw::-webkit-scrollbar{display:none}
+  .st-sw>*{flex:0 0 auto}
+  .st-count{gap:10px;margin-bottom:6px;flex-wrap:nowrap}
+  .st-count input{display:none}
+  .st-count .cbtn{width:36px;height:36px;font-size:20px}
+  .st-count .cval b{font-size:26px}
+  .st-thx{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:88px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px}
+  .st-thx::-webkit-scrollbar{display:none}
+  .thx{scroll-snap-align:start;font-size:11px}
+  .thx.none{min-height:0}
+  #thx+.hint{display:none}
+  .st-sec textarea.fld{min-height:0}
+  .pt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .ptype{padding:4px 4px 6px;border-radius:10px;gap:3px}
+  .ptype img{border-radius:6px}
+  .ptype b{font-size:11.5px;padding:0 2px;line-height:1.25}
+  .pt-lab{font-size:14px;margin-bottom:7px}
+  .pt-soon{top:6px;left:6px;font-size:9.5px;padding:2px 5px}
 }
