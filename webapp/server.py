@@ -1273,6 +1273,10 @@ async def handle_root(request: web.Request) -> web.StreamResponse:
     # Tahrirlovchi esa Mini App ichidan to'g'ridan-to'g'ri /edit?token=... bilan ochiladi.
     from webapp.api import versioned_html
     from webapp.store import _origin
+    from webapp import global3d_api
+
+    if global3d_api.is_portal_host(request):          # 3d.<domen> — chet elliklar oynasi (o'zbek bosh sahifasi emas)
+        return await global3d_api.page(request)
 
     # Qidiruv tizimlari uchun to'liq manzillar (canonical, og, JSON-LD) — domen so'rovdan olinadi.
     text = versioned_html("index.html").replace("__ORIGIN__", _origin(request))

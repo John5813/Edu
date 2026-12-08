@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Slides — add real 3D models to your presentation</title>
+<meta name="description" content="Upload the slides you made in Canva, PowerPoint or Google Slides. We add real 3D models with labels and smooth Morph motion. Your text stays exactly as you wrote it.">
+<link rel="canonical" href="__ORIGIN__/3d">
+<meta property="og:title" content="3D Slides — your presentation, now in 3D">
+<meta property="og:description" content="Real rotating 3D models with labels, added to the slides you already made. Your text is not changed.">
+<meta property="og:image" content="__ORIGIN__/static/g3d/after.jpg">
+<link rel="icon" href="/static/g3d/icon.png">
+<link rel="preload" href="/static/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/g3d.css">
+</head>
+<body>
+<header class="g-top">
+  <div class="g-wrap g-bar">
+    <a class="g-logo" href="#/"><span class="g-cube" aria-hidden="true"></span><b>3D Slides</b></a>
+    <nav class="g-nav">
+      <a href="#/my" data-t="nav_my" id="nav-my" hidden>My presentations</a>
+      <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ru">RU</option><option value="kk">KK</option></select>
+      <button class="g-btn g-btn-sm g-ghost" id="signin" data-t="sign_in">Sign in</button>
+      <span class="g-me" id="me" hidden></span>
+    </nav>
+  </div>
+</header>
+<main id="view" class="g-main"></main>
+<footer class="g-foot">
+  <div class="g-wrap">
+    <span data-t="foot">Your text is never rewritten. 3D models come from open museum and Sketchfab collections (CC0 / CC BY) — authors are credited on the last slide.</span>
+    <span class="g-foot-links"><a href="/ru/oferta" data-t="terms">Terms</a> · <a href="/ru/tolov-va-qaytarish" data-t="refunds">Payments &amp; refunds</a></span>
+  </div>
+</footer>
+<div class="g-sheet" id="sheet" hidden><div class="g-sheet-box" role="dialog" aria-modal="true"><button class="g-x" id="sheet-x" aria-label="Close">×</button><div id="sheet-body"></div></div></div>
+<script src="/static/g3d.js"></script>
+</body>
+</html>

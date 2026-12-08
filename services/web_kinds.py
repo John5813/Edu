@@ -691,3 +691,9 @@ def _three_d_options() -> Dict:
 
 register(Kind(key="presentation_3d", label="3D taqdimot", normalize=_three_d_normalize, price=_three_d_price,
               title=lambda p: p["topic"], run=_three_d_run, heavy=True, options=_three_d_options()))
+
+
+# Chet ellik mijozlar uchun «Global 3D» (/3d): tayyor taqdimotga 3D modellar qo'shish — o'zbek saytida ko'rinmaydi
+# (KINDS_ORDER da yo'q), faqat /3d sahifasidan buyurtma qilinadi.
+from services.global3d import orders as _global3d_orders  # noqa: E402,F401
+

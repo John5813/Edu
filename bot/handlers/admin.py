@@ -106,6 +106,46 @@ async def handle_emoji_id(message: Message):
         f"<code>echo 'CLICK_EMOJI_ID={ids[0]}' &gt;&gt; .env</code>", parse_mode="HTML")
 
 
+@router.message(Command("global"))
+async def handle_global3d(message: Message):
+    """Chet elliklar oynasi (/3d) sozlamalari: «/global» — holat; «/global visa 4111…», «/global humo 9860…»,
+    «/global ega Ism Familiya», «/global kurs 12800». Bo'sh qiymat («/global visa -») — o'chiradi."""
+    if not is_admin(message.from_user.id):
+        return
+    import webapp
+    import services.global3d as g3d
+
+    parts = (message.text or "").split(maxsplit=2)
+    keys = {"visa": "g3d_visa", "humo": "g3d_humo", "uzcard": "g3d_humo", "ega": "g3d_owner", "kurs": "g3d_rate"}
+    if len(parts) >= 3 and parts[1].lower() in keys:
+        key, value = keys[parts[1].lower()], parts[2].strip()
+        if value == "-":
+            value = ""
+        elif key in ("g3d_visa", "g3d_humo"):
+            value = re.sub(r"\D", "", value)
+            if not 16 <= len(value) <= 19:
+                await message.answer("❌ Karta raqami 16 ta raqamdan iborat bo'lsin.")
+                return
+        elif key == "g3d_rate":
+            value = re.sub(r"\D", "", value)
+            if not value or not 1000 <= int(value) <= 100000:
+                await message.answer("❌ Kurs: 1 dollar necha so'm (masalan 12800).")
+                return
+        await Database.set_bot_setting(key, value[:80])
+    await g3d.load_settings()
+    cards = g3d.cards()
+    lines = [f"{'Visa' if c['kind'] == 'visa' else 'Humo/Uzcard'}: <code>{c['number']}</code>" for c in cards]
+    prices = ", ".join(f"≤{limit} slayd — ${usd}" for limit, usd in g3d.PRICE_TABLE)
+    await message.answer(
+        "🌍 <b>Global 3D</b> (chet elliklar oynasi)\n"
+        f"Havola: {_html.escape(webapp.public_url('/3d'))}\n"
+        f"Reklama uchun: {_html.escape(webapp.public_url('/3d?src=meta'))}\n\n"
+        + ("\n".join(lines) or "Karta yo'q") + f"\nEgasi: {_html.escape(g3d.owner())}\n"
+        f"Kurs: 1$ = {g3d.usd_rate():,} so'm\nNarxlar: {prices}\n\n".replace(",", " ")
+        + "O'zgartirish:\n<code>/global visa 4111 1111 1111 1111</code>\n<code>/global humo 9860 …</code>\n"
+          "<code>/global ega Ism Familiya</code>\n<code>/global kurs 12800</code>", parse_mode="HTML")
+
+
 async def notify_admins_about_payment(bot, user, amount, message_id, payment_id, source=""):
     """Notify admins about new payment"""
     from bot.keyboards import get_payment_review_keyboard
@@ -756,6 +796,9 @@ async def credit_approved_payment(bot, db, payment, user_message: str = None, re
     from services import site_mode, sub_bots, web_jobs
     if sub_bots.current() is None:      # sayt markaziy akkauntlar bilan ishlaydi; qo'shimcha bot mijozi saytga bog'lanmagan
         await web_jobs.start_pending(user.telegram_id)
+        # Chet ellik mijozning (Global 3D, /3d) to'lovni kutayotgan buyurtmasi ham o'zi boshlanadi.
+        from services.global3d import orders as global3d_orders
+        await global3d_orders.start_waiting(user.telegram_id)
 
     # Check if this is user's first payment and if they were referred
     # If yes, give payment bonus to referrer

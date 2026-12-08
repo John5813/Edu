@@ -103,6 +103,10 @@ async def _require_subscription(telegram_id: int) -> None:
     # Telegramsiz (Google bilan kirgan) akkaunt kanalga a'zo bo'la olmaydi: tekshiruv o'tkazilmaydi.
     if web_accounts.is_web_only(telegram_id):
         return
+    # Chet ellik mijoz (Global 3D, /3d havolasi): o'zbekcha kanallarga a'zolik talab qilinmaydi.
+    from database import global3d as global3d_store
+    if await global3d_store.is_user(telegram_id):
+        return
     if _subscribed.get(telegram_id, 0) > time.time() or webapp.BOT is None:
         return
     try:

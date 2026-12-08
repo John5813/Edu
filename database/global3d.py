@@ -1,0 +1,183 @@
+"""«Global 3D» (chet ellik mijozlar) uchun jadvallar.
+
+- `g3d_users` — `/3d` havolasi orqali kirgan akkauntlar (qaysi reklamadan kelgani bilan). Ular o'zbek saytidagi
+  majburiy kanal obunasidan ozod, narxlar dollarda ko'rsatiladi.
+- `g3d_orders` — to'lovni kutayotgan buyurtma: chek adminga ketgan, admin tasdiqlashi bilan o'zi boshlanadi
+  (`start_waiting`, `credit_approved_payment` dan chaqiriladi). Sayt `web_pending` idan farqi: chet el to'lovi
+  bir necha soat yurishi mumkin — 3 kun eslab turiladi.
+"""
+import json
+import logging
+import time
+from typing import Dict, List, Optional
+
+import aiosqlite
+
+from database import database as _db
+
+log = logging.getLogger(__name__)
+
+WAIT_TTL = 3 * 86400
+_known: Dict[int, bool] = {}
+
+_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS g3d_users (
+        telegram_id INTEGER PRIMARY KEY,
+        source TEXT NOT NULL DEFAULT '',
+        created_at REAL NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS g3d_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        telegram_id INTEGER NOT NULL,
+        upload_id TEXT NOT NULL,
+        params TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        usd INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        payment_id INTEGER,
+        job_id TEXT,
+        created_at REAL NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_g3d_orders_user ON g3d_orders (telegram_id, status)",
+    """CREATE TABLE IF NOT EXISTS g3d_uploads (
+        id TEXT PRIMARY KEY,
+        telegram_id INTEGER NOT NULL,
+        name TEXT NOT NULL DEFAULT '',
+        created_at REAL NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_g3d_uploads_user ON g3d_uploads (telegram_id, created_at)",
+)
+
+
+async def _create(conn) -> None:
+    for sql in _SCHEMA:
+        await conn.execute(sql)
+
+
+async def mark_user(telegram_id: int, source: str = "") -> bool:
+    """Akkauntni «global» deb belgilaydi (birinchi kelgan manbasi saqlanadi). True — yangi belgilandi."""
+    source = "".join(ch for ch in str(source or "") if ch.isalnum() or ch in "-_.")[:40]
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        cur = await conn.execute("INSERT OR IGNORE INTO g3d_users (telegram_id, source, created_at) VALUES (?, ?, ?)",
+                                 (int(telegram_id), source, time.time()))
+        await conn.commit()
+        _known[int(telegram_id)] = True
+        return cur.rowcount > 0
+
+
+async def is_user(telegram_id: int) -> bool:
+    tid = int(telegram_id)
+    if tid in _known:
+        return _known[tid]
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        async with conn.execute("SELECT 1 FROM g3d_users WHERE telegram_id = ?", (tid,)) as cur:
+            found = await cur.fetchone() is not None
+    if len(_known) > 20000:
+        _known.clear()
+    _known[tid] = found
+    return found
+
+
+async def source_of(telegram_id: int) -> str:
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        async with conn.execute("SELECT source FROM g3d_users WHERE telegram_id = ?", (int(telegram_id),)) as cur:
+            row = await cur.fetchone()
+    return row[0] if row else ""
+
+
+async def add_order(telegram_id: int, upload_id: str, params: Dict, price: int, usd: int,
+                    payment_id: Optional[int] = None) -> int:
+    """Yangi kutayotgan buyurtma (shu yuklamaning avvalgi kutayotgani bekor bo'ladi)."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("UPDATE g3d_orders SET status = 'replaced' WHERE telegram_id = ? AND upload_id = ? "
+                           "AND status = 'waiting'", (int(telegram_id), upload_id))
+        cur = await conn.execute(
+            "INSERT INTO g3d_orders (telegram_id, upload_id, params, price, usd, status, payment_id, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)",
+            (int(telegram_id), upload_id, json.dumps(params, ensure_ascii=False), int(price), int(usd), payment_id,
+             time.time()))
+        await conn.commit()
+        return int(cur.lastrowid)
+
+
+async def _rows(sql: str, args=()) -> List[Dict]:
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        conn.row_factory = aiosqlite.Row
+        async with conn.execute(sql, args) as cur:
+            rows = [dict(r) for r in await cur.fetchall()]
+    for r in rows:
+        try:
+            r["params"] = json.loads(r.get("params") or "{}")
+        except ValueError:
+            r["params"] = {}
+    return rows
+
+
+async def orders(telegram_id: int, limit: int = 30) -> List[Dict]:
+    return await _rows("SELECT * FROM g3d_orders WHERE telegram_id = ? ORDER BY id DESC LIMIT ?",
+                       (int(telegram_id), int(limit)))
+
+
+async def order_for(telegram_id: int, upload_id: str) -> Optional[Dict]:
+    rows = await _rows("SELECT * FROM g3d_orders WHERE telegram_id = ? AND upload_id = ? AND status != 'replaced' "
+                       "ORDER BY id DESC LIMIT 1", (int(telegram_id), upload_id))
+    return rows[0] if rows else None
+
+
+async def by_payment(payment_id: int) -> Optional[Dict]:
+    rows = await _rows("SELECT * FROM g3d_orders WHERE payment_id = ? ORDER BY id DESC LIMIT 1", (int(payment_id),))
+    return rows[0] if rows else None
+
+
+async def set_status(order_id: int, status: str, job_id: Optional[str] = None, only_from: Optional[str] = None) -> bool:
+    """Holatni o'zgartiradi. `only_from` — faqat shu holatda bo'lsa (ikki marta boshlanmasin). True — o'zgardi."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        sql, args = "UPDATE g3d_orders SET status = ?", [status]
+        if job_id is not None:
+            sql += ", job_id = ?"
+            args.append(job_id)
+        sql += " WHERE id = ?"
+        args.append(int(order_id))
+        if only_from:
+            sql += " AND status = ?"
+            args.append(only_from)
+        cur = await conn.execute(sql, args)
+        await conn.commit()
+        return cur.rowcount > 0
+
+
+async def waiting(telegram_id: int) -> List[Dict]:
+    rows = await _rows("SELECT * FROM g3d_orders WHERE telegram_id = ? AND status = 'waiting' ORDER BY id",
+                       (int(telegram_id),))
+    fresh = []
+    for row in rows:
+        if time.time() - float(row["created_at"]) > WAIT_TTL:
+            await set_status(row["id"], "expired", only_from="waiting")
+        else:
+            fresh.append(row)
+    return fresh
+
+
+async def add_upload(telegram_id: int, upload_id: str, name: str) -> None:
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("INSERT OR IGNORE INTO g3d_uploads (id, telegram_id, name, created_at) VALUES (?, ?, ?, ?)",
+                           (upload_id, int(telegram_id), name[:80], time.time()))
+        await conn.commit()
+
+
+async def uploads(telegram_id: int, limit: int = 20) -> List[Dict]:
+    return await _rows("SELECT id, telegram_id, name, created_at, '{}' AS params FROM g3d_uploads "
+                       "WHERE telegram_id = ? ORDER BY created_at DESC LIMIT ?", (int(telegram_id), int(limit)))
+
+
+async def uploads_today(telegram_id: int) -> int:
+    rows = await _rows("SELECT COUNT(*) AS n, '{}' AS params FROM g3d_uploads WHERE telegram_id = ? AND created_at > ?",
+                       (int(telegram_id), time.time() - 86400))
+    return int(rows[0]["n"]) if rows else 0

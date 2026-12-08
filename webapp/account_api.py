@@ -115,6 +115,8 @@ async def google_start(request: web.Request) -> web.Response:
         intent = "attach" if uid else "login"
     nonce = secrets.token_urlsafe(24)
     payload = {"n": nonce, "i": intent, "l": language, "u": int(uid), "t": time.time() + STATE_TTL}
+    if request.query.get("next") == "3d":          # chet elliklar oynasi (/3d): kirgach o'sha yerga qaytadi
+        payload["x"] = "3d"
     url = GOOGLE_AUTH + "?" + urlencode({
         "client_id": config.GOOGLE_CLIENT_ID, "redirect_uri": redirect_uri(), "response_type": "code",
         "scope": "openid email profile", "state": nonce, "prompt": "select_account", "access_type": "online"})
@@ -135,8 +137,9 @@ async def google_callback(request: web.Request) -> web.Response:
     state = request.query.get("state", "")
     if not payload or not state or not hmac.compare_digest(str(payload.get("n", "")), state):
         raise _back(error="state")
+    portal = payload.get("x") == "3d"
     if request.query.get("error") or not request.query.get("code"):
-        raise _back(error="cancelled")
+        raise _back("/3d" if portal else "/app", error="cancelled")
     try:
         profile = await google_exchange(request.query["code"], redirect_uri())
     except Exception as exc:
@@ -157,6 +160,11 @@ async def google_callback(request: web.Request) -> web.Response:
         telegram_id = int(identity["telegram_id"])
     session = await web_accounts.create_session(telegram_id)
     response = web.HTTPFound("/app#/welcome" if created else "/#yaratish")   # yaratish bosh sahifada
+    if portal:
+        from database import global3d as global3d_store
+        from webapp import global3d_api
+        await global3d_store.mark_user(telegram_id, request.cookies.get(global3d_api.SRC_COOKIE, ""))
+        response = web.HTTPFound("/3d#start")
     response.del_cookie(STATE_COOKIE, path="/")
     response.set_cookie(api.COOKIE, session, max_age=web_store.SESSION_TTL, httponly=True, samesite="Lax",
                         secure=api._secure(request), path="/")

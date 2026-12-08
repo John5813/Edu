@@ -1488,8 +1488,9 @@ def _click_endpoint(action: Optional[int]):
 
 def setup_api_routes(app: web.Application) -> None:
     app.middlewares.append(guard)
-    from webapp import account_api
+    from webapp import account_api, global3d_api
     account_api.setup(app)
+    global3d_api.setup(app)          # chet elliklar uchun alohida oyna: /3d
     add = app.router.add_route
     add("POST", "/api/v1/auth/start", auth_start)
     add("GET", "/api/v1/auth/poll", auth_poll)
