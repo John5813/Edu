@@ -661,7 +661,7 @@
 
           ${online ? `<div class="ws"><div class="lab">2. To‘lov usulini tanlang</div>
             <div class="paychoice">
-              <button type="button" class="payopt" data-way="online"><b>⚡ ${[click && 'Click', payme && 'Payme', uzum && 'Uzum'].filter(Boolean).join(' / ')}</b>
+              <button type="button" class="payopt" data-way="online"><b class="pl-row">${[click && 'click.svg', payme && 'payme.png', uzum && 'uzum.png'].filter(Boolean).map((f) => `<img class="pl" src="/static/pay/${f}" alt="" width="22" height="22">`).join('')} ${[click && 'Click', payme && 'Payme', uzum && 'Uzum'].filter(Boolean).join(' / ')}</b>
                 <span class="hint">Avtomatik · chek kerak emas</span></button>
               <button type="button" class="payopt" data-way="card"><b>🏦 Kartaga o‘tkazma</b>
                 <span class="hint">Chek yuklanadi</span></button>
@@ -669,7 +669,7 @@
 
           <div id="way-online" hidden>
             <div class="ws"><div class="lab">3. To‘lov tizimini tanlang</div>
-              <div class="paybtns">${click ? '<button type="button" class="btn" id="click-pay">⚡ Click</button>' : ''}${payme ? '<button type="button" class="btn" id="payme-pay">💠 Payme</button>' : ''}${uzum ? '<button type="button" class="btn" id="uzum-pay">🟣 Uzum</button>' : ''}</div>
+              <div class="paybtns">${click ? '<button type="button" class="paybtn" id="click-pay"><img src="/static/pay/click.svg" alt="" width="26" height="26">Click</button>' : ''}${payme ? '<button type="button" class="paybtn" id="payme-pay"><img src="/static/pay/payme.png" alt="" width="26" height="26">Payme</button>' : ''}${uzum ? '<button type="button" class="paybtn" id="uzum-pay"><img src="/static/pay/uzum.png" alt="" width="26" height="26">Uzum</button>' : ''}</div>
               <div id="c-out"></div>
               <div class="hint wn">✅ Chek yuborish shart emas: to‘lov tugagach summa hisobingizga o‘zi tushadi.</div></div>
           </div>` : ''}
