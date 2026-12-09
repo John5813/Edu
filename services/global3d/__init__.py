@@ -105,6 +105,19 @@ def new_price_uzs() -> int:
     return to_uzs(new_price_usd())
 
 
+def portal_domain() -> str:
+    """3D Slides ning alohida domeni (sayt ildizida ochiladi). `GLOBAL3D_DOMAIN=` — bo'sh qilsa, o'chadi."""
+    value = os.getenv("GLOBAL3D_DOMAIN")
+    return (value if value is not None else "slides3d.cloud").strip().lower().rstrip("/")
+
+
+def move_on() -> bool:
+    """edufayl.org/3d (va eski reklama havolalari) yangi domenga yo'naltiriladimi. Standart — yo'q: domen (DNS va
+    SSL) ishga tushgach `/admin2` → «🌐 Yangi domen» bilan yoqiladi."""
+    value = (os.getenv("GLOBAL3D_MOVE") or _setting("g3d_move") or "0").strip().lower()
+    return bool(portal_domain()) and value not in ("0", "off", "no", "false")
+
+
 def upgrade_on() -> bool:
     """«Tayyor taqdimotga 3D qo'shish» saytda ko'rinadimi. Standart — yashirin (kod va API ishlaydi, faqat oynada
     yo'q): sifati hali yetarli emas. `/admin2` → «⬆️ Tayyor taqdimotga 3D» yoki `/global tayyor on`."""
@@ -125,7 +138,7 @@ def local_rates() -> Dict[str, float]:
 
 _settings: Dict[str, str] = {}
 SETTING_KEYS = ("g3d_visa", "g3d_humo", "g3d_owner", "g3d_rate", "g3d_price", "g3d_new_price", "g3d_min",
-                "g3d_rub", "g3d_kzt", "g3d_free", "g3d_upgrade")
+                "g3d_rub", "g3d_kzt", "g3d_free", "g3d_upgrade", "g3d_move")
 
 
 def _setting(key: str) -> str:

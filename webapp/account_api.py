@@ -37,7 +37,12 @@ def google_enabled() -> bool:
     return bool(config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET)
 
 
-def redirect_uri() -> str:
+def redirect_uri(request: Optional[web.Request] = None) -> str:
+    """Google qaytaradigan manzil. 3D Slides o'z domenida (slides3d.cloud) — o'sha domenning o'zi: kirish sessiyasi
+    shu domenda qoladi (Google Cloud Console da bu manzil ham ro'yxatga qo'shilgan bo'lishi kerak)."""
+    from webapp import global3d_api
+    if request is not None and global3d_api.is_portal_host(request):
+        return f"https://{global3d_api._host(request)}{CALLBACK_PATH}"
     return webapp.public_url(CALLBACK_PATH)
 
 
@@ -115,10 +120,11 @@ async def google_start(request: web.Request) -> web.Response:
         intent = "attach" if uid else "login"
     nonce = secrets.token_urlsafe(24)
     payload = {"n": nonce, "i": intent, "l": language, "u": int(uid), "t": time.time() + STATE_TTL}
-    if request.query.get("next") == "3d":          # chet elliklar oynasi (/3d): kirgach o'sha yerga qaytadi
+    from webapp import global3d_api
+    if request.query.get("next") == "3d" or global3d_api.is_portal_host(request):   # 3D Slides: kirgach o'sha yerga
         payload["x"] = "3d"
     url = GOOGLE_AUTH + "?" + urlencode({
-        "client_id": config.GOOGLE_CLIENT_ID, "redirect_uri": redirect_uri(), "response_type": "code",
+        "client_id": config.GOOGLE_CLIENT_ID, "redirect_uri": redirect_uri(request), "response_type": "code",
         "scope": "openid email profile", "state": nonce, "prompt": "select_account", "access_type": "online"})
     response = web.HTTPFound(url)
     response.set_cookie(STATE_COOKIE, _seal(payload), max_age=STATE_TTL, httponly=True, samesite="Lax",
@@ -138,10 +144,12 @@ async def google_callback(request: web.Request) -> web.Response:
     if not payload or not state or not hmac.compare_digest(str(payload.get("n", "")), state):
         raise _back(error="state")
     portal = payload.get("x") == "3d"
+    from webapp import global3d_api
+    home = "/" if global3d_api.is_portal_host(request) else "/3d"      # slides3d.cloud — sayt ildizida
     if request.query.get("error") or not request.query.get("code"):
-        raise _back("/3d" if portal else "/app", error="cancelled")
+        raise _back(home if portal else "/app", error="cancelled")
     try:
-        profile = await google_exchange(request.query["code"], redirect_uri())
+        profile = await google_exchange(request.query["code"], redirect_uri(request))
     except Exception as exc:
         log.warning("Google bilan kirish bajarilmadi: %s", exc)
         raise _back(error="google_failed")
@@ -164,7 +172,7 @@ async def google_callback(request: web.Request) -> web.Response:
         from database import global3d as global3d_store
         from webapp import global3d_api
         await global3d_store.mark_user(telegram_id, request.cookies.get(global3d_api.SRC_COOKIE, ""))
-        response = web.HTTPFound("/3d#start")
+        response = web.HTTPFound(home + "#start")
     response.del_cookie(STATE_COOKIE, path="/")
     response.set_cookie(api.COOKIE, session, max_age=web_store.SESSION_TTL, httponly=True, samesite="Lax",
                         secure=api._secure(request), path="/")

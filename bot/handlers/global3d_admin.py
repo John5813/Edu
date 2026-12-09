@@ -34,6 +34,7 @@ B_RUB = "🇷🇺 Rubl kursi"
 B_KZT = "🇰🇿 Tenge kursi"
 B_FREE = "🎁 Birinchisi tekin"
 B_UP = "⬆️ Tayyor taqdimotga 3D"
+B_MOVE = "🌐 Yangi domen"
 B_BACK = "⬅️ Asosiy admin panel"
 B_CANCEL = "❌ Bekor qilish"
 OPEN_BUTTON = "🌍 3D Slides paneli"          # asosiy admin panelidan kirish
@@ -54,10 +55,10 @@ FIELDS = {
 
 KEYS = {"visa": "g3d_visa", "humo": "g3d_humo", "uzcard": "g3d_humo", "ega": "g3d_owner", "kurs": "g3d_rate",
         "narx": "g3d_price", "yangi": "g3d_new_price", "min": "g3d_min", "rubl": "g3d_rub", "tenge": "g3d_kzt",
-        "tekin": "g3d_free", "tayyor": "g3d_upgrade"}
+        "tekin": "g3d_free", "tayyor": "g3d_upgrade", "domen": "g3d_move"}
 
 PANEL_BUTTONS = (B_STATUS, B_STATS, B_VISA, B_HUMO, B_OWNER, B_LINKS, B_PRICE, B_NEW, B_MIN, B_RATE, B_RUB, B_KZT,
-                 B_FREE, B_UP, B_BACK, OPEN_BUTTON)
+                 B_FREE, B_UP, B_MOVE, B_BACK, OPEN_BUTTON)
 
 
 class G3dAdmin(StatesGroup):
@@ -70,7 +71,7 @@ def _admin(user_id: int) -> bool:
 
 def panel_keyboard() -> ReplyKeyboardMarkup:
     rows = [(B_STATUS, B_STATS), (B_VISA, B_HUMO), (B_OWNER, B_LINKS), (B_PRICE, B_NEW), (B_MIN, B_RATE),
-            (B_RUB, B_KZT), (B_FREE, B_UP), (B_BACK,)]
+            (B_RUB, B_KZT), (B_FREE, B_UP), (B_MOVE, B_BACK)]
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t) for t in row] for row in rows], resize_keyboard=True,
                                input_field_placeholder="3D Slides sozlamalari")
 
@@ -103,7 +104,7 @@ async def apply(word: str, value: str) -> Optional[str]:
         value = re.sub(r"\D", "", value)
         if not value or not 1000 <= int(value) <= 100000:
             return "Kurs: 1 dollar necha so'm (masalan 12800)."
-    elif key in ("g3d_free", "g3d_upgrade"):
+    elif key in ("g3d_free", "g3d_upgrade", "g3d_move"):
         value = "0" if value.lower() in ("off", "0", "yo'q", "yoq", "no", "o'chir") else "1"
     else:
         try:
@@ -147,7 +148,6 @@ def current(word: str) -> str:
 
 
 def status_text() -> str:
-    import webapp
     import services.global3d as g3d
 
     cards = g3d.cards()
@@ -155,7 +155,9 @@ def status_text() -> str:
     rates = g3d.local_rates()
     return (
         "🌍 <b>3D Slides</b> — chet elliklar oynasi\n"
-        f"Sayt: {html.escape(webapp.public_url('/3d'))}\n\n"
+        f"Sayt: {html.escape(_site())}\n"
+        f"Yangi domen ({html.escape(g3d.portal_domain() or '—')}): "
+        f"{'✅ asosiy (edufayl.org/3d u yerga o‘tkaziladi)' if g3d.move_on() else '⏸ hali yoqilmagan'}\n\n"
         "<b>Kartalar</b>\n" + ("\n".join(lines) or "Karta yo'q") + f"\nEgasi: {html.escape(g3d.owner())}\n\n"
         "<b>Narxlar</b>\n"
         f"3D qo'shish: ${g3d.money(g3d.price_usd())} ({g3d.price_uzs():,} so'm)\n".replace(",", " ")
@@ -168,10 +170,15 @@ def status_text() -> str:
         + "\n\nO'zgartirish uchun pastdagi tugmani bosing.")
 
 
-def _links_text() -> str:
+def _site() -> str:
+    """Reklama va mijozlar uchun asosiy manzil: yangi domen yoqilgan bo'lsa — u, aks holda edufayl.org/3d."""
     import webapp
+    import services.global3d as g3d
+    return f"https://{g3d.portal_domain()}/" if g3d.move_on() else webapp.public_url("/3d")
 
-    base = webapp.public_url("/3d")
+
+def _links_text() -> str:
+    base = _site()
     rows = [("Asosiy havola", base), ("Meta (Instagram/Facebook) reklamasi", f"{base}?src=meta"),
             ("TikTok reklamasi", f"{base}?src=tiktok"), ("Google reklamasi", f"{base}?src=google"),
             ("Telegram", f"{base}?src=telegram")]
@@ -334,6 +341,51 @@ async def panel_upgrade_toggle(callback: CallbackQuery):
     await callback.answer("Saytda ko'rinadi" if on else "Yashirildi")
     try:
         await callback.message.edit_text(_up_text(on), parse_mode="HTML", reply_markup=_up_markup(on))
+    except Exception:                                   # noqa: BLE001 — xabar o'zgarmagan bo'lsa
+        pass
+
+
+def _move_markup(on: bool) -> InlineKeyboardMarkup:
+    button = (InlineKeyboardButton(text="⏸ O'chirish (edufayl.org/3d qoladi)", callback_data="g3dmove:off") if on
+              else InlineKeyboardButton(text="🌐 Yoqish", callback_data="g3dmove:on"))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
+def _move_text(on: bool) -> str:
+    import services.global3d as g3d
+
+    domain = g3d.portal_domain() or "—"
+    return ("🌐 <b>Yangi domen</b>\n"
+            f"Portal <b>{html.escape(domain)}</b> manzilida har doim ochiladi (DNS va SSL sozlangan bo'lsa).\n"
+            "Yoqilsa: edufayl.org/3d va eski reklama havolalari shu domenga o'tkaziladi, /admin2 havolalari ham "
+            "yangi domenni beradi. Avval domen brauzerda ochilishini tekshirib, keyin yoqing.\n\n"
+            f"Hozir: {'✅ yoqilgan' if on else '⏸ o‘chiq'}")
+
+
+@router.message(F.text == B_MOVE)
+async def panel_move(message: Message, state: FSMContext):
+    if not _admin(message.from_user.id):
+        return
+    import services.global3d as g3d
+
+    await state.clear()
+    await g3d.load_settings()
+    on = g3d.move_on()
+    await message.answer(_move_text(on), parse_mode="HTML", reply_markup=_move_markup(on))
+
+
+@router.callback_query(F.data.startswith("g3dmove:"))
+async def panel_move_toggle(callback: CallbackQuery):
+    if not _admin(callback.from_user.id):
+        await callback.answer()
+        return
+    import services.global3d as g3d
+
+    await apply("domen", callback.data.split(":", 1)[1])
+    on = g3d.move_on()
+    await callback.answer("Yoqildi" if on else "O'chirildi")
+    try:
+        await callback.message.edit_text(_move_text(on), parse_mode="HTML", reply_markup=_move_markup(on))
     except Exception:                                   # noqa: BLE001 — xabar o'zgarmagan bo'lsa
         pass
 

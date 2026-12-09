@@ -116,7 +116,7 @@ async def main():
     check("holat: kartalar, narxlar, kurslar", "3D Slides" in texts() and "4278" in texts() and "$1" in texts()
           and "$2" in texts() and "$3" in texts(), texts())
     need = {panel.B_VISA, panel.B_HUMO, panel.B_OWNER, panel.B_PRICE, panel.B_NEW, panel.B_MIN, panel.B_RATE,
-            panel.B_RUB, panel.B_KZT, panel.B_FREE, panel.B_UP, panel.B_STATS, panel.B_LINKS, panel.B_BACK}
+            panel.B_RUB, panel.B_KZT, panel.B_FREE, panel.B_UP, panel.B_MOVE, panel.B_STATS, panel.B_LINKS, panel.B_BACK}
     check("pastda hamma tugmalar bor", need <= set(buttons()), buttons())
     await send("/admin2", STRANGER)
     check("admin bo'lmaganga panel ochilmaydi", "huquqi yo'q" in texts() and not buttons(), texts())
@@ -175,6 +175,17 @@ async def main():
     check("saytda ko'rinadi", g3d.upgrade_on() and "g3dup:off" in inline(), (g3d.upgrade_on(), sent))
     await press("g3dup:off")
     check("yana yashirildi", not g3d.upgrade_on())
+
+    print("5c) Yangi domen (slides3d.cloud)")
+    check("standart — o'chiq", not g3d.move_on())
+    await send(panel.B_MOVE)
+    check("holat va «Yoqish» tugmasi", "slides3d.cloud" in texts() and inline() == ["g3dmove:on"], (texts(), inline()))
+    await press("g3dmove:on")
+    check("yoqildi", g3d.move_on() and "g3dmove:off" in inline(), (g3d.move_on(), sent))
+    await send(panel.B_LINKS)
+    check("havolalar yangi domenda", "https://slides3d.cloud/?src=meta" in texts(), texts())
+    await press("g3dmove:off")
+    check("o'chirildi", not g3d.move_on())
 
     print("6) Statistika, havolalar, orqaga")
     await store.mark_user(901, "meta")

@@ -1280,7 +1280,9 @@ async def handle_root(request: web.Request) -> web.StreamResponse:
     leave = bool(request.query.get("uz"))              # /?uz=1 — o'zbek saytiga qaytish (belgi o'chadi)
     if global3d_api.wants_portal(request) and not leave:
         # Chet el reklamasidan bir marta kirgan — edufayl.org ga kirsa ham 3D Slides oynasi ochiladi.
-        raise web.HTTPFound("/3d" + (f"?{request.query_string}" if request.query_string else ""))
+        import services.global3d as g3d
+        query = f"?{request.query_string}" if request.query_string else ""
+        raise web.HTTPFound((global3d_api.portal_url("/") if g3d.move_on() else "/3d") + query)
 
     # Qidiruv tizimlari uchun to'liq manzillar (canonical, og, JSON-LD) — domen so'rovdan olinadi.
     text = versioned_html("index.html").replace("__ORIGIN__", _origin(request))

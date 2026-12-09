@@ -359,6 +359,41 @@ async def web_flow():
         check("shundan keyin edufayl.org — o'zbek sayti", "/3d" not in page.url, page.url)
         await ctx.close()
 
+        print("2c) slides3d.cloud domeni")
+        import aiohttp
+        from aiohttp.test_utils import make_mocked_request
+        from webapp import account_api
+
+        async with aiohttp.ClientSession() as http:
+            async def get(path, host):
+                async with http.get(base + path, headers={"Host": host}, allow_redirects=False) as r:
+                    return r.status, r.headers.get("Location", ""), await r.text()
+
+            status, _, body = await get("/", "slides3d.cloud")
+            check("slides3d.cloud/ — portal ochiladi", status == 200 and "g3d.js" in body, status)
+            check("portalda edufayl.org havolasi yo'q", "/?uz=1" not in body)
+            status, _, body = await get("/3d?src=meta", "slides3d.cloud")
+            check("slides3d.cloud/3d ham ishlaydi", status == 200 and "g3d.js" in body, status)
+            status, where, _ = await get("/?src=tiktok", "www.slides3d.cloud")
+            check("www → asosiy domen", status in (301, 308) and where == "https://slides3d.cloud/?src=tiktok", (status, where))
+            status, _, body = await get("/3d", "edufayl.org")
+            check("domen yoqilmaguncha edufayl.org/3d o'zida ochiladi", status == 200 and "g3d.js" in body, status)
+            os.environ["GLOBAL3D_MOVE"] = "1"
+            try:
+                status, where, _ = await get("/3d?src=meta", "edufayl.org")
+                check("yoqilgach edufayl.org/3d → slides3d.cloud", status == 302
+                      and where == "https://slides3d.cloud/?src=meta", (status, where))
+                status, _, body = await get("/", "edufayl.org")
+                check("edufayl.org bosh sahifasi o'zgarmaydi", status == 200 and "g3d.js" not in body, status)
+                status, _, _ = await get("/3d", "127.0.0.1")
+                check("IP orqali (ichki) yo'naltirilmaydi", status == 200, status)
+            finally:
+                os.environ.pop("GLOBAL3D_MOVE", None)
+        uri = account_api.redirect_uri(make_mocked_request("GET", "/", headers={"Host": "slides3d.cloud"}))
+        check("Google qaytish manzili — slides3d.cloud", uri == "https://slides3d.cloud/api/v1/auth/google/callback", uri)
+        uri = account_api.redirect_uri(make_mocked_request("GET", "/", headers={"Host": "edufayl.org"}))
+        check("edufayl.org uchun eski manzil", "slides3d" not in uri, uri)
+
         print("3) Yuklash → tahlil → slaydlar (kompyuter 1366px)")
         ctx, page, errors = await page_for({"width": 1366, "height": 900}, tid)
         await page.goto(base + "/3d?src=meta_test")

@@ -43,14 +43,45 @@ def _api():
     return api
 
 
+def _host(request: web.Request) -> str:
+    return (request.headers.get("X-Forwarded-Host") or request.host or "").lower().split(",")[0].strip().split(":")[0]
+
+
 def is_portal_host(request: web.Request) -> bool:
-    host = (request.headers.get("X-Forwarded-Host") or request.host or "").lower()
-    return host.startswith("3d.")
+    """3D Slides ning o'z domeni (slides3d.cloud, www.slides3d.cloud) yoki `3d.` bilan boshlanuvchi domen."""
+    import services.global3d as g3d
+
+    host, domain = _host(request), g3d.portal_domain()
+    return host.startswith("3d.") or bool(domain) and host in (domain, "www." + domain)
+
+
+def portal_url(path: str = "/") -> str:
+    import services.global3d as g3d
+    return f"https://{g3d.portal_domain()}{path}"
+
+
+def _moved(request: web.Request) -> bool:
+    """edufayl.org/3d → yangi domen (admin yoqqan bo'lsa; testdagi 127.0.0.1 / localhost — yo'q)."""
+    import services.global3d as g3d
+
+    host = _host(request)
+    return (g3d.move_on() and not is_portal_host(request) and "." in host and not host.startswith("127.")
+            and not re.match(r"^[\d.]+$", host))
+
+
+def _www(request: web.Request) -> bool:
+    import services.global3d as g3d
+    return bool(g3d.portal_domain()) and _host(request) == "www." + g3d.portal_domain()
 
 
 async def page(request: web.Request) -> web.StreamResponse:
     api = _api()
+    query = f"?{request.query_string}" if request.query_string else ""
+    if _www(request) or _moved(request):                # www. → asosiy domen; edufayl.org/3d → yangi domen
+        raise web.HTTPMovedPermanently(portal_url("/") + query) if _www(request) else web.HTTPFound(portal_url("/") + query)
     text = api.versioned_html(PAGE)
+    if is_portal_host(request):                         # o'z domenida o'zbek saytiga havola kerak emas
+        text = text.replace(' · <a href="/?uz=1">edufayl.org</a>', "")
     try:
         from webapp.store import _origin
         text = text.replace("__ORIGIN__", _origin(request))
