@@ -73,7 +73,9 @@ def localize(topic: str, language: str) -> str:
     try:
         from . import llm_client
 
-        data = llm_client._call_openrouter(SYSTEM.format(name=NAMES.get(target, "English")),
+        from services import world_language
+        label = world_language.name(target) if world_language.is_custom(target) else NAMES.get(target, "English")
+        data = llm_client._call_openrouter(SYSTEM.format(name=label),
                                            json.dumps({"topic": topic}, ensure_ascii=False),
                                            temperature=0.2, max_tokens=300)
         fresh = re.sub(r"\s+", " ", str((data or {}).get("topic") or "")).strip().strip('"«»')

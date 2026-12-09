@@ -119,7 +119,7 @@ def _add_sources(plan: dict, research: dict, language: str) -> None:
             if s.get("name") or s.get("url")]
     if not rows or not plan.get("slides"):
         return
-    head = _SOURCES_HEAD.get((language or "uz")[:2], _SOURCES_HEAD["uz"])
+    head = _SOURCES_HEAD.get((language or "uz")[:2], _SOURCES_HEAD["en" if language.startswith("x-") else "uz"])
     last = plan["slides"][-1]
     last["notes"] = ((last.get("notes") or "").rstrip() + f"\n\n{head}:\n" + "\n".join(rows)).strip()
 

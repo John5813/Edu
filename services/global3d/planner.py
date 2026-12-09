@@ -38,6 +38,9 @@ Each candidate line is "code | name | original name | category". Use ONLY these 
 For each slide choose the candidate that best shows what the slide talks about, or null if none truly fits
 (never force an unrelated model; a cover may use the deck's main object). Give up to 2 alternative codes.
 Prefer the same model on consecutive slides about the same object (it will smoothly move between slides).
+Among fitting candidates always pick the most visually attractive one: colourful, detailed, recognizable,
+complete objects (a painted statue, a ship, a full building, an animal, an organ). Avoid plain grey rocks,
+broken fragments, dull stone slabs and shapeless lumps unless the slide is specifically about that exact item.
 "labels": 0-4 names of visible parts OF THE CHOSEN MODEL that this slide's text mentions (e.g. for a heart:
 "Left ventricle", "Aorta"), written in the deck's language ({language}), 1-3 words each, copied from the slide's
 wording when possible. Empty when the slide does not discuss parts or the model has no distinct parts.

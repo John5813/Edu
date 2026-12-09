@@ -14,11 +14,12 @@ from typing import Dict, Optional, Tuple
 from services import web_jobs
 from services.web_jobs import JobError, Kind, Report, register
 
-from . import price_uzs, price_usd, usd_rate
+from . import min_topup_usd, money, new_price_usd, new_price_uzs, price_uzs, price_usd, to_uzs, usd_rate
 
 log = logging.getLogger(__name__)
 
-KIND = "global3d"
+KIND = "global3d"            # tayyor taqdimotga 3D qo'shish
+NEW_KIND = "global3d_new"    # yangi 3D taqdimot yaratish (istalgan tilda)
 _MID = re.compile(r"^[\w\-]{6,64}$")
 
 
@@ -49,11 +50,12 @@ def _normalize(raw: Dict) -> Dict:
         raise JobError("Choose at least one slide for a 3D model.", "empty")
     return {"upload": upload, "picks": picks, "labels": bool(raw.get("labels", True)),
             "title": meta.get("name") or "Presentation", "slides": int(meta.get("slides") or len(rows)),
-            "language": meta.get("language") or "en", "topic": meta.get("name") or ""}
+            "language": meta.get("language") or "en", "topic": meta.get("name") or "",
+            "free": bool(raw.get("free"))}
 
 
 def _price(params: Dict) -> int:
-    return price_uzs(params["slides"])
+    return 0 if params.get("free") else price_uzs(params["slides"])
 
 
 async def _run(params: Dict, report: Report) -> Tuple[str, str]:
@@ -82,6 +84,72 @@ register(Kind(key=KIND, label="Global 3D", normalize=_normalize, price=_price, t
               run=_run, heavy=True))
 
 
+def _new_normalize(raw: Dict) -> Dict:
+    import services.global3d as g3d
+
+    upload = str(raw.get("upload") or "")
+    meta = g3d.owned(upload, int(raw.get("_telegram_id") or 0)) if raw.get("_telegram_id") is not None else g3d.load(upload)
+    if not meta or meta.get("type") != "new":
+        raise JobError("Presentation not found. Please start again.", "not_found")
+    out = {"upload": upload, "topic": meta["topic"], "language": meta.get("language") or "en",
+           "slide_count": int(meta.get("slides") or 8), "preferences": meta.get("preferences") or "",
+           "author": meta.get("author") or "", "title": meta["topic"], "slides": int(meta.get("slides") or 8)}
+    if meta.get("models"):
+        out["models"] = list(meta["models"])
+    return out
+
+
+def _new_price(params: Dict) -> int:
+    return new_price_uzs()
+
+
+async def _new_run(params: Dict, report: Report) -> Tuple[str, str]:
+    """O'zbek saytidagi «3D taqdimot» bilan bir xil yig'uvchi — faqat til istalgan bo'lishi mumkin (`x-Polish`)."""
+    from services import web_kinds
+
+    return await web_kinds._three_d_run(params, report)
+
+
+register(Kind(key=NEW_KIND, label="Global 3D (yangi)", normalize=_new_normalize, price=_new_price,
+              title=lambda p: p["title"], run=_new_run, heavy=True))
+
+
+def _spec(telegram_id: int, raw: Dict) -> Tuple[str, Dict, int, float]:
+    """Buyurtma turi, parametrlari, narxi (so'm) va dollardagi narxi — yuklama turiga qarab."""
+    import services.global3d as g3d
+
+    meta = g3d.owned(str(raw.get("upload") or ""), telegram_id) or {}
+    if meta.get("type") == "new":
+        params = _new_normalize({**raw, "_telegram_id": telegram_id})
+        return NEW_KIND, params, new_price_uzs(), new_price_usd()
+    params = _normalize({**raw, "_telegram_id": telegram_id})
+    return KIND, params, price_uzs(params["slides"]), price_usd(params["slides"])
+
+
+async def free_status(telegram_id: int) -> Tuple[bool, str]:
+    """(birinchi «3D qo'shish» bepulmi, bajarilmay qolgan avvalgi bepul buyurtma id si)."""
+    import services.global3d as g3d
+    from database import global3d as store
+    from database import web_store
+
+    if not g3d.free_first():
+        return False, ""
+    current = await store.free_job(telegram_id)
+    if current is None or current == "":           # hali belgilanmagan akkaunt ham — bepul
+        return True, ""
+    if current == "claim":
+        return False, ""
+    job = await web_store.get_job(current)
+    if job and job["status"] == "failed":          # bepul buyurtma bajarilmadi — imkoniyat qaytadi
+        return True, current
+    return False, ""
+
+
+def topup_uzs(price: int, balance: int) -> int:
+    """Kartaga o'tkazma summasi: yetmagan qism, lekin kamida `min_topup_usd` (ortgani balansda qoladi)."""
+    return max(price - balance, to_uzs(min_topup_usd()), 1000)
+
+
 # ─────────────────────────────────────────────────────────────── buyurtma
 
 def remember_job(upload_id: str, job_id: str) -> None:
@@ -98,15 +166,32 @@ async def place(telegram_id: int, raw: Dict) -> Dict:
     """Balans yetsa — darhol boshlanadi ({job}); yetmasa — to'lov kerak ({need_payment, usd, uzs})."""
     from database.database import Database
 
-    params = _normalize({**raw, "_telegram_id": telegram_id})
-    price = _price(params)
+    from database import global3d as store
+
+    kind, params, price, usd = _spec(telegram_id, raw)
+    if kind == KIND:
+        free, previous = await free_status(telegram_id)
+        if free:
+            await store.mark_user(telegram_id)          # band qilish uchun qator kerak (manba o'zgarmaydi)
+        if free and await store.claim_free(telegram_id, previous):
+            try:
+                job = await web_jobs.submit(telegram_id, kind, {**raw, "free": True})
+            except BaseException:
+                await store.set_free_job(telegram_id, previous)
+                raise
+            await store.set_free_job(telegram_id, job["id"])
+            remember_job(params["upload"], job["id"])
+            return {"job": job, "free": True}
     user = await Database.get_user(telegram_id)
     balance = int(getattr(user, "balance", 0) or 0)
     if balance >= price:
-        job = await web_jobs.submit(telegram_id, KIND, {**raw})
+        job = await web_jobs.submit(telegram_id, kind, {**raw})
         remember_job(params["upload"], job["id"])
         return {"job": job}
-    return {"need_payment": True, "usd": price_usd(params["slides"]), "uzs": price, "balance": balance}
+    pay = topup_uzs(price, balance)
+    pay_usd = round(pay / usd_rate(), 2)
+    return {"need_payment": True, "usd": money(usd), "pay_usd": money(pay_usd),
+            "uzs": price, "pay_uzs": pay, "balance": balance}
 
 
 async def start_waiting(telegram_id: int) -> int:
@@ -123,7 +208,9 @@ async def start_waiting(telegram_id: int) -> int:
             if not await store.set_status(order["id"], "starting", only_from="waiting"):
                 continue
             try:
-                job = await web_jobs.submit(telegram_id, KIND, dict(order["params"]))
+                kind = NEW_KIND if order["params"].get("kind") == NEW_KIND else KIND
+                params = {k: v for k, v in order["params"].items() if k != "kind"}
+                job = await web_jobs.submit(telegram_id, kind, params)
             except JobError as exc:
                 log.warning("Global 3D buyurtmasi boshlanmadi (%s): %s", telegram_id, exc)
                 await store.set_status(order["id"], "failed")
@@ -153,27 +240,29 @@ async def submit_receipt(bot, telegram_id: int, raw: Dict, data: bytes, filename
         raise ValueError("Please upload the receipt as an image (JPG, PNG) or PDF, up to 5 MB.")
     if not data:
         raise ValueError("The receipt file is empty.")
-    params = _normalize({**raw, "_telegram_id": telegram_id})
+    kind, params, price, usd = _spec(telegram_id, raw)
     user = await Database.get_user(telegram_id)
     if not user:
         raise ValueError("Please sign in again.")
     seen = await once.find(telegram_id, data)
     if seen:
         return {"status": "duplicate", "payment_status": seen["status"]}
-    price = _price(params)
-    usd = price_usd(params["slides"])
     balance = int(user.balance or 0)
-    amount = max(price - balance, 1000)
+    amount = topup_uzs(price, balance)
     payment_id = await Database.create_payment(user.id, amount, "", "web")
     await once.remember(telegram_id, data, "", payment_id)
-    order_id = await store.add_order(telegram_id, params["upload"], {k: v for k, v in raw.items() if not k.startswith("_")},
+    order_id = await store.add_order(telegram_id, params["upload"],
+                                     {**{k: v for k, v in raw.items() if not k.startswith("_")}, "kind": kind},
                                      price, usd, payment_id)
     meta = g3d.load(params["upload"]) or {}
     who = await web_accounts.admin_label(user)
     source = await store.source_of(telegram_id)
-    text = (f"🌍 Global 3D — chet ellik mijoz (sayt)\n👤 {who}\n"
-            f"📄 {meta.get('name', '')} — {params['slides']} slayd, 3D: {sum(1 for v in params['picks'].values() if v)} ta\n"
-            f"💵 ${usd} ≈ {amount:,} so'm (kurs {usd_rate():,})\n".replace(",", " ")
+    what = (f"🆕 Yangi taqdimot: «{meta.get('name', '')}» — {params['slides']} slayd, til: {params['language']}"
+            if kind == NEW_KIND else
+            f"📄 {meta.get('name', '')} — {params['slides']} slayd, 3D: {sum(1 for v in params['picks'].values() if v)} ta")
+    text = (f"🌍 Global 3D — chet ellik mijoz (sayt)\n👤 {who}\n{what}\n"
+            f"💵 Narx ${money(usd)}; o'tkazma ${money(round(amount / usd_rate(), 2))} ≈ {amount:,} so'm "
+            f"(kurs {usd_rate():,}; ortgani balansda qoladi)\n".replace(",", " ")
             + (f"📣 Manba: {source}\n" if source else "")
             + f"📅 To'lov ID: {payment_id}\n\n⬆️ Chekni tekshiring: pul Visa yoki Humo kartaga tushgan bo'lishi kerak "
               "(xorijiy o'tkazmada komissiya sababli summa biroz kam tushishi tabiiy). Tasdiqlasangiz taqdimot o'zi yig'iladi.")

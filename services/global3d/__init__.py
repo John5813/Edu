@@ -36,10 +36,21 @@ _ID = re.compile(r"^[0-9a-f]{32}$")
 _locks: Dict[str, threading.Lock] = {}
 _running: Dict[str, asyncio.Task] = {}
 
-# Narx dollarda (mijoz shu summani ko'radi), hozir har qanday hajmdagi taqdimot uchun bir xil — $1.
-# Ichkarida so'mga o'giriladi (balans so'mda). Pog'onali narx kerak bo'lsa — ((10, 1), (MAX_SLIDES, 2)) kabi.
-PRICE_TABLE = ((MAX_SLIDES, 1),)
+# Narx dollarda (mijoz shu summani ko'radi), ichkarida so'mga o'giriladi (balans so'mda). Admin `/global narx`,
+# `/global yangi`, `/global min` bilan o'zgartiradi:
+#   - tayyor taqdimotga 3D qo'shish — har qanday hajm uchun bir xil narx (standart $1);
+#   - yangi 3D taqdimot yaratish — bir xil narx (standart $2);
+#   - kartaga o'tkazmada hisob kamida shuncha to'ldiriladi (standart $3): xorijiy o'tkazma komissiyasi $1-3 bo'ladi,
+#     har $1 uchun alohida chek tekshirish ham og'ir — ortgani balansda qoladi va keyingi taqdimotlarga ishlatiladi.
+DEFAULT_PRICE_USD = 1.0
+DEFAULT_NEW_PRICE_USD = 2.0
+DEFAULT_MIN_TOPUP_USD = 3.0
 DEFAULT_USD_RATE = 12800
+# Mijozga taxminiy summa o'z valyutasida (rus va qozoq talabalari rubl/tengeda hisoblaydi). `/global rubl`, `tenge`.
+DEFAULT_RUB = 80
+DEFAULT_KZT = 510
+# Visa kartalar (hamma davlatlardan Visa Direct / Paysend). `/global visa` bilan almashtiriladi.
+DEFAULT_VISA = ("4278320029400438", "4231200008700782")
 
 
 class UploadError(ValueError):
@@ -48,11 +59,31 @@ class UploadError(ValueError):
         self.code = code
 
 
-def price_usd(slides: int) -> int:
-    for limit, usd in PRICE_TABLE:
-        if slides <= limit:
-            return usd
-    return PRICE_TABLE[-1][1]
+def _float_setting(key: str, env: str, default: float, low: float, high: float) -> float:
+    try:
+        value = float(os.getenv(env) or _setting(key) or default)
+    except ValueError:
+        return default
+    return min(high, max(low, value))
+
+
+def money(usd: float) -> str:
+    """1.0 → "1", 1.5 → "1.50"."""
+    return str(int(usd)) if float(usd).is_integer() else f"{usd:.2f}"
+
+
+def price_usd(slides: int = 0) -> float:
+    """Tayyor taqdimotga 3D qo'shish narxi (slaydlar soniga bog'liq emas)."""
+    return _float_setting("g3d_price", "GLOBAL3D_PRICE_USD", DEFAULT_PRICE_USD, 0.5, 100)
+
+
+def new_price_usd() -> float:
+    """Yangi 3D taqdimot yaratish narxi."""
+    return _float_setting("g3d_new_price", "GLOBAL3D_NEW_PRICE_USD", DEFAULT_NEW_PRICE_USD, 0.5, 100)
+
+
+def min_topup_usd() -> float:
+    return _float_setting("g3d_min", "GLOBAL3D_MIN_TOPUP_USD", DEFAULT_MIN_TOPUP_USD, 0, 100)
 
 
 def usd_rate() -> int:
@@ -62,11 +93,32 @@ def usd_rate() -> int:
         return DEFAULT_USD_RATE
 
 
-def price_uzs(slides: int) -> int:
-    return int(round(price_usd(slides) * usd_rate() / 100.0)) * 100
+def to_uzs(usd: float) -> int:
+    return int(round(usd * usd_rate() / 100.0)) * 100
+
+
+def price_uzs(slides: int = 0) -> int:
+    return to_uzs(price_usd(slides))
+
+
+def new_price_uzs() -> int:
+    return to_uzs(new_price_usd())
+
+
+def free_first() -> bool:
+    """Har akkauntning birinchi «3D qo'shish» buyurtmasi bepulmi (reklama sinovi uchun; `/global tekin off`)."""
+    value = (os.getenv("GLOBAL3D_FREE_FIRST") or _setting("g3d_free") or "1").strip().lower()
+    return value not in ("0", "off", "no", "false")
+
+
+def local_rates() -> Dict[str, float]:
+    return {"rub": _float_setting("g3d_rub", "GLOBAL3D_RUB", DEFAULT_RUB, 1, 10000),
+            "kzt": _float_setting("g3d_kzt", "GLOBAL3D_KZT", DEFAULT_KZT, 1, 100000)}
 
 
 _settings: Dict[str, str] = {}
+SETTING_KEYS = ("g3d_visa", "g3d_humo", "g3d_owner", "g3d_rate", "g3d_price", "g3d_new_price", "g3d_min",
+                "g3d_rub", "g3d_kzt", "g3d_free")
 
 
 def _setting(key: str) -> str:
@@ -77,7 +129,7 @@ async def load_settings() -> Dict[str, str]:
     """Admin `/global` buyrug'i bilan o'zgartiradigan sozlamalar (karta raqamlari, kurs) — bazadan xotiraga."""
     from database.database import Database
 
-    for key in ("g3d_visa", "g3d_humo", "g3d_owner", "g3d_rate"):
+    for key in SETTING_KEYS:
         try:
             _settings[key] = (await Database.get_bot_setting(key)) or ""
         except Exception:                                   # noqa: BLE001
@@ -90,11 +142,13 @@ def cards() -> List[Dict[str, str]]:
     import config
     from services.receipts.web import card_view
 
-    visa = _setting("g3d_visa") or os.getenv("GLOBAL3D_VISA_CARD", "")
+    visa = _setting("g3d_visa") or os.getenv("GLOBAL3D_VISA_CARD", "") or ",".join(DEFAULT_VISA)
     humo = _setting("g3d_humo") or os.getenv("GLOBAL3D_HUMO_CARD", "") or config.PAYMENT_CARD
     out = []
-    if visa:
-        out.append({"kind": "visa", "number": card_view(visa)})
+    for number in re.split(r"[,;\s]*[,;][,;\s]*", visa):     # bir nechta Visa — vergul bilan
+        digits = re.sub(r"\D", "", number)
+        if digits:
+            out.append({"kind": "visa", "number": card_view(digits)})
     if humo:
         out.append({"kind": "humo", "number": card_view(humo)})
     return out
@@ -146,6 +200,20 @@ def owned(upload_id: str, telegram_id: int) -> Optional[Dict]:
     if not meta or int(meta.get("owner", 0)) != int(telegram_id):
         return None
     return meta
+
+
+NEW_SIZES = (5, 8, 10, 12, 15)
+
+
+def create_project(telegram_id: int, topic: str, language: str, slides: int, preferences: str = "", author: str = "",
+                   models: Sequence[str] = ()) -> str:
+    """Yangi 3D taqdimot buyurtmasi uchun loyiha (yuklama bilan bir xil ro'yxatda, to'lov va holat bir xil)."""
+    upload_id = uuid.uuid4().hex
+    os.makedirs(folder(upload_id), exist_ok=True)
+    save(upload_id, {"id": upload_id, "owner": int(telegram_id), "type": "new", "name": topic[:120], "topic": topic,
+                     "language": language, "slides": int(slides), "preferences": preferences, "author": author,
+                     "models": list(models)[:12], "status": "ready", "created": time.time()})
+    return upload_id
 
 
 def clean_name(name: str) -> str:

@@ -49,7 +49,7 @@ web_jobs.KINDS["global3d"].heavy = False                  # og'ir navbat ishchis
 webapp.BOT_USERNAME = "Edufayl_bot"
 
 CAT = katalog3d.katalog()
-A, B = "ce5b14926e494558ab584375a8d63ca7", "c8a568f1c1a746d4b2939b2f9a46f3d9"
+A, B = "ce5b14926e494558ab584375a8d63ca7", "aefb6d69d12c41eda806350f419cb81f"
 for mid in (A, B):
     path = os.path.join(MODELS, CAT[mid]["fayl"]); os.makedirs(os.path.dirname(path), exist_ok=True)
     shutil.copy("assets/med3d/skull/cranium.glb", path)
@@ -62,6 +62,26 @@ ASSIGNED = {1: {"model": A, "alt": [B], "labels": []}, 2: {"model": A, "alt": [B
 planner.understand = lambda slides: UNDERSTOOD
 planner.candidates = lambda understood, slides, limit=40: [A, B]
 planner.assign = lambda slides, understood, pool: ASSIGNED
+CHECKS, BUILDS = [], []
+
+
+async def fake_check(topic, language="uz", *, fresh=False):
+    CHECKS.append((topic, language))
+    return {"ok": True, "mode": "catalog", "ids": [A, B], "partial": False, "sure": True, "names": ["Bust", "Ship"]}
+
+
+async def fake_build(topic, count, ids, **kw):
+    BUILDS.append({"topic": topic, "count": count, **kw})
+    out = os.path.join(TMP, f"new_{len(BUILDS)}.pptx")
+    shutil.copyfile(DECK, out)
+    return out, count
+
+
+from services import three_d_gate  # noqa: E402
+import services.kat3d as kat3d_pkg  # noqa: E402
+three_d_gate.check = fake_check
+kat3d_pkg.build_deck = fake_build
+web_jobs.KINDS["global3d_new"].heavy = False
 images.locate = lambda pic, obj, parts: [(0.45 + 0.08 * i, 0.3 + 0.2 * i) for i in range(len(parts))]
 
 TEXTS = {
@@ -70,7 +90,7 @@ TEXTS = {
         "Her painted limestone bust is one of the most copied works of ancient Egypt.",
         "The bust shows her tall blue crown and a carefully balanced face.",
         "It was found in 1912 in the workshop of the sculptor Thutmose."],
-    3: ["The sacred scarab", "Egyptians linked the scarab beetle with the sun god Khepri."],
+    3: ["Boats on the Nile", "Painted wooden ships carried people, grain and gods along the Nile."],
     4: ["Thank you!"],
 }
 
@@ -251,7 +271,7 @@ async def web_flow():
         check("4 slayd ko'rsatildi", await page.locator(".g-slides .g-slide").count() == 4)
         check("namuna slayd rasmi", await page.locator(".g-sample img").count() == 1)
         check("yorliqlar ko'rinadi (Crown)", "Crown" in await page.inner_text(".g-slides"))
-        check("narx $1", "$1" in await page.inner_text(".g-pay"))
+        check("birinchi taqdimot bepul", "free" in (await page.inner_text(".g-pay")).lower())
         check("akkaunt global deb belgilandi, manba saqlandi", await store.is_user(tid) and await store.source_of(tid) == "meta_test")
         await page.screenshot(path=os.path.join(TMP, "workspace_desktop.png"), full_page=True)
         upload_id = page.url.split("#/u/")[1]
@@ -268,54 +288,110 @@ async def web_flow():
         check("begona buyurtma — rad etildi", not got.get("ok"), got)
         await ctx2.close()
 
-        print("5) To'lov: kartalar, chek → admin → o'zi boshlanadi")
+        print("5) Birinchi taqdimot — bepul (to'lovsiz darhol yig'iladi)")
+        check("«Get it free» tugmasi", "free" in (await page.inner_text(".g-pay")).lower())
+        await page.click("#get")
+        await page.wait_for_selector("a[href$='/file']", timeout=240000)
+        check("bepul: to'lov oynasisiz tayyor bo'ldi", await page.locator(".g-cardbox").count() == 0)
+        check("tayyor bo'lgach to'lov paneli yashirindi", await page.locator(".g-pay").count() == 0)
+        await page.wait_for_function("[...document.querySelectorAll('.g-pages img')].length > 0 && [...document.querySelectorAll('.g-pages img')].every(i => i.complete && i.naturalWidth > 0)", timeout=30000)
+        check("tayyor sahifalar rasmlari ko'rinadi", await page.locator(".g-pages img").count() == 5)
+        job = await page.evaluate("async (id) => (await (await fetch('/api/v1/g3d/upload/' + id)).json()).upload.jobs[0]", upload_id)
+        resp = await page.evaluate("async (id) => (await fetch('/api/v1/jobs/' + id + '/file')).status", job["id"])
+        check("fayl yuklab olinadi", resp == 200, resp)
+        check("bepul buyurtma narxi 0", job["price"] == 0, job)
+        free, _ = await orders.free_status(tid)
+        check("bepul imkoniyat ishlatildi", not free)
+        await page.screenshot(path=os.path.join(TMP, "done_desktop.png"), full_page=True)
+
+        print("6) Ikkinchi buyurtma: to'lov kamida $3, chek → admin → o'zi boshlanadi, ortgani balansda")
+        await page.click(".g-picked[data-n='2']")
+        await page.wait_for_selector(".g-pick button")
+        check("rasmli tanlov: «No 3D» va modellar fonsiz rasm bilan", await page.locator(".g-pick button").count() >= 3)
+        await page.screenshot(path=os.path.join(TMP, "picker.png"))
+        await page.click(".g-pick button[data-id]:not(.on):not([data-id=''])")
+        check("model almashtirilsa — qayta yig'ish paneli qaytadi ($1)", await page.locator(".g-pay #get").count() == 1
+              and "$1" in await page.inner_text(".g-pay"))
         await page.click("#get")
         await page.wait_for_selector(".g-cardbox")
-        sheet = await page.inner_text(".g-cardbox >> xpath=..")
-        check("to'lov oynasida karta raqami va summa", "$1" in await page.inner_text("body") and await page.locator(".g-cardbox").count() >= 1, sheet)
+        sheet = await page.inner_text(".g-sheet-box")
+        check("to'lov oynasi: $3, rubl/tenge, ortgani balansda qolishi aytiladi", "$3" in sheet and "₽" in sheet and "$2" in sheet, sheet)
+        check("ikkita Visa karta va Humo", sheet.count("4278 3200 2940 0438") == 1 and "4231 2000 0870 0782" in sheet
+              and "HUMO" in sheet.upper(), sheet)
         await page.screenshot(path=os.path.join(TMP, "pay_desktop.png"))
         receipt = os.path.join(TMP, "receipt.jpg"); shutil.copy("webapp/site/static/g3d/before.jpg", receipt)
         await page.set_input_files("#rfile input", receipt)
-        await page.wait_for_selector(".g-alert.warn", timeout=15000)
+        try:
+            await page.wait_for_selector(".g-alert.warn", timeout=15000)
+        except Exception:
+            print("   DEBUG:", await page.inner_text("body"))
+            raise
         check("«checking» holati", "⏳" in await page.inner_text(".g-alert.warn"))
         check("adminga chek va tasdiqlash tugmalari yuborildi", bot.sent and "Global 3D" in bot.sent[-1].text
               and bot.sent[-1].kw.get("reply_markup") is not None, [s.text for s in bot.sent])
         order = (await store.orders(tid))[0]
         check("buyurtma kutishda", order["status"] == "waiting", order)
         payment = await Database.get_payment_by_id(int(order["payment_id"]))
-        check("to'lov summasi narxga teng (so'mda)", int(payment.amount) == g3d.price_uzs(4), payment.amount)
+        check("to'lov summasi kamida $3 (so'mda)", int(payment.amount) == g3d.to_uzs(3), payment.amount)
         await credit_approved_payment(bot, Database, payment)
         order = (await store.orders(tid))[0]
         check("admin tasdiqladi — buyurtma o'zi boshlandi", order["status"] == "started" and order.get("job_id"), order)
-        await page.wait_for_selector("a[href$='/file']", timeout=240000)
-        check("tayyor: «Download»", await page.locator("a[href$='/file']").count() == 1)
-        check("tayyor bo'lgach to'lov paneli yashirindi", await page.locator(".g-pay").count() == 0)
-        await page.wait_for_function("[...document.querySelectorAll('.g-pages img')].length > 0 && [...document.querySelectorAll('.g-pages img')].every(i => i.complete && i.naturalWidth > 0)", timeout=30000)
-        check("tayyor sahifalar rasmlari ko'rinadi", await page.locator(".g-pages img").count() == 5)
+        await page.wait_for_function("document.querySelectorAll('a[href$=\"/file\"]').length == 1 && !document.querySelector('.g-progress') && !document.querySelector('.g-alert.warn')", timeout=240000)
         user = await Database.get_user(tid)
-        check("pul yechildi, balans 0", int(user.balance) == 0, user.balance)
-        job = await page.evaluate("async (id) => (await (await fetch('/api/v1/g3d/upload/' + id)).json()).upload.jobs[0]", upload_id)
-        resp = await page.evaluate("async (id) => (await fetch('/api/v1/jobs/' + id + '/file')).status", job["id"])
-        check("fayl yuklab olinadi", resp == 200, resp)
-        await page.screenshot(path=os.path.join(TMP, "done_desktop.png"), full_page=True)
+        check("$1 yechildi, $2 balansda qoldi", int(user.balance) == g3d.to_uzs(3) - g3d.price_uzs(), user.balance)
         check("xatolar yo'q", not errors, errors)
 
-        print("6) Telefonda ish maydoni va «Mening taqdimotlarim»")
+        print("7) Yangi 3D taqdimot yaratish — istalgan tilda (Polski), balansdagi $2 bilan")
+        await page.goto(base + "/3d#/new")
+        await page.wait_for_selector("#newform")
+        await page.fill("#n-topic", "Wulkany")
+        await page.select_option("#n-lang", "__other")
+        await page.fill("#n-other", "Polski")
+        await page.click("#n-check-btn")
+        await page.wait_for_selector("#n-check .g-alert.ok", timeout=15000)
+        check("bepul mavzu tekshiruvi: modellar ko'rsatildi", await page.locator("#n-check figure").count() >= 1)
+        check("tekshiruv polyakcha (x-Polish) bilan", CHECKS and CHECKS[-1][1] == "x-Polish", CHECKS)
+        await page.screenshot(path=os.path.join(TMP, "new_form.png"))
+        await page.click("#n-create")
+        try:
+            await page.wait_for_selector("#n-pages img", timeout=60000)
+        except Exception:
+            from database import web_store
+            print("   DEBUG:", page.url, [(j["kind"], j["status"], j["error"]) for j in await web_store.list_jobs(tid, 5)],
+                  (await page.inner_text("#view"))[:600])
+            raise
+        check("tayyor: sahifalar va «Download»", await page.locator("a[href$='/file']").count() == 1)
+        check("yig'uvchiga til x-Polish bilan berildi", BUILDS and BUILDS[-1].get("language") == "x-Polish", BUILDS)
+        user = await Database.get_user(tid)
+        check("$2 balansdan yechildi", int(user.balance) == g3d.to_uzs(3) - g3d.price_uzs() - g3d.new_price_uzs(), user.balance)
+        await page.screenshot(path=os.path.join(TMP, "new_done.png"), full_page=True)
+        await page.goto(base + "/3d#/new"); await page.wait_for_selector("#newform")
+        await page.fill("#n-topic", "Wulkany 2")
+        await page.click("#n-create")
+        await page.wait_for_selector(".g-cardbox", timeout=15000)
+        check("balans tugadi — yangi taqdimot uchun to'lov oynasi ($3)", "$3" in await page.inner_text(".g-sheet-box"))
+        await page.click("#sheet-x")
+        check("xatolar yo'q", not errors, errors)
+
+        print("8) Telefonda ish maydoni va «Mening taqdimotlarim»")
         ctx3, page3, errors3 = await page_for({"width": 390, "height": 844}, tid)
         await page3.goto(base + "/3d#/u/" + upload_id)
         await page3.wait_for_selector(".g-slides .g-slide")
         width = await page3.evaluate("document.documentElement.scrollWidth")
         check("telefonda gorizontal siljish yo'q", width <= 392, width)
         await page3.screenshot(path=os.path.join(TMP, "workspace_phone.png"), full_page=True)
-        await page3.select_option(".g-slides select[data-n='2']", index=1)
-        check("model almashtirilsa — qayta yig'ish paneli qaytadi", await page3.locator(".g-pay #get").count() == 1)
+        await page3.goto(base + "/3d#/new"); await page3.wait_for_selector("#newform")
+        width = await page3.evaluate("document.documentElement.scrollWidth")
+        check("telefonda yaratish formasi sig'adi", width <= 392, width)
+        await page3.screenshot(path=os.path.join(TMP, "new_phone.png"), full_page=True)
         await page3.goto(base + "/3d#/my"); await page3.wait_for_selector(".g-row")
-        check("ro'yxatda taqdimot bor", "Egypt" in await page3.inner_text(".g-list"))
+        lst = await page3.inner_text(".g-list")
+        check("ro'yxatda ikkala tur bor", "Egypt" in lst and "Wulkany" in lst, lst)
         check("xatolar yo'q", not errors3, errors3)
         await ctx3.close()
         await ctx.close()
 
-        print("7) O'zbek saytiga ta'sir yo'q")
+        print("9) O'zbek saytiga ta'sir yo'q")
         ctx, page, _ = await page_for({"width": 1200, "height": 800}, None)
         from webapp.api import _catalog
         check("o'zbek katalogida global3d yo'q", all(k["key"] != "global3d" for k in _catalog()["kinds"]))
@@ -331,7 +407,7 @@ async def web_flow():
         check("`3d.` domeni — portal", "g3d.js" in body)
         async with s.get(base + "/api/v1/g3d/config") as r:
             cfg = await r.json()
-        check("config: narxlar va kartalar", cfg["prices"][0]["usd"] == 1 and cfg["cards"], cfg)
+        check("config: narxlar va kartalar", cfg["prices"]["upgrade"] == "1" and cfg["prices"]["new"] == "2" and len(cfg["cards"]) == 3, cfg)
     await runner.cleanup()
 
 

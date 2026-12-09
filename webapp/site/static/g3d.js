@@ -7,10 +7,10 @@
       foot: 'Your text is never rewritten. 3D models come from open museum and Sketchfab collections (CC0 / CC BY) — authors are credited on the last slide.',
       kicker: 'For Canva, PowerPoint & Google Slides decks',
       h1: 'Your slides, <em>now in 3D</em>',
-      lead: 'Upload the presentation you already made. We add real 3D models that rotate in PowerPoint — with pointer labels and smooth Morph motion.',
-      p1: 'Your text stays exactly as you wrote it — nothing for AI detectors to flag',
+      lead: 'Add real rotating 3D models to the presentation you already made — or let AI create a new 3D presentation on any topic, in any language.',
+      p1: 'Your own deck: the text stays exactly as you wrote it',
       p2: 'Real 3D models matched to every slide’s topic',
-      p3: 'See a free preview of your own slide before you pay',
+      p3: 'New decks in any language — English, Español, Türkçe, Polski…',
       drop_b: 'Upload your presentation (.pptx)', drop_s: 'Drag & drop or tap to choose · up to {mb} MB',
       export_hint: 'Made in Canva? Share → Download → PowerPoint. Google Slides? File → Download → .pptx',
       before: 'Before', after: 'After', ba_cap: 'Drag to compare: the same slide, with a 3D model and labels added.',
@@ -31,7 +31,7 @@
       takes: 'This usually takes 1–2 minutes. You can keep this page open.',
       failed: 'Something went wrong', try_other: 'Upload another file',
       sample_t: 'Real result — slide {n}', sample_p: 'This is your own slide, built for real with a 3D model. In PowerPoint the model rotates and moves smoothly to the next slide.',
-      your_slides: 'Your slides', choose_note: 'Change the model on any slide or choose “No 3D”. The overlay is a quick preview — the sample above is the real result.',
+      your_slides: 'Your slides', choose_note: 'Tap a model to change it or choose “No 3D”. The cards are a quick preview — the sample above is the real result.',
       no3d: 'No 3D on this slide', no_room: 'No free space here — left unchanged', shift: 'Text moves aside to make room',
       labels_on: 'Add pointer labels', get: 'Get my 3D presentation', total: 'Total', credit: 'Your credit: ${c}',
       pay_t: 'Pay by card transfer', pay_p: 'Send exactly this amount to one of the cards below, then upload the receipt.',
@@ -55,10 +55,10 @@
       foot: 'Ваш текст никогда не переписывается. 3D-модели — из открытых коллекций музеев и Sketchfab (CC0 / CC BY), авторы указаны на последнем слайде.',
       kicker: 'Для презентаций из Canva, PowerPoint и Google Slides',
       h1: 'Ваши слайды — <em>теперь в 3D</em>',
-      lead: 'Загрузите уже готовую презентацию. Мы добавим настоящие 3D-модели, которые вращаются в PowerPoint, — с подписями-указателями и плавным переходом «Трансформация».',
-      p1: 'Ваш текст остаётся точно таким, как вы написали, — AI-детекторам не к чему придраться',
+      lead: 'Добавим настоящие вращающиеся 3D-модели в вашу готовую презентацию — или ИИ создаст новую 3D-презентацию на любую тему и на любом языке.',
+      p1: 'Ваша презентация: текст остаётся точно таким, как вы написали',
       p2: 'Настоящие 3D-модели под тему каждого слайда',
-      p3: 'Бесплатно посмотрите свой слайд до оплаты',
+      p3: 'Новые презентации на любом языке — русский, English, Español, Türkçe…',
       drop_b: 'Загрузите презентацию (.pptx)', drop_s: 'Перетащите или нажмите, чтобы выбрать · до {mb} МБ',
       export_hint: 'Canva: Поделиться → Скачать → PowerPoint. Google Slides: Файл → Скачать → .pptx',
       before: 'До', after: 'После', ba_cap: 'Потяните, чтобы сравнить: тот же слайд с 3D-моделью и подписями.',
@@ -103,10 +103,10 @@
       foot: 'Сіздің мәтініңіз ешқашан қайта жазылмайды. 3D модельдер — мұражайлар мен Sketchfab ашық жинақтарынан (CC0 / CC BY), авторлары соңғы слайдта көрсетіледі.',
       kicker: 'Canva, PowerPoint және Google Slides презентациялары үшін',
       h1: 'Слайдтарыңыз — <em>енді 3D-да</em>',
-      lead: 'Дайын презентацияңызды жүктеңіз. Біз PowerPoint-та айналатын нағыз 3D модельдерді қосамыз — көрсеткіш жазулармен және бірқалыпты Morph ауысуымен.',
-      p1: 'Мәтініңіз дәл өзіңіз жазғандай қалады — AI детекторларына ілінетін ештеңе жоқ',
+      lead: 'Дайын презентацияңызға айналатын нағыз 3D модельдер қосамыз — немесе AI кез келген тақырыпта, кез келген тілде жаңа 3D презентация жасайды.',
+      p1: 'Өз презентацияңыз: мәтін дәл өзіңіз жазғандай қалады',
       p2: 'Әр слайдтың тақырыбына сай нағыз 3D модельдер',
-      p3: 'Төлемге дейін өз слайдыңызды тегін көріңіз',
+      p3: 'Жаңа презентациялар кез келген тілде — қазақша, русский, English, Türkçe…',
       drop_b: 'Презентацияны жүктеңіз (.pptx)', drop_s: 'Сүйреп әкеліңіз немесе басып таңдаңыз · {mb} МБ дейін',
       export_hint: 'Canva: Бөлісу → Жүктеу → PowerPoint. Google Slides: Файл → Жүктеу → .pptx',
       before: 'Бұрын', after: 'Кейін', ba_cap: 'Салыстыру үшін сүйреңіз: сол слайд, 3D модель мен жазулар қосылған.',
@@ -147,6 +147,79 @@
       dup: 'Бұл чек бұрын жіберілген. Біз оны тексеріп жатырмыз.'
     }
   };
+
+  var X = {
+    en: {
+      kick_free: 'Your first presentation is FREE', choose_t: 'What do you want to do?',
+      m_up_t: 'Add 3D to my presentation', m_up_p: 'Upload your Canva, PowerPoint or Google Slides deck.',
+      m_new_t: 'Create a new 3D presentation', m_new_p: 'Write a topic — AI writes the slides in any language.',
+      free_badge: 'FREE first time', then_price: 'then ${p}', new_price: '${p} · any language',
+      f_topic: 'Topic', f_topic_ph: 'e.g. The human heart, Ancient Rome, Volcanoes', f_lang: 'Language of the slides',
+      f_other: 'Other language…', f_other_ph: 'Type any language: Polski, Türkçe, Español…', f_slides: 'Slides',
+      f_wish: 'Wishes (optional)', f_wish_ph: 'What should the presentation focus on?', f_author: 'Your name on the cover (optional)',
+      check_btn: 'Check topic — free', checking_topic: 'Looking for 3D models for your topic…',
+      fits: '3D models we found for this topic:', fits_anat: 'Great — it will be shown with a detailed 3D anatomy atlas.',
+      no_fit: 'We could not find 3D models for this topic. Try something more concrete: an object, a living thing, a building or a place.',
+      create_btn: 'Create my 3D presentation — ${p}', topic_short: 'Please write a topic.',
+      new_sub: '{lang} · {n} slides · new 3D presentation', new_writing: 'AI is writing your slides and adding 3D models… {p}%',
+      new_takes: 'This usually takes 5–10 minutes. You can close this page — the result will wait for you in “My presentations”.',
+      new_ready_p: 'Here are your slides (3D models are shown as pictures here — in PowerPoint they rotate).',
+      new_order: 'Create — ${p}', new_failed: 'The build failed. Your payment stays on your account as credit — press “Create” to try again.',
+      pay_extra: 'This presentation costs ${p}. Card transfers start from ${m}: the remaining ${r} stays on your account for the next ones.',
+      approx: '≈ {rub} ₽ · ≈ {kzt} ₸', free_get: 'Get it free', free_note: 'Your first presentation is free',
+      p_up_t: 'Add 3D to your deck', p_up_s: 'any size, up to 60 slides', p_new_t: 'New 3D presentation', p_new_s: '5–15 slides · any language',
+      p_free: 'first one free', topup_note: 'Card transfers start from ${m} — whatever is left stays as credit for your next presentations.',
+      q5: 'Which languages can I use?', a5: 'Any. Your own deck stays in its language. For a new presentation choose from the list or type any language — AI writes the slides in it. Right-to-left languages (Arabic, Persian, Hebrew) are not supported yet.',
+      t_new: 'New', t_up: 'My deck', new_more: 'Create another', change: 'Change', pick_t: 'Slide {n}: choose a 3D model', ai_pick: 'AI’s choice'
+    },
+    ru: {
+      kick_free: 'Первая презентация — БЕСПЛАТНО', choose_t: 'Что вы хотите сделать?',
+      m_up_t: 'Добавить 3D в мою презентацию', m_up_p: 'Загрузите презентацию из Canva, PowerPoint или Google Slides.',
+      m_new_t: 'Создать новую 3D-презентацию', m_new_p: 'Напишите тему — ИИ напишет слайды на любом языке.',
+      free_badge: 'Первая — бесплатно', then_price: 'далее ${p}', new_price: '${p} · любой язык',
+      f_topic: 'Тема', f_topic_ph: 'например: Сердце человека, Древний Рим, Вулканы', f_lang: 'Язык слайдов',
+      f_other: 'Другой язык…', f_other_ph: 'Напишите любой язык: Polski, Türkçe, Español…', f_slides: 'Слайдов',
+      f_wish: 'Пожелания (необязательно)', f_wish_ph: 'На чём сделать акцент?', f_author: 'Ваше имя на обложке (необязательно)',
+      check_btn: 'Проверить тему — бесплатно', checking_topic: 'Ищем 3D-модели для вашей темы…',
+      fits: 'Найденные 3D-модели для этой темы:', fits_anat: 'Отлично — тема будет показана с подробным 3D-атласом анатомии.',
+      no_fit: 'Не нашли 3D-моделей для этой темы. Попробуйте что-то конкретнее: предмет, живое существо, здание или место.',
+      create_btn: 'Создать 3D-презентацию — ${p}', topic_short: 'Напишите тему.',
+      new_sub: '{lang} · {n} слайдов · новая 3D-презентация', new_writing: 'ИИ пишет слайды и добавляет 3D-модели… {p}%',
+      new_takes: 'Обычно это 5–10 минут. Страницу можно закрыть — результат будет ждать в «Мои презентации».',
+      new_ready_p: 'Ваши слайды (здесь 3D-модели показаны картинками — в PowerPoint они вращаются).',
+      new_order: 'Создать — ${p}', new_failed: 'Сборка не удалась. Оплата сохранена на балансе — нажмите «Создать», чтобы повторить.',
+      pay_extra: 'Презентация стоит ${p}. Перевод на карту — от ${m}: остаток ${r} останется на вашем балансе для следующих.',
+      approx: '≈ {rub} ₽ · ≈ {kzt} ₸', free_get: 'Получить бесплатно', free_note: 'Первая презентация — бесплатно',
+      p_up_t: '3D в вашу презентацию', p_up_s: 'любой объём, до 60 слайдов', p_new_t: 'Новая 3D-презентация', p_new_s: '5–15 слайдов · любой язык',
+      p_free: 'первая бесплатно', topup_note: 'Перевод на карту — от ${m}; остаток останется на балансе для следующих презентаций.',
+      q5: 'На каких языках можно?', a5: 'На любых. Ваша презентация остаётся на своём языке. Для новой выберите язык из списка или напишите любой — ИИ напишет слайды на нём. Языки с письмом справа налево (арабский, персидский, иврит) пока не поддерживаются.',
+      t_new: 'Новая', t_up: 'Моя', new_more: 'Создать ещё', change: 'Изменить', pick_t: 'Слайд {n}: выберите 3D-модель', ai_pick: 'Выбор ИИ'
+    },
+    kk: {
+      kick_free: 'Алғашқы презентация — ТЕГІН', choose_t: 'Не істегіңіз келеді?',
+      m_up_t: 'Презентацияма 3D қосу', m_up_p: 'Canva, PowerPoint немесе Google Slides презентацияңызды жүктеңіз.',
+      m_new_t: 'Жаңа 3D презентация жасау', m_new_p: 'Тақырып жазыңыз — AI слайдтарды кез келген тілде жазады.',
+      free_badge: 'Алғашқысы тегін', then_price: 'кейін ${p}', new_price: '${p} · кез келген тіл',
+      f_topic: 'Тақырып', f_topic_ph: 'мысалы: Адам жүрегі, Ежелгі Рим, Жанартаулар', f_lang: 'Слайдтар тілі',
+      f_other: 'Басқа тіл…', f_other_ph: 'Кез келген тілді жазыңыз: Polski, Türkçe, Español…', f_slides: 'Слайд',
+      f_wish: 'Тілектер (міндетті емес)', f_wish_ph: 'Неге көбірек көңіл бөлу керек?', f_author: 'Мұқабадағы атыңыз (міндетті емес)',
+      check_btn: 'Тақырыпты тексеру — тегін', checking_topic: 'Тақырыпқа 3D модельдер іздеп жатырмыз…',
+      fits: 'Осы тақырыпқа табылған 3D модельдер:', fits_anat: 'Тамаша — тақырып толық 3D анатомия атласымен көрсетіледі.',
+      no_fit: 'Бұл тақырыпқа 3D модельдер табылмады. Нақтырақ тақырып жазыңыз: зат, тірі ағза, ғимарат немесе орын.',
+      create_btn: '3D презентация жасау — ${p}', topic_short: 'Тақырып жазыңыз.',
+      new_sub: '{lang} · {n} слайд · жаңа 3D презентация', new_writing: 'AI слайдтарды жазып, 3D модельдер қосып жатыр… {p}%',
+      new_takes: 'Әдетте 5–10 минут. Бетті жабуға болады — нәтиже «Менің презентацияларым» бөлімінде күтеді.',
+      new_ready_p: 'Слайдтарыңыз (мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады).',
+      new_order: 'Жасау — ${p}', new_failed: 'Жинау сәтсіз болды. Төлем балансыңызда — қайталау үшін «Жасау» басыңыз.',
+      pay_extra: 'Презентация бағасы ${p}. Картаға аударым ${m} бастап: қалған ${r} келесілері үшін балансыңызда қалады.',
+      approx: '≈ {rub} ₽ · ≈ {kzt} ₸', free_get: 'Тегін алу', free_note: 'Алғашқы презентация тегін',
+      p_up_t: 'Презентацияңызға 3D', p_up_s: 'кез келген көлем, 60 слайдқа дейін', p_new_t: 'Жаңа 3D презентация', p_new_s: '5–15 слайд · кез келген тіл',
+      p_free: 'алғашқысы тегін', topup_note: 'Картаға аударым ${m} бастап — қалғаны келесі презентациялар үшін балансыңызда қалады.',
+      q5: 'Қандай тілдерде болады?', a5: 'Кез келген тілде. Өз презентацияңыз өз тілінде қалады. Жаңасы үшін тізімнен таңдаңыз немесе кез келген тілді жазыңыз — AI слайдтарды сол тілде жазады. Оңнан солға жазылатын тілдер (араб, парсы, иврит) әзірге қолдау таппайды.',
+      t_new: 'Жаңа', t_up: 'Менікі', new_more: 'Тағы жасау', change: 'Өзгерту', pick_t: '{n}-слайд: 3D модель таңдаңыз', ai_pick: 'AI таңдауы'
+    }
+  };
+  Object.keys(X).forEach(function (k) { Object.keys(X[k]).forEach(function (n) { T[k][n] = X[k][n]; }); });
   var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
   if (!T[lang]) lang = ({uz: 'ru', ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
   function t(k, v) {
@@ -158,7 +231,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   var view = $('#view');
-  var state = {cfg: null, user: null, timer: 0, upload: null, picks: {}, labels: true, file: null};
+  var state = {cfg: null, user: null, timer: 0, upload: null, picks: {}, labels: true, file: null, mode: 'up', check: null, form: {}};
 
   var src = (location.search.match(/[?&]src=([\w.-]{1,40})/) || [])[1];
   if (src) localStorage.setItem('g3d_src', src);
@@ -234,33 +307,142 @@
   }
 
   // ───────────────────────────────────────────── home
-  function home() {
-    var cfg = state.cfg || {prices: [], max_mb: 60};
-    var prices = (cfg.prices || []).map(function (p) {
-      return '<div class="g-card g-price"><div class="v">$' + p.usd + '</div><div class="s">' + t(cfg.prices.length === 1 ? 'any_size' : 'slides_range', {a: p.from, b: p.to}) + '</div></div>';
+  function freeNow() {
+    var cfg = state.cfg || {}, pr = cfg.prices || {};
+    return !!pr.free_first && (!state.user || state.user.free);
+  }
+
+  function modeCard(key) {
+    var pr = (state.cfg || {}).prices || {};
+    var price = key === 'up' ? (freeNow() ? '<span class="g-free">' + t('free_badge') + '</span> <small>' + t('then_price', {p: pr.upgrade}) + '</small>'
+      : '<b>$' + pr.upgrade + '</b>') : '<b>' + t('new_price', {p: pr['new']}) + '</b>';
+    return '<button type="button" class="g-mode' + (state.mode === key ? ' on' : '') + '" data-mode="' + key + '">' +
+      '<span class="g-mode-ico">' + (key === 'up' ? '⬆' : '✨') + '</span><span class="g-mode-txt"><b>' + t(key === 'up' ? 'm_up_t' : 'm_new_t') + '</b>' +
+      '<small>' + t(key === 'up' ? 'm_up_p' : 'm_new_p') + '</small><span class="g-mode-price">' + price + '</span></span></button>';
+  }
+
+  function upPanel(cfg) {
+    return '<label class="g-drop" id="drop"><span class="g-ico">⬆</span><b>' + t('drop_b') + '</b><small>' + t('drop_s', {mb: cfg.max_mb}) + '</small>' +
+      '<input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>' +
+      '<div class="g-how-export">' + t('export_hint') + '</div>';
+  }
+
+  function newPanel(cfg) {
+    var f = state.form, pr = cfg.prices || {};
+    var langs = (cfg.languages || []).map(function (l) {
+      return '<option value="' + esc(l.key) + '"' + (f.language === l.key ? ' selected' : '') + '>' + esc(l.label) + (l.label !== l.key ? ' — ' + esc(l.key) : '') + '</option>';
     }).join('');
+    var sizes = (cfg.sizes || [5, 8, 10, 12, 15]).map(function (n) { return '<option' + ((+f.slides || 8) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+    return '<form class="g-new" id="newform" autocomplete="off">' +
+      '<label class="g-field"><span>' + t('f_topic') + '</span><input id="n-topic" maxlength="300" placeholder="' + esc(t('f_topic_ph')) + '" value="' + esc(f.topic || '') + '"></label>' +
+      '<div class="g-row2"><label class="g-field"><span>' + t('f_lang') + '</span><select id="n-lang">' + langs + '<option value="__other"' + (f.language === '__other' ? ' selected' : '') + '>' + t('f_other') + '</option></select></label>' +
+      '<label class="g-field g-small"><span>' + t('f_slides') + '</span><select id="n-slides">' + sizes + '</select></label></div>' +
+      '<label class="g-field" id="n-other-box"' + (f.language === '__other' ? '' : ' hidden') + '><input id="n-other" maxlength="40" placeholder="' + esc(t('f_other_ph')) + '" value="' + esc(f.other || '') + '"></label>' +
+      '<details class="g-more"' + (f.preferences || f.author ? ' open' : '') + '><summary>' + t('f_wish') + '</summary>' +
+      '<label class="g-field"><textarea id="n-wish" rows="2" maxlength="1000" placeholder="' + esc(t('f_wish_ph')) + '">' + esc(f.preferences || '') + '</textarea></label>' +
+      '<label class="g-field"><span>' + t('f_author') + '</span><input id="n-author" maxlength="80" value="' + esc(f.author || '') + '"></label></details>' +
+      '<div id="n-check"></div>' +
+      '<div class="g-new-go"><button type="button" class="g-btn g-ghost" id="n-check-btn">' + t('check_btn') + '</button>' +
+      '<button type="submit" class="g-btn" id="n-create">' + t('create_btn', {p: pr['new']}) + '</button></div></form>';
+  }
+
+  function readForm() {
+    var f = state.form;
+    f.topic = ($('#n-topic') || {}).value || '';
+    f.language = ($('#n-lang') || {}).value || 'English';
+    f.other = ($('#n-other') || {}).value || '';
+    f.slides = +(($('#n-slides') || {}).value || 8);
+    f.preferences = ($('#n-wish') || {}).value || '';
+    f.author = ($('#n-author') || {}).value || '';
+    return {topic: f.topic.trim(), language: f.language === '__other' ? f.other.trim() : f.language, slides: f.slides,
+            preferences: f.preferences, author: f.author};
+  }
+
+  function showCheck(c) {
+    var box = $('#n-check');
+    if (!box) return;
+    if (!c) { box.innerHTML = ''; return; }
+    if (c.loading) { box.innerHTML = '<div class="g-alert info">' + t('checking_topic') + '</div>'; return; }
+    if (c.error) { box.innerHTML = '<div class="g-alert bad">' + esc(c.error) + '</div>'; return; }
+    if (!c.fits) { box.innerHTML = '<div class="g-alert bad">' + t('no_fit') + '</div>'; return; }
+    box.innerHTML = '<div class="g-alert ok">' + (c.models.length ? t('fits') : t('fits_anat')) +
+      (c.models.length ? '<div class="g-found">' + c.models.map(function (m) { return '<figure><img loading="lazy" src="' + esc(m.cut || m.thumb) + '" alt=""><figcaption>' + esc(m.name) + '</figcaption></figure>'; }).join('') + '</div>' : '') + '</div>';
+  }
+
+  function checkTopic() {
+    var data = readForm();
+    if (data.topic.length < 3) { showCheck({error: t('topic_short')}); return Promise.resolve(null); }
+    var key = data.topic + '|' + data.language;
+    if (state.check && state.check.key === key && !state.check.loading) { showCheck(state.check); return Promise.resolve(state.check); }
+    state.check = {key: key, loading: true}; showCheck(state.check);
+    return api('/g3d/new/check', {method: 'POST', json: {topic: data.topic, language: data.language}}).then(function (d) {
+      state.check = d.ok ? {key: key, fits: d.fits, models: d.models || []} : {key: key, error: d.error || t('err_net')};
+      showCheck(state.check);
+      return state.check;
+    });
+  }
+
+  function createNew(btn) {
+    var data = readForm();
+    if (data.topic.length < 3) return showCheck({error: t('topic_short')});
+    if (!state.user) {
+      try { sessionStorage.setItem('g3d_form', JSON.stringify(state.form)); } catch (e) {}
+      return signIn(function () { route(); });
+    }
+    btn.disabled = true;
+    checkTopic().then(function (c) {
+      if (!c || c.error || !c.fits) { btn.disabled = false; return; }
+      api('/g3d/new', {method: 'POST', json: data}).then(function (d) {
+        btn.disabled = false;
+        if (d.status_code === 401) return signIn(function () { route(); });
+        if (!d.ok) return showCheck({error: d.error || t('err_net')});
+        state.form = {}; state.check = null;
+        location.hash = '#/u/' + d.upload;
+        if (d.need_payment) setTimeout(function () { payment({id: d.upload, type: 'new'}, d); }, 300);
+      });
+    });
+  }
+
+  function home() {
+    var cfg = state.cfg || {prices: {}, max_mb: 60};
+    var pr = cfg.prices || {};
+    var prices = '<div class="g-card g-price">' + (pr.free_first ? '<span class="g-free">' + t('p_free') + '</span>' : '') + '<div class="v">$' + pr.upgrade + '</div><b>' + t('p_up_t') + '</b><div class="s">' + t('p_up_s') + '</div></div>' +
+      '<div class="g-card g-price"><div class="v">$' + pr['new'] + '</div><b>' + t('p_new_t') + '</b><div class="s">' + t('p_new_s') + '</div></div>';
     view.innerHTML =
       '<section class="g-hero"><div class="g-wrap g-hero-grid"><div>' +
-      '<span class="g-kicker">✦ ' + t('kicker') + '</span><h1 class="g-h1">' + t('h1') + '</h1><p class="g-lead">' + t('lead') + '</p>' +
-      '<ul class="g-points"><li>' + t('p1') + '</li><li>' + t('p2') + '</li><li>' + t('p3') + '</li></ul>' +
-      '<label class="g-drop" id="drop"><span class="g-ico">⬆</span><b>' + t('drop_b') + '</b><small>' + t('drop_s', {mb: cfg.max_mb}) + '</small>' +
-      '<input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>' +
-      '<div class="g-how-export">' + t('export_hint') + '</div><div id="up-state"></div></div>' +
+      '<span class="g-kicker">' + (freeNow() ? '🎁 ' + t('kick_free') : '✦ ' + t('kicker')) + '</span><h1 class="g-h1">' + t('h1') + '</h1><p class="g-lead">' + t('lead') + '</p>' +
+      '<div class="g-modes">' + modeCard('up') + modeCard('new') + '</div>' +
+      '<div class="g-panel">' + (state.mode === 'new' ? newPanel(cfg) : upPanel(cfg)) + '</div><div id="up-state"></div></div>' +
       '<div><div class="g-ba" id="ba"><img src="/static/g3d/before.jpg" alt="" width="1280" height="720"><img class="g-after" src="/static/g3d/after.jpg" alt="" width="1280" height="720">' +
       '<span class="g-tag l">' + t('before') + '</span><span class="g-tag r">' + t('after') + '</span><span class="g-handle"></span>' +
-      '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div></div></div></section>' +
+      '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div>' +
+      '<ul class="g-points" style="margin-top:16px"><li>' + t('p1') + '</li><li>' + t('p2') + '</li><li>' + t('p3') + '</li></ul></div></div></section>' +
       '<section class="g-sec"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
       [1, 2, 3].map(function (n) { return '<div class="g-card g-step"><span class="g-num">' + n + '</span><b>' + t('s' + n + 'b') + '</b><p>' + t('s' + n + 'p') + '</p></div>'; }).join('') +
       '</div></div></section>' +
-      '<section class="g-sec" style="padding-top:0"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices">' + prices + '</div>' +
-      '<p class="g-note" style="margin-top:8px">' + t('per') + '</p></div></section>' +
+      '<section class="g-sec" style="padding-top:0"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices two">' + prices + '</div>' +
+      '<p class="g-note" style="margin-top:8px">' + t('topup_note', {m: pr.min_topup}) + '</p></div></section>' +
       '<section class="g-sec" style="padding-top:0"><div class="g-wrap g-faq"><h2 class="g-h2">' + t('faq') + '</h2>' +
-      [1, 2, 3, 4].map(function (n) { return '<details' + (n === 1 ? ' open' : '') + '><summary>' + t('q' + n) + '</summary><p>' + t('a' + n) + '</p></details>'; }).join('') +
+      [1, 5, 2, 3, 4].map(function (n) { return '<details' + (n === 1 ? ' open' : '') + '><summary>' + t('q' + n) + '</summary><p>' + t('a' + n) + '</p></details>'; }).join('') +
       '</div></section>';
     var ba = $('#ba');
     var range = $('input', ba);
     function cut() { ba.style.setProperty('--cut', range.value + '%'); }
     range.addEventListener('input', cut); cut();
+    $$('.g-mode').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (state.mode === 'new') readForm();
+        state.mode = b.getAttribute('data-mode');
+        var y = window.scrollY; home(); window.scrollTo(0, y);
+      });
+    });
+    if (state.mode === 'new') {
+      $('#n-lang').addEventListener('change', function () { $('#n-other-box').hidden = this.value !== '__other'; if (this.value === '__other') $('#n-other').focus(); });
+      $('#n-check-btn').addEventListener('click', function () { checkTopic(); });
+      $('#newform').addEventListener('submit', function (e) { e.preventDefault(); createNew($('#n-create')); });
+      if (state.check && !state.check.loading) showCheck(state.check);
+      return;
+    }
     var drop = $('#drop'), input = $('#file');
     ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.remove('over'); }); });
@@ -299,6 +481,7 @@
       if (!d.ok) { view.innerHTML = '<div class="g-wrap g-ws"><div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div><a class="g-btn" href="#/">' + t('try_other') + '</a></div>'; return; }
       var u = d.upload;
       var again = function (ms) { state.timer = setTimeout(function () { if (location.hash === '#/u/' + id) workspace(id); }, ms); };
+      if (u.type === 'new') return newWorkspace(u, again);
       if (u.status === 'queued' || u.status === 'running') {
         view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><div><h1>' + esc(u.name) + '</h1><div class="g-sub">' + t('slides_n', {n: u.slides}) + '</div></div></div>' +
           '<div class="g-progress"><div class="g-spinner"></div><h2 style="margin:16px 0 0">' + t('analysing') + '</h2>' +
@@ -316,10 +499,53 @@
       }
       state.upload = u;
       render(u);
-      var order = u.order || {};
-      var job = (u.jobs && u.jobs[0]) || order.job;
-      if ((order.status === 'waiting' && order.payment !== 'rejected') || order.status === 'starting' || (job && (job.status === 'queued' || job.status === 'running'))) again(order.status === 'waiting' ? 8000 : 3000);
+      var st = orderState(u);
+      if (st.waiting || st.busy) again(st.waiting ? 8000 : 3000);
     });
+  }
+
+
+  // Buyurtma holati: kutayotgan to'lov eng yangi ish bo'lsa — u ko'rsatiladi (oldingi tayyor natija ustidan).
+  function orderState(u) {
+    var order = u.order || {}, job = (u.jobs && u.jobs[0]) || order.job;
+    var newer = !job || (order.created || 0) > (job.created_at || 0);
+    var waiting = ((order.status === 'waiting' && order.payment !== 'rejected') || order.status === 'starting') && newer;
+    var rejected = order.status === 'waiting' && order.payment === 'rejected' && newer;
+    return {order: order, job: job, waiting: waiting, rejected: rejected,
+            busy: !!(job && (job.status === 'queued' || job.status === 'running')), done: !!(job && job.status === 'done')};
+  }
+
+  // ───────────────────────────────────────────── yangi taqdimot
+  function newWorkspace(u, again) {
+    var st = orderState(u), job = st.job, busy = st.busy, waiting = st.waiting;
+    var top = '';
+    if (waiting) {
+      top = '<div class="g-alert warn">⏳ ' + t('checking') + '</div>';
+    } else if (st.rejected) {
+      top = '<div class="g-alert bad">' + t('rejected') + '</div>';
+    } else if (job && job.status === 'done') {
+      top = '<div class="g-alert ok g-ready"><span>🎉 ' + t('ready') + '</span><a class="g-btn" href="/api/v1/jobs/' + job.id + '/file">⬇ ' + t('download') + '</a></div>' +
+        '<p class="g-note" style="margin:-4px 0 12px">' + t('open_hint') + '</p><p style="margin:0 0 10px;color:var(--soft)">' + t('new_ready_p') + '</p><div class="g-pages" id="n-pages"></div>';
+    } else if (busy) {
+      top = '<div class="g-progress"><div class="g-spinner"></div><h2 style="margin:14px 0 0">' + t('new_writing', {p: job.progress}) + '</h2>' +
+        '<div class="g-bar-out"><div class="g-bar-in" style="width:' + Math.max(5, job.progress) + '%"></div></div><p class="g-note">' + t('new_takes') + '</p></div>';
+    } else if (job && job.status === 'failed') {
+      top = '<div class="g-alert bad">' + t('new_failed') + '</div>';
+    }
+    var showPay = !busy && !waiting && !(job && job.status === 'done' && !st.rejected);
+    view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><div><h1>' + esc(u.topic) + '</h1><div class="g-sub">' +
+      t('new_sub', {lang: esc(u.language), n: u.slides}) + '</div></div>' + (job && job.status === 'done' ? '<a class="g-btn g-btn-sm g-ghost" href="#/new">✨ ' + t('new_more') + '</a>' : '') + '</div>' + top +
+      (showPay ? '<div class="g-pay"><div class="p">$' + u.price.usd + '<small>' + t('new_sub', {lang: esc(u.language), n: u.slides}) + '</small></div><button class="g-btn" id="get">' + t('new_order', {p: u.price.usd}) + ' →</button></div>' : '') + '</div>';
+    var get = $('#get');
+    if (get) get.addEventListener('click', function () { order_(u, get); });
+    if (job && job.status === 'done' && !waiting && !st.rejected) {
+      api('/jobs/' + job.id + '/deck').then(function (dk) {
+        var n = dk.ok && dk.deck ? dk.deck.count : 0, html = '';
+        for (var i = 1; i <= n; i++) html += '<img loading="lazy" src="/api/v1/jobs/' + job.id + '/slide/' + i + '" alt="">';
+        var box = $('#n-pages'); if (box) box.innerHTML = html;
+      });
+    }
+    if (waiting || busy) again(waiting ? 8000 : 3000);
   }
 
   function modelBox(r, ratio) {
@@ -333,28 +559,48 @@
   function slideCard(u, r) {
     var mid = state.picks[r.n];
     var card = mid && (r.alts.concat(u.pool).filter(function (m) { return m.id === mid; })[0]);
-    var options = '<option value="">' + t('no3d') + '</option>';
-    var seen = {};
-    r.alts.concat(u.pool).forEach(function (m) {
-      if (seen[m.id]) return; seen[m.id] = 1;
-      options += '<option value="' + esc(m.id) + '"' + (m.id === mid ? ' selected' : '') + '>' + esc(m.name) + '</option>';
-    });
     var skip = r.mode === 'skip';
     var shown = card && !skip;
     var labels = (shown && state.labels && r.labels.length && mid === (r.alts[0] || {}).id) ? '<div class="g-labels">' + r.labels.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</div>' : '';
     return '<div class="g-slide' + (shown ? '' : ' off') + '" data-n="' + r.n + '"><div class="g-thumb' + (r.dark ? ' dark' : '') + '">' +
       '<img loading="lazy" src="/api/v1/g3d/upload/' + u.id + '/img/before-' + r.n + '.jpg" alt="">' +
-      (shown ? '<span class="g-model" style="' + modelBox(r, u.ratio) + '"><img src="' + esc(card.thumb) + '" alt=""></span>' : '') +
+      (shown ? '<span class="g-model' + (card.cut ? ' cut' : '') + '" style="' + modelBox(r, u.ratio) + '"><img src="' + esc(card.cut || card.thumb) + '" alt=""></span>' : '') +
       '<span class="g-badge">' + r.n + '</span>' + (shown && r.mode === 'side' ? '<span class="g-shift">↔ ' + t('shift') + '</span>' : '') + '</div>' +
       '<div class="g-slide-body"><div class="t">' + esc(r.title || '—') + '</div>' +
-      (skip ? '<div class="g-note">' + t('no_room') + '</div>' : '<select data-n="' + r.n + '">' + options + '</select>' + labels) + '</div></div>';
+      (skip ? '<div class="g-note">' + t('no_room') + '</div>' : '<button type="button" class="g-picked" data-n="' + r.n + '">' +
+        (card ? '<img src="' + esc(card.cut || card.thumb) + '" alt="">' : '<span class="g-none">∅</span>') +
+        '<span>' + esc(card ? card.name : t('no3d')) + '</span><em>' + t('change') + '</em></button>' + labels) + '</div></div>';
+  }
+
+  function picker(u, n) {
+    var r = u.rows.filter(function (x) { return String(x.n) === String(n); })[0];
+    var seen = {}, items = [];
+    r.alts.concat(u.pool).forEach(function (m) { if (!seen[m.id]) { seen[m.id] = 1; items.push(m); } });
+    var cur = state.picks[n] || '';
+    var body = sheet('<h2>' + t('pick_t', {n: n}) + '</h2><p>' + esc(r.title || '') + '</p><div class="g-pick">' +
+      '<button type="button" data-id=""' + (cur ? '' : ' class="on"') + '><span class="g-none">∅</span><b>' + t('no3d') + '</b></button>' +
+      items.map(function (m, i) {
+        return '<button type="button" data-id="' + esc(m.id) + '"' + (m.id === cur ? ' class="on"' : '') + '><img loading="lazy" src="' + esc(m.cut || m.thumb) + '" alt="">' +
+          '<b>' + esc(m.name) + '</b>' + (i === 0 && r.alts.length ? '<small>' + t('ai_pick') + '</small>' : '') + '</button>';
+      }).join('') + '</div>');
+    $$('.g-pick button', body).forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.picks[n] = b.getAttribute('data-id');
+        state.changed = true;
+        closeSheet();
+        var y = window.scrollY; render(state.upload); window.scrollTo(0, y);
+      });
+    });
   }
 
   function render(u) {
-    var order = u.order || {};
-    var job = (u.jobs && u.jobs[0]) || order.job;
+    var st = orderState(u), job = st.job;
     var top = '';
-    if (job && job.status === 'done') {
+    if (st.waiting) {
+      top = '<div class="g-alert warn">⏳ ' + t('checking') + '</div>';
+    } else if (st.rejected) {
+      top = '<div class="g-alert bad">' + t('rejected') + '</div>';
+    } else if (job && job.status === 'done') {
       var pages = (u.after || {})[job.id] || 0;
       var imgs = '';
       for (var i = 1; i <= pages; i++) imgs += '<img loading="lazy" src="/api/v1/g3d/upload/' + u.id + '/img/after-' + job.id + '-' + i + '.jpg" alt="">';
@@ -366,14 +612,9 @@
         '<div class="g-bar-out"><div class="g-bar-in" style="width:' + Math.max(5, job.progress) + '%"></div></div></div>';
     } else if (job && job.status === 'failed') {
       top = '<div class="g-alert bad">' + t('job_failed') + '</div>';
-    } else if (order.status === 'waiting' && order.payment === 'rejected') {
-      top = '<div class="g-alert bad">' + t('rejected') + '</div>';
-    } else if (order.status === 'waiting' || order.status === 'starting') {
-      top = '<div class="g-alert warn">⏳ ' + t('checking') + '</div>';
     }
     var sample = u.sample ? '<div class="g-sample"><img src="/api/v1/g3d/upload/' + u.id + '/img/sample.jpg" alt=""><div><h3>✨ ' + t('sample_t', {n: u.sample}) + '</h3><p>' + t('sample_p') + '</p></div></div>' : '';
-    var busy = job && (job.status === 'queued' || job.status === 'running');
-    var waiting = (order.status === 'waiting' && order.payment !== 'rejected') || order.status === 'starting';
+    var busy = st.busy, waiting = st.waiting;
     // Tayyor bo'lgach to'lov paneli yashirinadi; mijoz model/yorliqni o'zgartirsa — qayta yig'ish uchun qaytadi.
     var done = job && job.status === 'done';
     var showPay = !(busy || waiting) && (!done || state.changed);
@@ -381,16 +622,10 @@
     view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><div><h1>' + esc(u.name) + '</h1><div class="g-sub">' + esc(u.topic || '') + ' · ' + t('slides_n', {n: u.slides}) + '</div></div></div>' +
       top + sample + '<h2 class="g-h2" style="font-size:22px;margin-bottom:6px">' + t('your_slides') + '</h2><p class="g-note" style="margin:0 0 12px">' + t('choose_note') + '</p>' +
       '<div class="g-slides">' + u.rows.map(function (r) { return slideCard(u, r); }).join('') + '</div>' +
-      (!showPay ? '' : '<div class="g-pay"><div class="p">$' + u.price.usd + credit + '</div><label class="g-switch"><input type="checkbox" id="labels"' + (state.labels ? ' checked' : '') + '>' + t('labels_on') + '</label>' +
-        '<button class="g-btn" id="get">' + t('get') + ' →</button></div>') + '</div>';
-    $$('.g-slides select').forEach(function (sel) {
-      sel.addEventListener('change', function () {
-        state.picks[sel.getAttribute('data-n')] = sel.value;
-        state.changed = true;
-        var y = window.scrollY;
-        render(state.upload);
-        window.scrollTo(0, y);
-      });
+      (!showPay ? '' : '<div class="g-pay"><div class="p">' + (u.price.free ? '<span class="g-free big">' + t('free_get') + '</span><small>' + t('free_note') + '</small>' : '$' + u.price.usd + credit) + '</div><label class="g-switch"><input type="checkbox" id="labels"' + (state.labels ? ' checked' : '') + '>' + t('labels_on') + '</label>' +
+        '<button class="g-btn" id="get">' + (u.price.free ? t('free_get') : t('get')) + ' →</button></div>') + '</div>';
+    $$('.g-picked').forEach(function (b) {
+      b.addEventListener('click', function () { picker(u, b.getAttribute('data-n')); });
     });
     var lab = $('#labels');
     if (lab) lab.addEventListener('change', function () { state.labels = lab.checked; state.changed = true; var y = window.scrollY; render(state.upload); window.scrollTo(0, y); });
@@ -399,6 +634,7 @@
   }
 
   function payload(u) {
+    if (u.type === 'new') return {upload: u.id, picks: {}, labels: true};
     var picks = {};
     u.rows.forEach(function (r) { picks[r.n] = state.picks[r.n] || null; });
     return {upload: u.id, picks: picks, labels: state.labels};
@@ -410,7 +646,7 @@
       btn.disabled = false;
       if (d.status_code === 401) return signIn(function () { order_(u, btn); });
       if (!d.ok) return alert(d.error || t('err_net'));
-      if (d.job) return workspace(u.id);
+      if (d.job) { if (d.free && state.user) state.user.free = false; return workspace(u.id); }
       if (d.need_payment) payment(u, d);
     });
   }
@@ -422,9 +658,13 @@
         '<div class="n"><span>' + esc(c.number) + '</span><button class="g-copy" data-copy="' + esc(c.number.replace(/\s/g, '')) + '">' + t('copy') + '</button></div>' +
         '<div class="h">' + t(c.kind === 'visa' ? 'visa_h' : 'humo_h') + '</div></div>';
     }).join('');
-    var body = sheet('<h2>' + t('pay_t') + '</h2><p>' + t('pay_p') + '</p><div class="g-amount"><b>$' + d.usd + '</b></div>' + cards +
+    var pay = d.pay_usd || d.usd, rates = cfg.rates || {};
+    var rest = Math.round((parseFloat(pay) - parseFloat(d.usd)) * 100) / 100;
+    var local = rates.rub ? t('approx', {rub: Math.ceil(parseFloat(pay) * rates.rub), kzt: Math.ceil(parseFloat(pay) * rates.kzt / 10) * 10}) : '';
+    var body = sheet('<h2>' + t('pay_t') + '</h2><p>' + t('pay_p') + '</p><div class="g-amount"><b>$' + pay + '</b><span>' + local + '</span></div>' +
+      (rest > 0 ? '<p class="g-note g-extra">' + t('pay_extra', {p: d.usd, m: pay, r: rest % 1 ? rest.toFixed(2) : rest}) + '</p>' : '') + cards +
       '<p class="g-note">' + t('owner', {o: esc(cfg.owner || '')}) + '</p>' +
-      '<ol class="g-steps-pay"><li>' + t('ps1', {u: d.usd}) + '</li><li>' + t('ps2') + '</li><li>' + t('ps3') + '</li></ol>' +
+      '<ol class="g-steps-pay"><li>' + t('ps1', {u: pay}) + '</li><li>' + t('ps2') + '</li><li>' + t('ps3') + '</li></ol>' +
       '<label class="g-file" id="rfile">📎 <span>' + t('up_receipt') + '</span><input type="file" accept="image/*,.pdf"></label><div id="rstate" style="margin-top:10px"></div>');
     $$('.g-copy', body).forEach(function (b) {
       b.addEventListener('click', function () {
@@ -446,6 +686,7 @@
         if (!r.ok) { $('#rstate').innerHTML = '<div class="g-alert bad">' + esc(r.error || t('err_net')) + '</div>'; return; }
         if (r.status === 'duplicate') { $('#rstate').innerHTML = '<div class="g-alert warn">' + t('dup') + '</div>'; return; }
         closeSheet();
+        state.changed = false;
         workspace(u.id);
       });
     });
@@ -461,9 +702,9 @@
         var s = u.status === 'failed' ? ['bad', t('s_fail')] : u.status !== 'ready' ? ['wait', t('s_an')] :
           job && job.status === 'done' ? ['ok', t('s_done')] : job && job.status === 'failed' ? ['bad', t('s_fail')] :
           job ? ['wait', t('s_build')] : o.status === 'waiting' ? ['wait', t('s_wait')] : ['', t('s_ready')];
-        return '<a class="g-row" href="#/u/' + u.id + '"><span><b>' + esc(u.name) + '</b><br><small class="g-note">' + t('slides_n', {n: u.slides}) + '</small></span><span class="g-pill ' + s[0] + '">' + s[1] + '</span></a>';
+        return '<a class="g-row" href="#/u/' + u.id + '"><span><b>' + esc(u.name) + '</b><br><small class="g-note">' + (u.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + t('slides_n', {n: u.slides}) + '</small></span><span class="g-pill ' + s[0] + '">' + s[1] + '</span></a>';
       }).join('');
-      view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><h1>' + t('my_t') + '</h1><a class="g-btn g-btn-sm" href="#/">+ ' + t('upload_new') + '</a></div>' +
+      view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><h1>' + t('my_t') + '</h1><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="g-btn g-btn-sm g-ghost" href="#/new">✨ ' + t('m_new_t') + '</a><a class="g-btn g-btn-sm" href="#/up">⬆ ' + t('upload_new') + '</a></span></div>' +
         (rows ? '<div class="g-list">' + rows + '</div>' : '<p class="g-note">' + t('empty') + '</p>') + '</div>';
     });
   }
@@ -474,14 +715,20 @@
     var m = h.match(/^#\/u\/([0-9a-f]{32})/);
     if (m) return workspace(m[1]);
     if (h === '#/my') return mine();
+    if (h === '#/new') state.mode = 'new';
+    if (h === '#/up') state.mode = 'up';
     home();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 
+  try {     // Google orqali kirishdan qaytganda — yozilgan mavzu va tanlangan til saqlanib qoladi
+    var saved = JSON.parse(sessionStorage.getItem('g3d_form') || 'null');
+    if (saved) { state.form = saved; state.mode = 'new'; sessionStorage.removeItem('g3d_form'); }
+  } catch (e) {}
   applyStatic();
   api('/g3d/config').then(function (cfg) {
-    state.cfg = cfg.ok ? cfg : {prices: [], cards: []};
+    state.cfg = cfg.ok ? cfg : {prices: {}, cards: []};
     state.user = cfg.user || null;
     header();
     var after = location.hash === '#start';

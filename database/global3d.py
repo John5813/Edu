@@ -24,7 +24,8 @@ _SCHEMA = (
     """CREATE TABLE IF NOT EXISTS g3d_users (
         telegram_id INTEGER PRIMARY KEY,
         source TEXT NOT NULL DEFAULT '',
-        created_at REAL NOT NULL
+        created_at REAL NOT NULL,
+        free_job TEXT NOT NULL DEFAULT ''
     )""",
     """CREATE TABLE IF NOT EXISTS g3d_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,7 +33,7 @@ _SCHEMA = (
         upload_id TEXT NOT NULL,
         params TEXT NOT NULL,
         price INTEGER NOT NULL,
-        usd INTEGER NOT NULL DEFAULT 0,
+        usd REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'waiting',
         payment_id INTEGER,
         job_id TEXT,
@@ -49,9 +50,48 @@ _SCHEMA = (
 )
 
 
+_ready = {"db": ""}
+
+
 async def _create(conn) -> None:
+    if _ready["db"] == _db.DATABASE_FILE:
+        return
     for sql in _SCHEMA:
         await conn.execute(sql)
+    try:      # eski jadval (birinchi bepul taqdimot ustunisiz)
+        await conn.execute("ALTER TABLE g3d_users ADD COLUMN free_job TEXT NOT NULL DEFAULT ''")
+    except aiosqlite.OperationalError:
+        pass
+    _ready["db"] = _db.DATABASE_FILE
+
+
+# ───────────────────────────────────────────── birinchi taqdimot — bepul (tayyor taqdimotga 3D qo'shish)
+
+async def free_job(telegram_id: int) -> Optional[str]:
+    """None — akkaunt belgilanmagan; "" — bepul imkoniyat ishlatilmagan; aks holda — o'sha buyurtma id si."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        async with conn.execute("SELECT free_job FROM g3d_users WHERE telegram_id = ?", (int(telegram_id),)) as cur:
+            row = await cur.fetchone()
+    return None if row is None else (row[0] or "")
+
+
+async def claim_free(telegram_id: int, previous: str = "") -> bool:
+    """Bepul imkoniyatni band qiladi (bir vaqtda ikki marta ishlatilmasin). `previous` — bajarilmay qolgan avvalgisi."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        cur = await conn.execute("UPDATE g3d_users SET free_job = 'claim' WHERE telegram_id = ? AND free_job = ?",
+                                 (int(telegram_id), previous or ""))
+        await conn.commit()
+        return cur.rowcount > 0
+
+
+async def set_free_job(telegram_id: int, job_id: str) -> None:
+    """Buyurtma id si (yoki "" — bepul imkoniyat qaytarildi)."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("UPDATE g3d_users SET free_job = ? WHERE telegram_id = ?", (job_id or "", int(telegram_id)))
+        await conn.commit()
 
 
 async def mark_user(telegram_id: int, source: str = "") -> bool:
@@ -88,7 +128,7 @@ async def source_of(telegram_id: int) -> str:
     return row[0] if row else ""
 
 
-async def add_order(telegram_id: int, upload_id: str, params: Dict, price: int, usd: int,
+async def add_order(telegram_id: int, upload_id: str, params: Dict, price: int, usd: float,
                     payment_id: Optional[int] = None) -> int:
     """Yangi kutayotgan buyurtma (shu yuklamaning avvalgi kutayotgani bekor bo'ladi)."""
     async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
@@ -98,7 +138,7 @@ async def add_order(telegram_id: int, upload_id: str, params: Dict, price: int, 
         cur = await conn.execute(
             "INSERT INTO g3d_orders (telegram_id, upload_id, params, price, usd, status, payment_id, created_at) "
             "VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)",
-            (int(telegram_id), upload_id, json.dumps(params, ensure_ascii=False), int(price), int(usd), payment_id,
+            (int(telegram_id), upload_id, json.dumps(params, ensure_ascii=False), int(price), float(usd), payment_id,
              time.time()))
         await conn.commit()
         return int(cur.lastrowid)

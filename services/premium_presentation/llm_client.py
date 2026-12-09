@@ -948,6 +948,9 @@ PRESENTATION_LANGUAGE_INSTRUCTIONS = {
 
 
 def _language_instruction(language: str) -> str:
+    from services import world_language
+    if world_language.is_custom(language):         # chet elliklar oynasi: istalgan til («x-Polish»)
+        return world_language.instruction(language)
     return PRESENTATION_LANGUAGE_INSTRUCTIONS.get(
         language, PRESENTATION_LANGUAGE_INSTRUCTIONS["uz"]
     )
