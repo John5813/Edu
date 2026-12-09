@@ -151,7 +151,7 @@ class CommandResetMiddleware(BaseMiddleware):
             # bo'ladi va tugma o'z ishini qiladi. Ilgari faqat namuna holati bekor
             # bo'lardi: qolganida "🔄 Botni yangilash" bosilsa promokod yaratilar,
             # mijozga xabar bo'lib ketar yoki jimgina o'chirilardi.
-            elif (str(data["raw_state"]).startswith(("SampleStates", "AdminStates"))
+            elif (str(data["raw_state"]).startswith(("SampleStates", "AdminStates", "G3dAdmin"))
                   and text in self.admin_labels()):
                 await state.clear()
                 data["raw_state"] = None

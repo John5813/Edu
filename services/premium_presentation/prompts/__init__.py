@@ -22,11 +22,15 @@ _CURRENT: contextvars.ContextVar = contextvars.ContextVar("premium_prompt_langua
 
 def get(language: str):
     """Til moduli (noma'lum til — o'zbekcha)."""
+    if str(language or "").startswith("x-"):        # istalgan til (services.world_language) — inglizcha ko'rsatma
+        language = "en"
     return importlib.import_module(f"{__name__}.{_MODULES.get(language or 'uz', 'uz')}")
 
 
 def target(language: str) -> str:
     """"Matnni ... yozasan" dagi til ifodasi — shu tilning o'z so'zlari bilan."""
+    if str(language or "").startswith("x-"):
+        return language[2:]
     value = get(language).TARGET
     return value.get(language, value.get("uz", "")) if isinstance(value, dict) else value
 
@@ -55,6 +59,8 @@ def year_rule(language: str) -> str:
     """Bugungi sana va yillar qoidasi — taqdimot tilida (qozoqchasi shu yerda, qolgani `timeframe` da)."""
     from services import timeframe
 
+    if str(language or "").startswith("x-"):
+        language = "en"
     rule = getattr(get(language), "YEAR_RULE", None)
     if callable(rule):
         return rule()

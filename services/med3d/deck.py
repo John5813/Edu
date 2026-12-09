@@ -668,7 +668,7 @@ def _text_column(slide, data: dict, number: int, total: int, source: str, st, la
         from services import author_mark
         from services.premium_presentation.html_slides import _CREDIT_LABEL
 
-        line = f"{_CREDIT_LABEL.get(lang, _CREDIT_LABEL['uz'])}: {author}"
+        line = f"{_CREDIT_LABEL.get(lang, _CREDIT_LABEL['en' if lang.startswith('x-') else 'uz'])}: {author}"
         if by - (ty + th) >= 0.32:
             box = design.textbox(slide, "!!author", tx, ty + th + 0.02, tw, 0.3, line, size=13, smallest=9,
                                  color=st.accent, font=st.body_font, bold=True)

@@ -106,6 +106,26 @@ async def handle_emoji_id(message: Message):
         f"<code>echo 'CLICK_EMOJI_ID={ids[0]}' &gt;&gt; .env</code>", parse_mode="HTML")
 
 
+@router.message(Command("global"))
+async def handle_global3d(message: Message):
+    """Chet elliklar oynasi (/3d) sozlamalari buyruq bilan: «/global narx 1», «/global visa 4278…, 4231…» va h.k.
+    Tugmali panel — /admin2 (bot/handlers/global3d_admin.py)."""
+    if not is_admin(message.from_user.id):
+        return
+    import services.global3d as g3d
+    from bot.handlers import global3d_admin as panel
+
+    parts = (message.text or "").split(maxsplit=2)
+    if len(parts) >= 3 and parts[1].lower() in panel.KEYS:
+        error = await panel.apply(parts[1], parts[2])
+        if error:
+            await message.answer(f"❌ {error}")
+            return
+    await g3d.load_settings()
+    await message.answer(panel.status_text() + "\n\nTugmali panel: /admin2", parse_mode="HTML",
+                         disable_web_page_preview=True)
+
+
 async def notify_admins_about_payment(bot, user, amount, message_id, payment_id, source=""):
     """Notify admins about new payment"""
     from bot.keyboards import get_payment_review_keyboard
@@ -756,6 +776,9 @@ async def credit_approved_payment(bot, db, payment, user_message: str = None, re
     from services import site_mode, sub_bots, web_jobs
     if sub_bots.current() is None:      # sayt markaziy akkauntlar bilan ishlaydi; qo'shimcha bot mijozi saytga bog'lanmagan
         await web_jobs.start_pending(user.telegram_id)
+        # Chet ellik mijozning (Global 3D, /3d) to'lovni kutayotgan buyurtmasi ham o'zi boshlanadi.
+        from services.global3d import orders as global3d_orders
+        await global3d_orders.start_waiting(user.telegram_id)
 
     # Check if this is user's first payment and if they were referred
     # If yes, give payment bonus to referrer

@@ -1,0 +1,490 @@
+"""«Global 3D» sahifasi va API: chet ellik mijozlar uchun alohida oyna (`/3d`, yoki `3d.` bilan boshlanuvchi domen).
+
+O'zbek saytiga ta'sir qilmaydi: sahifa, matnlar (ingliz / rus / qozoq), narxlar (dollar) va to'lov (kartaga, chek
+bilan) alohida. Kirish — Google (asosiy) yoki Telegram; akkaunt «global» deb belgilanadi (`database.global3d`),
+qaysi reklamadan kelgani (`?src=`) saqlanadi.
+"""
+import asyncio
+import json
+import logging
+import os
+import re
+import time
+from typing import Dict
+
+from aiohttp import web
+
+import webapp
+from database import global3d as store
+from database.database import Database
+
+log = logging.getLogger(__name__)
+
+PAGE = "global3d.html"
+SRC_COOKIE = "g3d_src"
+_JOB_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _api():
+    from webapp import api
+    return api
+
+
+def is_portal_host(request: web.Request) -> bool:
+    host = (request.headers.get("X-Forwarded-Host") or request.host or "").lower()
+    return host.startswith("3d.")
+
+
+async def page(request: web.Request) -> web.StreamResponse:
+    api = _api()
+    text = api.versioned_html(PAGE)
+    try:
+        from webapp.store import _origin
+        text = text.replace("__ORIGIN__", _origin(request))
+    except Exception:                                       # noqa: BLE001
+        pass
+    response = web.Response(text=text, content_type="text/html", charset="utf-8", headers={"Cache-Control": "no-cache"})
+    src = re.sub(r"[^\w\-.]", "", request.query.get("src", ""))[:40]
+    if src:
+        response.set_cookie(SRC_COOKIE, src, max_age=30 * 86400, samesite="Lax", secure=api._secure(request), path="/")
+    return response
+
+
+def _usd(uzs: int) -> float:
+    import services.global3d as g3d
+    return round(int(uzs or 0) / g3d.usd_rate(), 2)
+
+
+async def _user_info(telegram_id: int) -> Dict:
+    from database import web_accounts
+
+    user = await Database.get_user(telegram_id)
+    identity = await web_accounts.identity_of(telegram_id)
+    from services.global3d import orders
+
+    free, _ = await orders.free_status(telegram_id)
+    return {"id": telegram_id, "name": (user.first_name if user else "") or "Student",
+            "email": (identity or {}).get("email", ""), "credit_usd": _usd(int(getattr(user, "balance", 0) or 0)),
+            "telegram": not web_accounts.is_web_only(telegram_id), "free": free}
+
+
+async def config_(request: web.Request) -> web.Response:
+    import services.global3d as g3d
+    from webapp import account_api
+
+    if not g3d._settings:
+        await g3d.load_settings()
+    telegram_id = await _api()._user_id(request)
+    user = None
+    if telegram_id is not None and await Database.get_user(telegram_id):
+        user = await _user_info(telegram_id)
+    from services import world_language
+
+    prices = {"upgrade": g3d.money(g3d.price_usd()), "new": g3d.money(g3d.new_price_usd()),
+              "min_topup": g3d.money(g3d.min_topup_usd()), "free_first": g3d.free_first()}
+    return web.json_response({"ok": True, "user": user, "prices": prices, "rates": g3d.local_rates(),
+                              "languages": [{"key": english, "label": own} for english, own in world_language.COMMON],
+                              "sizes": list(g3d.NEW_SIZES), "cards": g3d.cards(), "owner": g3d.owner(),
+                              "google": account_api.google_enabled(), "bot": webapp.BOT_USERNAME or "",
+                              "max_mb": g3d.MAX_BYTES // (1024 * 1024), "max_slides": g3d.MAX_SLIDES},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def hello(request: web.Request) -> web.Response:
+    """Kirgandan keyin sahifa chaqiradi: akkaunt «global» deb belgilanadi (reklama manbasi bilan)."""
+    api = _api()
+    telegram_id = await api._require(request)
+    data = await api._json(request)
+    src = str(data.get("src") or request.cookies.get(SRC_COOKIE, ""))
+    await store.mark_user(telegram_id, src)
+    return web.json_response({"ok": True, "user": await _user_info(telegram_id)})
+
+
+# ─────────────────────────────────────────────────────────────────── yuklash
+
+MAX_PER_DAY = 12
+
+
+async def upload(request: web.Request) -> web.Response:
+    import services.global3d as g3d
+
+    api = _api()
+    telegram_id = await api._require(request)
+    if api._limited(f"g3dup:{telegram_id}", 4, 60):
+        return api._error("Too many uploads. Please wait a minute.", 429, "rate")
+    if await store.uploads_today(telegram_id) >= MAX_PER_DAY:
+        return api._error("You reached today's upload limit. Please come back tomorrow.", 429, "daily")
+    await store.mark_user(telegram_id, request.cookies.get(SRC_COOKIE, ""))
+    data, filename = b"", ""
+    try:
+        reader = await request.multipart()
+        async for part in reader:
+            if part.name != "file":
+                continue
+            filename = part.filename or "presentation.pptx"
+            chunks, size = [], 0
+            while True:
+                chunk = await part.read_chunk(512 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > g3d.MAX_BYTES:
+                    return api._error(f"The file is larger than {g3d.MAX_BYTES // (1024 * 1024)} MB.", 413, "too_big")
+                chunks.append(chunk)
+            data = b"".join(chunks)
+    except Exception:                                       # noqa: BLE001
+        return api._error("The upload was interrupted. Please try again.", 400, "bad_form")
+    try:
+        upload_id = await asyncio.to_thread(g3d.save_upload, telegram_id, data, filename)
+    except g3d.UploadError as exc:
+        return api._error(str(exc), 400, exc.code)
+    await store.add_upload(telegram_id, upload_id, g3d.clean_name(filename))
+    g3d.start_analysis(upload_id)
+    return web.json_response({"ok": True, "upload": upload_id})
+
+
+def _model_card(mid: str) -> Dict:
+    from services import katalog3d
+
+    m = katalog3d.katalog().get(mid) or {}
+    return {"id": mid, "name": (m.get("nom") or m.get("nom_uz") or mid)[:70], "license": m.get("litsenziya", ""),
+            "thumb": f"/api/v1/3d/model/{mid}.jpg",
+            "cut": f"/api/v1/g3d/cut/{mid}.png" if katalog3d.maska_yoli(mid) else ""}
+
+
+def _cutout(mid: str) -> str:
+    """Katalog rasmi + niqob → fonsiz PNG (chetlari qirqilgan, 360px gacha). Diskda saqlanadi."""
+    import services.global3d as g3d
+    from PIL import Image
+    from services import katalog3d
+
+    out = os.path.join(g3d.STORE, "_cut", f"{mid}.png")
+    if os.path.isfile(out):
+        return out
+    pic, mask = katalog3d.preview_yoli(mid), katalog3d.maska_yoli(mid)
+    if not pic or not mask:
+        return ""
+    image = Image.open(pic).convert("RGBA")
+    alpha = Image.open(mask).convert("L").resize(image.size)
+    image.putalpha(alpha)
+    box = alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
+    if box:
+        image = image.crop(box)
+    image.thumbnail((360, 360))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + f".{os.getpid()}.tmp"
+    image.save(tmp, "PNG", optimize=True)
+    os.replace(tmp, out)
+    return out
+
+
+async def cutout(request: web.Request) -> web.StreamResponse:
+    from services import katalog3d
+
+    mid = request.match_info["id"]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", mid) or mid not in katalog3d.katalog():
+        return web.Response(status=404)
+    try:
+        path = await asyncio.to_thread(_cutout, mid)
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Global 3D: fonsiz rasm chiqmadi (%s): %s", mid, exc)
+        path = ""
+    if not path:
+        return web.Response(status=404)
+    return web.FileResponse(path, headers={"Cache-Control": "public, max-age=604800", "Content-Type": "image/png"})
+
+
+async def _order_view(telegram_id: int, upload_id: str) -> Dict:
+    from services import web_jobs
+    from database import web_store
+
+    order = await store.order_for(telegram_id, upload_id)
+    if not order:
+        return {}
+    view = {"id": order["id"], "status": order["status"], "usd": order["usd"], "created": order["created_at"]}
+    if order.get("payment_id"):
+        payment = await Database.get_payment_by_id(int(order["payment_id"]))
+        view["payment"] = str(getattr(payment, "status", "") or "") if payment else ""
+    if order.get("job_id"):
+        job = await web_store.get_job(order["job_id"], telegram_id)
+        if job:
+            view["job"] = web_jobs.public(job)
+    return view
+
+
+async def _jobs_for(telegram_id: int, meta: Dict) -> list:
+    from services import web_jobs
+    from database import web_store
+
+    out = []
+    for job_id in reversed(meta.get("jobs") or []):
+        job = await web_store.get_job(job_id, telegram_id)
+        if job:
+            out.append(web_jobs.public(job))
+    return out
+
+
+async def _new_view(telegram_id: int, upload_id: str, meta: Dict) -> Dict:
+    import services.global3d as g3d
+    from services import world_language
+
+    jobs = await _jobs_for(telegram_id, meta)
+    return {"id": upload_id, "type": "new", "name": meta.get("name"), "topic": meta.get("topic"),
+            "language": world_language.name(meta.get("language")), "slides": meta.get("slides"), "status": "ready",
+            "models": [_model_card(m) for m in meta.get("models") or []],
+            "price": {"usd": g3d.money(g3d.new_price_usd()), "uzs": g3d.new_price_uzs(), "free": False},
+            "order": await _order_view(telegram_id, upload_id), "jobs": jobs}
+
+
+async def upload_get(request: web.Request) -> web.Response:
+    import services.global3d as g3d
+    from services.global3d import orders
+
+    api = _api()
+    telegram_id = await api._require(request)
+    upload_id = request.match_info["id"]
+    meta = g3d.owned(upload_id, telegram_id)
+    if not meta:
+        return api._error("Presentation not found.", 404, "not_found")
+    if meta.get("type") == "new":
+        return web.json_response({"ok": True, "upload": await _new_view(telegram_id, upload_id, meta)},
+                                 headers={"Cache-Control": "no-store"})
+    view = {"id": upload_id, "name": meta.get("name"), "status": meta.get("status"), "stage": meta.get("stage"),
+            "stage_text": g3d.STAGES.get(meta.get("stage") or "", ""), "progress": int(meta.get("progress") or 0),
+            "error": meta.get("error") or "", "code": meta.get("code") or "", "slides": meta.get("slides")}
+    if meta.get("status") == "ready":
+        rows = []
+        for r in meta.get("rows") or []:
+            alts = [_model_card(m) for m in (r.get("alt") or [])]
+            rows.append({"n": r["n"], "title": r.get("title", ""), "mode": r["spot"]["mode"], "frac": r["spot"]["frac"],
+                         "content": r["spot"].get("content_frac"), "model": r.get("model"),
+                         "alts": alts, "labels": r.get("labels") or [], "dark": bool(r.get("dark")),
+                         "reason": r["spot"].get("reason", "")})
+        pool = [_model_card(m) for m in (meta.get("pool") or [])[:24]]
+        count = int(meta.get("slides") or len(rows))
+        view.update(rows=rows, pool=pool, topic=meta.get("topic", ""), language=meta.get("language", "en"),
+                    ratio=round(float(meta.get("W", 13.333)) / float(meta.get("H", 7.5)), 4),
+                    sample=meta.get("sample"), price={"usd": g3d.money(g3d.price_usd(count)), "uzs": g3d.price_uzs(count),
+                                                      "free": (await orders.free_status(telegram_id))[0]},
+                    order=await _order_view(telegram_id, upload_id), jobs=await _jobs_for(telegram_id, meta),
+                    after=meta.get("after_pages") or {})
+    return web.json_response({"ok": True, "upload": view}, headers={"Cache-Control": "no-store"})
+
+
+async def uploads_list(request: web.Request) -> web.Response:
+    import services.global3d as g3d
+
+    api = _api()
+    telegram_id = await api._require(request)
+    out = []
+    for row in await store.uploads(telegram_id):
+        meta = g3d.load(row["id"])
+        if not meta:
+            continue
+        order = await _order_view(telegram_id, row["id"])
+        out.append({"id": row["id"], "name": row["name"], "created": row["created_at"], "status": meta.get("status"),
+                    "type": meta.get("type") or "upgrade",
+                    "slides": meta.get("slides"), "order": order})
+    return web.json_response({"ok": True, "uploads": out, "user": await _user_info(telegram_id)},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def image(request: web.Request) -> web.StreamResponse:
+    """before/NN, sample, after/<job>/NN — faqat egasiga."""
+    import services.global3d as g3d
+
+    api = _api()
+    telegram_id = await api._require(request)
+    upload_id = request.match_info["id"]
+    meta = g3d.owned(upload_id, telegram_id)
+    if not meta:
+        return web.Response(status=404)
+    what = request.match_info["what"]
+    base = g3d.folder(upload_id)
+    if what == "sample":
+        path = os.path.join(base, "sample.jpg")
+    elif what.startswith("before-") and what[7:].isdigit():
+        path = os.path.join(base, "before", f"{int(what[7:]):02d}.jpg")
+    else:
+        m = re.fullmatch(r"after-([0-9a-f]{32})-(\d{1,3})", what)
+        if not m:
+            return web.Response(status=404)
+        path = os.path.join(base, "after", m.group(1), f"{int(m.group(2)):02d}.jpg")
+    if not os.path.isfile(path):
+        return web.Response(status=404)
+    return web.FileResponse(path, headers={"Cache-Control": "private, max-age=3600", "Content-Type": "image/jpeg"})
+
+
+# ─────────────────────────────────────────────────────────────────── buyurtma
+
+def _order_raw(data: Dict) -> Dict:
+    picks = data.get("picks") if isinstance(data.get("picks"), dict) else {}
+    return {"upload": str(data.get("upload") or "")[:40],
+            "picks": {str(k)[:4]: (str(v)[:64] if v else None) for k, v in list(picks.items())[:80]},
+            "labels": bool(data.get("labels", True))}
+
+
+async def order(request: web.Request) -> web.Response:
+    from services.global3d import orders
+    from services.web_jobs import JobError
+
+    api = _api()
+    telegram_id = await api._require(request)
+    if api._limited(f"g3dorder:{telegram_id}", 8, 60):
+        return api._error("Too many requests. Please wait a minute.", 429, "rate")
+    data = await api._json(request)
+    try:
+        result = await orders.place(telegram_id, _order_raw(data))
+    except JobError as exc:
+        return api._error(_english(exc), 400, exc.code)
+    return web.json_response({"ok": True, **result})
+
+
+_ENGLISH_ERRORS = {"busy": "Please wait until your previous presentation is ready (2 at a time).",
+                   "no_balance": "Not enough credit.", "no_3d": "We could not find 3D models for this topic."}
+
+
+def _english(exc) -> str:
+    """Umumiy buyurtma xatolari o'zbekcha — chet ellik mijozga inglizchasi."""
+    return _ENGLISH_ERRORS.get(getattr(exc, "code", ""), str(exc))
+
+
+# ─────────────────────────────────────────────────────────────── yangi taqdimot
+
+def _topic(data: Dict) -> str:
+    return " ".join(str(data.get("topic") or "").split())[:300]
+
+
+async def new_check(request: web.Request) -> web.Response:
+    """Mavzu 3D ga mosmi — bepul, kirmasdan ham (IP bo'yicha chegara). Mos modellar rasmi bilan qaytadi."""
+    from services import three_d_gate, world_language
+
+    api = _api()
+    data = await api._json(request)
+    topic = _topic(data)
+    if len(topic) < 3:
+        return api._error("Please write a topic (at least 3 characters).", 400, "bad_topic")
+    try:
+        language = world_language.parse(data.get("language") or "English")
+    except world_language.LanguageError as exc:
+        return api._error(str(exc), 400, "bad_language")
+    hit = three_d_gate.cached(topic, language)
+    if hit is None and (api._limited(f"g3dcheck:{api._ip(request)}", 8, 60)
+                        or api._limited(f"g3dcheck-h:{api._ip(request)}", 60, 3600)):
+        return api._error("Too many checks. Please wait a minute.", 429, "rate")
+    try:
+        result = hit if hit is not None else await three_d_gate.check(topic, language)
+    except Exception:                                       # noqa: BLE001
+        log.exception("Global 3D: mavzu tekshiruvi ishlamadi")
+        return api._error("Could not check the topic right now. Please try again.", 503, "check_failed")
+    ok = bool(result.get("ok"))
+    ids = list(result.get("ids") or []) if result.get("mode") == "catalog" else []
+    models = [_model_card(m) for m in ids[:8]]
+    if ok and result.get("mode") == "anatomy":
+        models = []
+    return web.json_response({"ok": True, "fits": ok, "mode": result.get("mode") or "", "language": language,
+                              "language_name": world_language.name(language), "models": models},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def new_create(request: web.Request) -> web.Response:
+    """Yangi 3D taqdimot: loyiha yaratiladi va buyurtma beriladi (balans yetsa boshlanadi, aks holda — to'lov)."""
+    import services.global3d as g3d
+    from services import three_d_gate, world_language
+    from services.global3d import orders
+    from services.web_jobs import JobError
+
+    api = _api()
+    telegram_id = await api._require(request)
+    if api._limited(f"g3dnew:{telegram_id}", 6, 60):
+        return api._error("Too many requests. Please wait a minute.", 429, "rate")
+    data = await api._json(request)
+    topic = _topic(data)
+    if len(topic) < 3:
+        return api._error("Please write a topic (at least 3 characters).", 400, "bad_topic")
+    try:
+        language = world_language.parse(data.get("language") or "English")
+    except world_language.LanguageError as exc:
+        return api._error(str(exc), 400, "bad_language")
+    try:
+        slides = int(data.get("slides") or 8)
+    except (TypeError, ValueError):
+        slides = 8
+    slides = min(g3d.NEW_SIZES, key=lambda n: abs(n - slides))
+    hit = three_d_gate.cached(topic, language) or {}
+    if hit and not hit.get("ok"):
+        return api._error("We could not find 3D models for this topic. Try a more concrete topic.", 400, "no_3d")
+    await store.mark_user(telegram_id, request.cookies.get(SRC_COOKIE, ""))
+    project = g3d.create_project(telegram_id, topic, language, slides,
+                                 " ".join(str(data.get("preferences") or "").split())[:1000],
+                                 " ".join(str(data.get("author") or "").split())[:80])
+    await store.add_upload(telegram_id, project, topic[:80])
+    try:
+        result = await orders.place(telegram_id, {"upload": project})
+    except JobError as exc:
+        return api._error(_english(exc), 400, exc.code)
+    return web.json_response({"ok": True, "upload": project, **result})
+
+
+async def receipt(request: web.Request) -> web.Response:
+    from services.global3d import orders
+    from services.receipts.accept import MAX_BYTES as RECEIPT_MAX
+    from services.web_jobs import JobError
+
+    api = _api()
+    telegram_id = await api._require(request)
+    if api._limited(f"g3drcpt:{telegram_id}", 5, 60):
+        return api._error("Too many attempts. Please wait a minute.", 429, "rate")
+    if webapp.BOT is None:
+        return api._error("The service is starting. Please try again in a minute.", 503, "bot")
+    fields, data, filename, mime = {}, b"", "", ""
+    try:
+        reader = await request.multipart()
+        async for part in reader:
+            if part.name == "file":
+                filename, mime = part.filename or "receipt.jpg", part.headers.get("Content-Type", "")
+                chunks, size = [], 0
+                while True:
+                    chunk = await part.read_chunk(256 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > RECEIPT_MAX:
+                        return api._error("The receipt file is too large (max 5 MB).", 413, "too_big")
+                    chunks.append(chunk)
+                data = b"".join(chunks)
+            elif part.name in ("upload", "picks", "labels"):
+                fields[part.name] = (await part.text())[:20000]
+    except Exception:                                       # noqa: BLE001
+        return api._error("The form was not sent correctly. Please try again.", 400, "bad_form")
+    try:
+        picks = json.loads(fields.get("picks") or "{}")
+    except ValueError:
+        picks = {}
+    raw = _order_raw({"upload": fields.get("upload"), "picks": picks, "labels": fields.get("labels", "1") != "0"})
+    try:
+        result = await orders.submit_receipt(webapp.BOT, telegram_id, raw, data, filename, mime)
+    except JobError as exc:
+        return api._error(_english(exc), 400, exc.code)
+    except ValueError as exc:
+        return api._error(str(exc), 400, "invalid")
+    except RuntimeError as exc:
+        return api._error(str(exc), 503, "admin")
+    return web.json_response({"ok": True, **result})
+
+
+def setup(app: web.Application) -> None:
+    add = app.router.add_route
+    add("GET", "/3d", page)
+    add("GET", "/3d/", page)
+    add("GET", "/api/v1/g3d/config", config_)
+    add("POST", "/api/v1/g3d/hello", hello)
+    add("POST", "/api/v1/g3d/upload", upload)
+    add("GET", "/api/v1/g3d/uploads", uploads_list)
+    add("GET", "/api/v1/g3d/upload/{id}", upload_get)
+    add("GET", "/api/v1/g3d/upload/{id}/img/{what}.jpg", image)
+    add("POST", "/api/v1/g3d/order", order)
+    add("POST", "/api/v1/g3d/receipt", receipt)
+    add("POST", "/api/v1/g3d/new/check", new_check)
+    add("POST", "/api/v1/g3d/new", new_create)
+    add("GET", "/api/v1/g3d/cut/{id}.png", cutout)

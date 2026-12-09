@@ -354,7 +354,8 @@ def _muqova(ctx: Ctx, slide, s: dict, i: int) -> List:
         from services import author_mark
         from services.premium_presentation.html_slides import _CREDIT_LABEL
 
-        label = _CREDIT_LABEL.get((ctx.plan.get("language") or "uz"), _CREDIT_LABEL["uz"])
+        lang = ctx.plan.get("language") or "uz"
+        label = _CREDIT_LABEL.get(lang, _CREDIT_LABEL["en" if lang.startswith("x-") else "uz"])
         author_mark.mark(design.textbox(slide, "author", 0.8, bottom + 0.12, 5.9, 0.36, f"{label}: {author}", size=17,
                                         smallest=11, color=ctx.st.accent, font=ctx.st.body_font, bold=True))
         bottom += 0.5
