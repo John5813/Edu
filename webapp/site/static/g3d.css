@@ -60,6 +60,7 @@ button,select,input{font:inherit}
 .g-step p{margin:0;color:var(--soft);font-size:15px}
 .g-num{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#5b4cf5,#0ea5e9)}
 .g-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g-prices.one{grid-template-columns:1fr;max-width:420px}
 .g-price{text-align:center}
 .g-price .v{font-size:30px;font-weight:800;letter-spacing:-.6px}
 .g-price .s{color:var(--soft);font-size:14px;font-weight:600}
@@ -144,7 +145,7 @@ button,select,input{font:inherit}
   .g-lead{font-size:16px;margin-bottom:12px}
   .g-points{margin-bottom:14px}
   .g-steps{grid-template-columns:1fr}
-  .g-prices{grid-template-columns:repeat(2,1fr)}
+  .g-prices:not(.one){grid-template-columns:repeat(2,1fr)}
   .g-sample{grid-template-columns:1fr}
   .g-sec{padding:26px 0}
   .g-h2{font-size:24px}

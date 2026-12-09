@@ -221,7 +221,7 @@ async def web_flow():
         await page.goto(base + "/3d?src=meta_test")
         await page.wait_for_selector("#drop")
         text = await page.inner_text("body")
-        check("ingliz tilida, narxlar dollarda", "$6" in text and "$15" in text, text[:300])
+        check("ingliz tilida, narxlar dollarda", "$1" in text and "up to 60 slides" in text, text[:300])
         check("oldin/keyin rasmlari yuklandi", await page.evaluate(
             "Promise.all([...document.querySelectorAll('#ba img')].map(i=>i.decode().then(()=>i.naturalWidth>0)))") == [True, True])
         width = await page.evaluate("document.documentElement.scrollWidth")
@@ -251,7 +251,7 @@ async def web_flow():
         check("4 slayd ko'rsatildi", await page.locator(".g-slides .g-slide").count() == 4)
         check("namuna slayd rasmi", await page.locator(".g-sample img").count() == 1)
         check("yorliqlar ko'rinadi (Crown)", "Crown" in await page.inner_text(".g-slides"))
-        check("narx $6 (4 slayd)", "$6" in await page.inner_text(".g-pay"))
+        check("narx $1", "$1" in await page.inner_text(".g-pay"))
         check("akkaunt global deb belgilandi, manba saqlandi", await store.is_user(tid) and await store.source_of(tid) == "meta_test")
         await page.screenshot(path=os.path.join(TMP, "workspace_desktop.png"), full_page=True)
         upload_id = page.url.split("#/u/")[1]
@@ -272,7 +272,7 @@ async def web_flow():
         await page.click("#get")
         await page.wait_for_selector(".g-cardbox")
         sheet = await page.inner_text(".g-cardbox >> xpath=..")
-        check("to'lov oynasida karta raqami va summa", "$6" in await page.inner_text("body") and await page.locator(".g-cardbox").count() >= 1, sheet)
+        check("to'lov oynasida karta raqami va summa", "$1" in await page.inner_text("body") and await page.locator(".g-cardbox").count() >= 1, sheet)
         await page.screenshot(path=os.path.join(TMP, "pay_desktop.png"))
         receipt = os.path.join(TMP, "receipt.jpg"); shutil.copy("webapp/site/static/g3d/before.jpg", receipt)
         await page.set_input_files("#rfile input", receipt)
@@ -331,7 +331,7 @@ async def web_flow():
         check("`3d.` domeni — portal", "g3d.js" in body)
         async with s.get(base + "/api/v1/g3d/config") as r:
             cfg = await r.json()
-        check("config: narxlar va kartalar", cfg["prices"][0]["usd"] == 6 and cfg["cards"], cfg)
+        check("config: narxlar va kartalar", cfg["prices"][0]["usd"] == 1 and cfg["cards"], cfg)
     await runner.cleanup()
 
 

@@ -36,8 +36,9 @@ _ID = re.compile(r"^[0-9a-f]{32}$")
 _locks: Dict[str, threading.Lock] = {}
 _running: Dict[str, asyncio.Task] = {}
 
-# Narx: slaydlar soniga qarab, dollarda (mijoz shu summani ko'radi). Ichkarida so'mga o'giriladi (balans so'mda).
-PRICE_TABLE = ((10, 6), (20, 9), (30, 12), (MAX_SLIDES, 15))
+# Narx dollarda (mijoz shu summani ko'radi), hozir har qanday hajmdagi taqdimot uchun bir xil — $1.
+# Ichkarida so'mga o'giriladi (balans so'mda). Pog'onali narx kerak bo'lsa — ((10, 1), (MAX_SLIDES, 2)) kabi.
+PRICE_TABLE = ((MAX_SLIDES, 1),)
 DEFAULT_USD_RATE = 12800
 
 

@@ -18,7 +18,7 @@
       s1b: 'Upload your deck', s1p: 'Export it from Canva, Google Slides or PowerPoint as .pptx and drop it here.',
       s2b: 'We pick the 3D models', s2p: 'AI reads each slide and chooses a fitting 3D model. Change or remove any of them.',
       s3b: 'Download & present', s3p: 'Pay once, get your .pptx with rotating 3D models, labels and Morph transitions.',
-      prices: 'Simple pricing', per: 'one-time, per presentation', slides_range: '{a}–{b} slides',
+      prices: 'Simple pricing', per: 'one-time, per presentation', slides_range: '{a}–{b} slides', any_size: 'any presentation — up to {b} slides',
       faq: 'Questions',
       q1: 'Will you change my text?', a1: 'No. Not a single word. We only move or slightly scale your content when a slide needs room for the model. Fonts, colours and wording stay yours.',
       q2: 'Where will the 3D work?', a2: 'In PowerPoint 365 / 2019 or newer (Windows and Mac): models rotate and move between slides. In Google Slides, Keynote or Canva they appear as high-quality pictures.',
@@ -66,7 +66,7 @@
       s1b: 'Загрузите презентацию', s1p: 'Скачайте её из Canva, Google Slides или PowerPoint в формате .pptx и загрузите сюда.',
       s2b: 'Мы подберём 3D-модели', s2p: 'ИИ читает каждый слайд и выбирает подходящую модель. Любую можно заменить или убрать.',
       s3b: 'Скачайте и выступайте', s3p: 'Оплатите один раз и получите .pptx с вращающимися 3D-моделями, подписями и переходами.',
-      prices: 'Простые цены', per: 'разово, за презентацию', slides_range: '{a}–{b} слайдов',
+      prices: 'Простые цены', per: 'разово, за презентацию', slides_range: '{a}–{b} слайдов', any_size: 'любая презентация — до {b} слайдов',
       faq: 'Вопросы',
       q1: 'Вы измените мой текст?', a1: 'Нет, ни одного слова. Мы только сдвигаем или немного уменьшаем содержимое, если слайду нужно место для модели. Шрифты, цвета и формулировки остаются вашими.',
       q2: 'Где будет работать 3D?', a2: 'В PowerPoint 365 / 2019 и новее (Windows и Mac): модели вращаются и переходят между слайдами. В Google Slides, Keynote и Canva они видны как качественные картинки.',
@@ -114,7 +114,7 @@
       s1b: 'Презентацияны жүктеңіз', s1p: 'Canva, Google Slides немесе PowerPoint-тан .pptx етіп жүктеп, осында салыңыз.',
       s2b: 'Біз 3D модельдерді таңдаймыз', s2p: 'AI әр слайдты оқып, лайықты модельді таңдайды. Кез келгенін ауыстыруға немесе алып тастауға болады.',
       s3b: 'Жүктеп алып, көрсетіңіз', s3p: 'Бір рет төлеп, айналатын 3D модельдері, жазулары мен ауысулары бар .pptx алыңыз.',
-      prices: 'Қарапайым бағалар', per: 'бір реттік, бір презентация үшін', slides_range: '{a}–{b} слайд',
+      prices: 'Қарапайым бағалар', per: 'бір реттік, бір презентация үшін', slides_range: '{a}–{b} слайд', any_size: 'кез келген презентация — {b} слайдқа дейін',
       faq: 'Сұрақтар',
       q1: 'Мәтінімді өзгертесіз бе?', a1: 'Жоқ, бір сөзін де. Слайдқа модель үшін орын керек болса ғана мазмұнды жылжытамыз немесе сәл кішірейтеміз. Қаріптер, түстер мен сөздер сіздікі болып қалады.',
       q2: '3D қайда жұмыс істейді?', a2: 'PowerPoint 365 / 2019 және жаңасында (Windows және Mac): модельдер айналып, слайдтар арасында қозғалады. Google Slides, Keynote және Canva-да олар сапалы сурет болып көрінеді.',
@@ -237,7 +237,7 @@
   function home() {
     var cfg = state.cfg || {prices: [], max_mb: 60};
     var prices = (cfg.prices || []).map(function (p) {
-      return '<div class="g-card g-price"><div class="v">$' + p.usd + '</div><div class="s">' + t('slides_range', {a: p.from, b: p.to}) + '</div></div>';
+      return '<div class="g-card g-price"><div class="v">$' + p.usd + '</div><div class="s">' + t(cfg.prices.length === 1 ? 'any_size' : 'slides_range', {a: p.from, b: p.to}) + '</div></div>';
     }).join('');
     view.innerHTML =
       '<section class="g-hero"><div class="g-wrap g-hero-grid"><div>' +
