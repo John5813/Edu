@@ -185,9 +185,9 @@ OTHER_KEYS = [f["key"] for f in FEATURES if f.get("os")]
 CENTRAL_ADMIN_BUTTONS = (
     "🤖 Botlar", "🧠 AI nazorati",
     "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "🏪 Do'kon katalogi",
-    "🔁 Qayta jalb",
+    "🔁 Qayta jalb", "🌍 3D Slides paneli",
 )
-CENTRAL_ADMIN_COMMANDS = ("nashr", "nashr_ochir", "dokon", "emojiid")
+CENTRAL_ADMIN_COMMANDS = ("nashr", "nashr_ochir", "dokon", "emojiid", "admin2", "global")
 
 # Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: faqat shu 4 tugma, har biri shu botning o'zida saqlanadi.
 # Qolganlari (sayt rejimi, do'konga chiqarish, to'lov tizimlari, chek AI, animatsiyalar...) — faqat markaziy botda.

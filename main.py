@@ -609,6 +609,8 @@ async def main():
     
     # Register handlers - important order: specific handlers first, catch-all last!
     dp.include_router(sub_bots_handler.router)  # «🤖 Botlar» — faqat markaziy botda
+    from bot.handlers import global3d_admin
+    dp.include_router(global3d_admin.router)  # /admin2 — «3D Slides» (chet elliklar oynasi) paneli
     dp.include_router(admin.router)  # Admin commands first
     # «Sayt rejimi» (admin tugmasi): yoqilsa xizmat tugmalari saytda ochiladi; o'chiq bo'lsa hech narsani ushlamaydi.
     from bot.handlers import site_mode as site_mode_handler

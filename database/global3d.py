@@ -221,3 +221,48 @@ async def uploads_today(telegram_id: int) -> int:
     rows = await _rows("SELECT COUNT(*) AS n, '{}' AS params FROM g3d_uploads WHERE telegram_id = ? AND created_at > ?",
                        (int(telegram_id), time.time() - 86400))
     return int(rows[0]["n"]) if rows else 0
+
+
+# ───────────────────────────────────────────── admin paneli (/admin2) uchun statistika
+
+async def stats(since: float) -> Dict:
+    """`since` dan beri: yangi mijozlar (manbasi bilan), yuklangan fayllar, cheklar va taqdimotlar."""
+    out = {"users": 0, "sources": [], "uploads": 0, "receipts": 0, "waiting": 0,
+           "upgrade": 0, "new": 0, "free": 0, "done": 0, "failed": 0, "charged": 0}
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+
+        async def one(sql, args=()):
+            async with conn.execute(sql, args) as cur:
+                row = await cur.fetchone()
+            return (row[0] or 0) if row else 0
+
+        out["users"] = await one("SELECT COUNT(*) FROM g3d_users WHERE created_at > ?", (since,))
+        async with conn.execute("SELECT COALESCE(NULLIF(source, ''), '—'), COUNT(*) FROM g3d_users WHERE created_at > ? "
+                                "GROUP BY 1 ORDER BY 2 DESC LIMIT 6", (since,)) as cur:
+            out["sources"] = [(r[0], r[1]) for r in await cur.fetchall()]
+        out["uploads"] = await one("SELECT COUNT(*) FROM g3d_uploads WHERE created_at > ?", (since,))
+        out["receipts"] = await one("SELECT COUNT(*) FROM g3d_orders WHERE created_at > ?", (since,))
+        out["waiting"] = await one("SELECT COUNT(*) FROM g3d_orders WHERE status = 'waiting' AND created_at > ?",
+                                   (max(since, time.time() - WAIT_TTL),))
+        try:
+            async with conn.execute(
+                    "SELECT kind, status, charged, params, price FROM web_jobs WHERE kind IN ('global3d', 'global3d_new') "
+                    "AND created_at > ?", (since,)) as cur:
+                jobs = await cur.fetchall()
+        except aiosqlite.OperationalError:          # sayt jadvali hali yaratilmagan
+            jobs = []
+    for kind, status, charged, params, price in jobs:
+        out["upgrade" if kind == "global3d" else "new"] += 1
+        if status == "done":
+            out["done"] += 1
+        elif status == "failed":
+            out["failed"] += 1
+        try:
+            free = bool(json.loads(params or "{}").get("free"))
+        except ValueError:
+            free = False
+        out["free"] += free
+        if charged and status != "failed":
+            out["charged"] += int(price or 0)     # balansdan yechilgan so'm (qaytarilgani hisobga kirmaydi)
+    return out

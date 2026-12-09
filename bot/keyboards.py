@@ -877,6 +877,8 @@ def get_admin_keyboard() -> ReplyKeyboardMarkup:
 
     # Bot liniyasi: markaziy botga ulangan botlar (services/sub_bots.py) — faqat markaziy botda
     keyboard.add(KeyboardButton(text="🤖 Botlar"))
+    # Chet elliklar oynasi (3D Slides, /3d) — alohida panel, /admin2 bilan ham ochiladi
+    keyboard.add(KeyboardButton(text="🌍 3D Slides paneli"))
 
     # Kodni GitHub'dan yangilash — serverga kirmasdan
     keyboard.add(KeyboardButton(text="🔄 Botni yangilash"))

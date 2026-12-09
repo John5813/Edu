@@ -108,64 +108,22 @@ async def handle_emoji_id(message: Message):
 
 @router.message(Command("global"))
 async def handle_global3d(message: Message):
-    """Chet elliklar oynasi (/3d) sozlamalari: «/global» — holat; «/global visa 4278…, 4231…» (bir nechta — vergul
-    bilan), «/global humo 9860…», «/global ega Ism Familiya», «/global kurs 12800», «/global narx 1» (3D qo'shish),
-    «/global yangi 2» (yangi taqdimot), «/global min 3» (kamida to'ldirish), «/global rubl 80», «/global tenge 510»,
-    «/global tekin off|on» (birinchi taqdimot bepul).
-    «-» — o'chiradi (standart qiymat qaytadi)."""
+    """Chet elliklar oynasi (/3d) sozlamalari buyruq bilan: «/global narx 1», «/global visa 4278…, 4231…» va h.k.
+    Tugmali panel — /admin2 (bot/handlers/global3d_admin.py)."""
     if not is_admin(message.from_user.id):
         return
-    import webapp
     import services.global3d as g3d
+    from bot.handlers import global3d_admin as panel
 
     parts = (message.text or "").split(maxsplit=2)
-    keys = {"visa": "g3d_visa", "humo": "g3d_humo", "uzcard": "g3d_humo", "ega": "g3d_owner", "kurs": "g3d_rate",
-            "narx": "g3d_price", "yangi": "g3d_new_price", "min": "g3d_min", "rubl": "g3d_rub", "tenge": "g3d_kzt",
-            "tekin": "g3d_free"}
-    if len(parts) >= 3 and parts[1].lower() in keys:
-        key, value = keys[parts[1].lower()], parts[2].strip()
-        if value == "-":
-            value = ""
-        elif key in ("g3d_visa", "g3d_humo"):
-            numbers = [re.sub(r"\D", "", x) for x in re.split(r"[,;]", value) if re.sub(r"\D", "", x)]
-            if not numbers or not all(16 <= len(x) <= 19 for x in numbers):
-                await message.answer("❌ Karta raqami 16 ta raqamdan iborat bo'lsin (bir nechtasi — vergul bilan).")
-                return
-            value = ",".join(numbers if key == "g3d_visa" else numbers[:1])
-        elif key == "g3d_rate":
-            value = re.sub(r"\D", "", value)
-            if not value or not 1000 <= int(value) <= 100000:
-                await message.answer("❌ Kurs: 1 dollar necha so'm (masalan 12800).")
-                return
-        elif key == "g3d_free":
-            value = "0" if value.lower() in ("off", "0", "yo'q", "yoq", "no", "o'chir") else "1"
-        elif key != "g3d_owner":
-            try:
-                number = float(value.replace(",", ".").replace("$", ""))
-            except ValueError:
-                number = -1
-            if not 0 <= number <= 100000:
-                await message.answer("❌ Raqam yozing, masalan: /global narx 1")
-                return
-            value = str(number)
-        await Database.set_bot_setting(key, value[:200])
+    if len(parts) >= 3 and parts[1].lower() in panel.KEYS:
+        error = await panel.apply(parts[1], parts[2])
+        if error:
+            await message.answer(f"❌ {error}")
+            return
     await g3d.load_settings()
-    cards = g3d.cards()
-    lines = [f"{'Visa' if c['kind'] == 'visa' else 'Humo/Uzcard'}: <code>{c['number']}</code>" for c in cards]
-    rates = g3d.local_rates()
-    await message.answer(
-        "🌍 <b>Global 3D</b> (chet elliklar oynasi)\n"
-        f"Havola: {_html.escape(webapp.public_url('/3d'))}\n"
-        f"Reklama uchun: {_html.escape(webapp.public_url('/3d?src=meta'))}\n\n"
-        + ("\n".join(lines) or "Karta yo'q") + f"\nEgasi: {_html.escape(g3d.owner())}\n\n"
-        + f"Narx: 3D qo'shish ${g3d.money(g3d.price_usd())}, yangi taqdimot ${g3d.money(g3d.new_price_usd())}, "
-          f"kamida to'ldirish ${g3d.money(g3d.min_topup_usd())}\n"
-          f"Birinchi taqdimot (3D qo'shish) bepul: {'✅ ha' if g3d.free_first() else '❌ yo‘q'}\n"
-          f"Kurs: 1$ = {g3d.usd_rate():,} so'm ≈ {rates['rub']:g} ₽ ≈ {rates['kzt']:g} ₸\n\n".replace(",", " ")
-        + "O'zgartirish:\n<code>/global visa 4278 …, 4231 …</code>\n<code>/global humo 9860 …</code>\n"
-          "<code>/global ega Ism Familiya</code>\n<code>/global narx 1</code>\n<code>/global yangi 2</code>\n"
-          "<code>/global min 3</code>\n<code>/global kurs 12800</code>\n<code>/global rubl 80</code>\n"
-          "<code>/global tenge 510</code>\n<code>/global tekin off</code> (yoki on)", parse_mode="HTML")
+    await message.answer(panel.status_text() + "\n\nTugmali panel: /admin2", parse_mode="HTML",
+                         disable_web_page_preview=True)
 
 
 async def notify_admins_about_payment(bot, user, amount, message_id, payment_id, source=""):
