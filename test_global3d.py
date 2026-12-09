@@ -8,6 +8,7 @@
     python test_global3d.py
 """
 import asyncio, subprocess
+import io
 import json
 import os
 import shutil
@@ -78,8 +79,20 @@ async def fake_check(topic, language="uz", *, fresh=False):
 async def fake_build(topic, count, ids, **kw):
     BUILDS.append({"topic": topic, "count": count, **kw})
     out = os.path.join(TMP, f"new_{len(BUILDS)}.pptx")
-    shutil.copyfile(DECK, out)
+    with_model(DECK, out)
     return out, count
+
+
+def with_model(src, out):
+    """Haqiqiy taqdimot kabi: 2-slaydda 3D model (Morph nomi bilan), 3-slayd tashqarisida kutib turgan nusxasi."""
+    from pptx import Presentation
+    from services.med3d import pptx3d
+    prs = Presentation(src)
+    data = open("assets/med3d/skull/cranium.glb", "rb").read()
+    parts = {}
+    pptx3d.add_model3d(prs.slides[1], data, "!!m_skull", 8.6, 1.6, 4.2, rot=(10, -25, 0), parts=parts)
+    pptx3d.add_model3d(prs.slides[2], data, "!!m_skull", 14.0, 2.0, 2.0, rot=(30, 120, 10), parts=parts)
+    prs.save(out)
 
 
 from services import three_d_gate  # noqa: E402
@@ -218,7 +231,50 @@ def engine():
     except g3d.UploadError:
         bad = True
     check("PPTX bo'lmagan fayl rad etiladi", bad)
+    model_edit()
     return uid
+
+
+def model_edit():
+    from pptx import Presentation
+    from services import pptx_model_edit as me
+    print("1b) 3D modelni tahrirlash (PPTX)")
+    path = os.path.join(TMP, "m3.pptx")
+    with_model(DECK, path)
+    info = me.slide_models(path, 2)
+    check("2-slayddagi model topildi, PowerPoint kamerasi qiymatlari bilan", len(info["models"]) == 1
+          and info["models"][0]["rot"] == [10.0, -25.0, 0.0] and 40 < info["models"][0]["camera"]["fov"] < 50
+          and info["models"][0]["glb"].endswith(".glb"), info)
+    check("slayd tashqarisidagi (Morph) nusxa tahrirlanmaydi", me.slide_models(path, 3)["models"] == [])
+    m = info["models"][0]
+    check("GLB fayl o'qiladi", me.glb_bytes(path, m["glb"])[:4] == b"glTF")
+    png = open("webapp/site/static/g3d/icon.png", "rb").read()
+    me.apply(path, 2, [{"id": m["id"], "x": 0.05, "y": 0.1, "w": 0.3, "h": 0, "rot": [-20, 45, 5]}], {m["id"]: png})
+    after = me.slide_models(path, 2)["models"][0]
+    check("joy, o'lcham va burilish saqlandi", abs(after["x"] - 0.05) < 1e-3 and abs(after["w"] - 0.3) < 1e-3
+          and after["rot"] == [340.0, 45.0, 5.0] and abs(after["h"] / after["w"] - m["h"] / m["w"]) < 1e-3, after)
+    check("model nomi (Morph) o'zgarmadi", after["name"] == "!!m_skull" and after["id"] == m["id"])
+    prs = Presentation(path)
+    xml = etree_tostring(prs.slides[1]._element)
+    check("zaxira rasm almashdi (3D ko'rsatmaydigan dasturlar uchun)", any(
+        r.target_part.blob == png for r in prs.slides[1].part.rels.values() if "image" in r.reltype), xml[:200])
+    check("3-slayddagi nusxa o'zgarmadi", 'name="!!m_skull"' in etree_tostring(prs.slides[2]._element))
+    for bad in ({"id": m["id"], "x": 5, "y": 5, "w": 0.3, "rot": [0, 0, 0]},
+                {"id": m["id"], "x": 0.1, "y": 0.1, "w": 0.001, "rot": [0, 0, 0]},
+                {"id": 9999, "x": 0.1, "y": 0.1, "w": 0.3, "rot": [0, 0, 0]}):
+        try:
+            me.apply(path, 2, [bad], {}); ok = False
+        except me.ModelEditError:
+            ok = True
+        check(f"noto'g'ri qiymat rad etiladi ({bad['x']}, {bad['w']}, {bad['id']})", ok)
+    bare = os.path.join(TMP, "bare.pptx")
+    me.strip_models(path, bare)
+    check("modelsiz nusxa (fon uchun)", "model3d" not in "".join(zip_text(bare)[0]) and "model3d" in "".join(zip_text(path)[0]))
+
+
+def etree_tostring(el):
+    from lxml import etree
+    return etree.tostring(el).decode()
 
 
 async def web_flow():
@@ -243,7 +299,10 @@ async def web_flow():
     await web.TCPSite(runner, "127.0.0.1", port).start()
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=html_render._executable(), args=html_render._LAUNCH_ARGS)
+        # 3D tahrirlash oynasi WebGL ishlatadi: testda dasturiy (SwiftShader) WebGL yoqiladi
+        args = [a for a in html_render._LAUNCH_ARGS if a not in ("--disable-gpu", "--disable-software-rasterizer")]
+        browser = await pw.chromium.launch(executable_path=html_render._executable(),
+                                           args=args + ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
 
         async def page_for(vp, who):
             ctx = await browser.new_context(viewport=vp)
@@ -540,6 +599,49 @@ async def only_create(page_for, base, bot):
     await page.click(".g-ed-th[data-n='2']")
     await page.wait_for_function("document.querySelector('#ed-h').textContent.includes('2')")
     check("2-slaydga o'tdi (manzil #/e/<id>/2)", page.url.endswith(f"#/e/{job['id']}/2"), page.url)
+    await page.click(".g-ed-tabs [data-tab=m3d]")
+    await page.wait_for_selector(".g-m3d canvas", timeout=90000)
+    await page.wait_for_timeout(1500)
+    check("3D model jonli chizildi (modelsiz fon ustida)", "/bare/2.jpg" in await page.get_attribute("#ed-img", "src"))
+    lit = await page.evaluate("""() => { const c = document.querySelector('.g-m3d canvas'); const g = c.getContext('webgl2') || c.getContext('webgl');
+        const px = new Uint8Array(4 * 64 * 64); g.readPixels(Math.floor(c.width/2) - 32, Math.floor(c.height/2) - 32, 64, 64, g.RGBA, g.UNSIGNED_BYTE, px);
+        let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++; return n; }""")
+    check("model ko'rinadi (markazda chizilgan piksellar bor)", lit > 200, lit)
+    await page.screenshot(path=os.path.join(TMP, "m3d_before.png"))
+    box = await page.locator(".g-m3d").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 120, cy + 40, steps=6); await page.mouse.up()
+    check("tortib aylantirildi — saqlash tugmasi yoqildi", not await page.is_disabled("#m3-save"))
+    await page.click(".g-m3-modes [data-m=move]")
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 300, cy + 20, steps=6); await page.mouse.up()
+    await page.screenshot(path=os.path.join(TMP, "m3d_after.png"))
+    await page.click("#m3-save")
+    await page.wait_for_selector("#m3-msg .g-alert.ok", timeout=90000)
+    from services import pptx_model_edit
+    saved = pptx_model_edit.slide_models(path, 2)["models"][0]
+    check("PPTX da model surildi va burildi, nomi o'zgarmadi", saved["x"] < 0.55 and saved["rot"][1] != -25.0
+          and saved["name"] == "!!m_skull", saved)
+    await page.screenshot(path=os.path.join(TMP, "m3d_saved.png"))
+    # Saytdagi ko'rinish = PowerPoint kamerasi: brauzer chizgan siluet serverdagi kamera hisobi (med3d/camera.py —
+    # PowerPoint'da tekshirilgan yorliq chiziqlari shu bilan to'g'ri tushadi) bilan solishtiriladi, bir nechta burchakda.
+    import base64
+    import numpy as np
+    from PIL import Image
+    from services.med3d import preview
+    glb = pptx_model_edit.glb_bytes(path, saved["glb"])
+    for rot in ([10, -25, 0], [-35, 70, 15], [60, 200, -30]):
+        url = await page.evaluate("""async ([m, rot]) => {
+            const mod = await import(document.querySelector('script[src*="g3d.js"]').src.replace('g3d.js', 'g3d/m3d.js'));
+            const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px';
+            document.body.appendChild(host);
+            const v = await mod.view(host, {...m, rot});
+            const b = await v.snapshot(300); v.dispose(); host.remove();
+            return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+        }""", [{**saved, "url": f"/api/v1/g3d/deck/{job['id']}/glb/{saved['glb']}"}, rot])
+        web_mask = np.asarray(Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).convert("RGBA"))[:, :, 3] > 20
+        ref_mask = np.asarray(preview.render(glb, rot, 300, supersample=1))[:, :, 3] > 20
+        iou = (web_mask & ref_mask).sum() / max(1, (web_mask | ref_mask).sum())
+        check(f"sayt = PowerPoint kamerasi: siluet mos ({rot}, IoU {iou:.2f})", iou > 0.9, iou)
     for _ in range(50):
         fresh = await web_store.get_job(job["id"])
         if web_archive.current(fresh, path):
@@ -584,6 +686,13 @@ async def only_create(page_for, base, bot):
     width = await page.evaluate("document.documentElement.scrollWidth")
     check("telefonda tahrirlash oynasi sig'adi", width <= 392, width)
     await page.screenshot(path=os.path.join(TMP, "editor_phone.png"), full_page=True)
+    await page.click(".g-ed-th[data-n='2']")
+    await page.click(".g-ed-tabs [data-tab=m3d]")
+    await page.wait_for_selector(".g-m3d canvas", timeout=90000)
+    await page.wait_for_timeout(800)
+    width = await page.evaluate("document.documentElement.scrollWidth")
+    check("telefonda 3D model oynasi sig'adi", width <= 392, width)
+    await page.screenshot(path=os.path.join(TMP, "m3d_phone.png"), full_page=True)
     await page.goto(base + "/3d"); await page.wait_for_selector("#newform")
     await page.screenshot(path=os.path.join(TMP, "create_home_phone.png"), full_page=True)
     check("xatolar yo'q (telefon)", not errors, errors)

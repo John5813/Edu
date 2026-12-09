@@ -604,26 +604,41 @@ async def _own_new_job(request: web.Request):
     return telegram_id, job
 
 
+async def _local(job: Dict):
+    """Taqdimot fayli serverda bo'lsin (bo'lmasa — yopiq guruhdagi ombordan). Qaytaradi: (yo'l, xato javobi)."""
+    from services import web_archive, web_jobs
+
+    api = _api()
+    if job["status"] != "done":
+        return "", api._error("The presentation is not ready yet.", 409, "not_ready")
+    path = job.get("result_path") or os.path.join(web_jobs.RESULTS_DIR, f"{job['id']}.pptx")
+    if not os.path.exists(path):
+        if not job.get("vault_file_id"):
+            return "", api._error("The file is no longer available.", 410, "gone")
+        if not await web_archive.fetch(job, path):
+            return "", api._error("The file is too large to open in the editor. You can still download it.",
+                                  413, "too_big")
+        if not job.get("result_path"):
+            from database import web_store
+            await web_store.update_job(job["id"], result_path=path)
+    try:
+        os.utime(path)                             # tahrir davomida soatlik tozalash faylni o'chirmaydi
+    except OSError:
+        pass
+    return path, None
+
+
 async def deck_open(request: web.Request) -> web.Response:
     """Tahrirlash oynasi ochilganda: fayl serverda bo'lmasa — yopiq guruhdagi ombordan olinadi, sahifa rasmlari
     chiziladi. Fayl serverda vaqtincha turadi (1 soatdan keyin yana faqat omborda qoladi)."""
-    from services import web_archive, web_decks, web_jobs
+    from services import web_decks
 
     api = _api()
     _, job = await _own_new_job(request)
-    if job["status"] != "done":
-        return api._error("The presentation is not ready yet.", 409, "not_ready")
-    path = job.get("result_path") or os.path.join(web_jobs.RESULTS_DIR, f"{job['id']}.pptx")
     async with web_decks.lock(job["id"]):
-        if not os.path.exists(path):
-            if not job.get("vault_file_id"):
-                return api._error("The file is no longer available.", 410, "gone")
-            if not await web_archive.fetch(job, path):
-                return api._error("The file is too large to open in the editor. You can still download it.",
-                                  413, "too_big")
-            if not job.get("result_path"):
-                from database import web_store
-                await web_store.update_job(job["id"], result_path=path)
+        path, error = await _local(job)
+        if error:
+            return error
         deck = web_decks.load(job["id"])
         if not deck or not deck.get("pptx_text"):
             title = job.get("title") or ""
@@ -631,12 +646,100 @@ async def deck_open(request: web.Request) -> web.Response:
             deck = web_decks.load(job["id"]) if count else None
             if not deck:
                 return api._error("Could not open the editor. Please try again later.", 500, "render")
-        try:
-            os.utime(path)                         # tahrir davomida soatlik tozalash faylni o'chirmaydi
-        except OSError:
-            pass
     return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck), "title": job.get("title") or "",
                               "file_name": job.get("result_name") or ""}, headers={"Cache-Control": "no-store"})
+
+
+async def deck_models(request: web.Request) -> web.Response:
+    """Sahifadagi 3D modellar (PowerPoint kamerasi qiymatlari bilan) va modelsiz fon surati."""
+    from services import pptx_model_edit, web_decks
+
+    api = _api()
+    _, job = await _own_new_job(request)
+    path, error = await _local(job)
+    if error:
+        return error
+    if not web_decks.load(job["id"]):
+        return api._error("Open the editor again.", 404, "no_deck")
+    try:
+        number = int(request.match_info["n"])
+        info = await asyncio.to_thread(pptx_model_edit.slide_models, path, number)
+    except (ValueError, pptx_model_edit.ModelEditError):
+        return api._error("Not found", 404, "not_found")
+    deck = await web_decks.ensure_bare(job["id"], path) if info["models"] else web_decks.load(job["id"])
+    base = f"/api/v1/g3d/deck/{job['id']}"
+    for model in info["models"]:
+        model["url"] = f"{base}/glb/{model['glb']}"
+    version = int(deck.get("version") or 1)
+    return web.json_response({"ok": True, "version": version, **info,
+                              "bare": f"{base}/bare/{number}.jpg?v={deck.get('bare_version') or version}"},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def deck_bare(request: web.Request) -> web.StreamResponse:
+    from services import web_decks
+
+    _, job = await _own_new_job(request)
+    try:
+        path = web_decks.bare_path(job["id"], int(request.match_info["n"]))
+    except ValueError:
+        return web.Response(status=404)
+    if not os.path.exists(path):
+        return web.Response(status=404)
+    return web.FileResponse(path, headers={"Cache-Control": "private, max-age=3600"})
+
+
+async def deck_glb(request: web.Request) -> web.Response:
+    from services import pptx_model_edit
+
+    _, job = await _own_new_job(request)
+    path, error = await _local(job)
+    if error:
+        return error
+    try:
+        data = await asyncio.to_thread(pptx_model_edit.glb_bytes, path, request.match_info["name"])
+    except (pptx_model_edit.ModelEditError, OSError):
+        return web.Response(status=404)
+    return web.Response(body=data, content_type="model/gltf-binary",
+                        headers={"Cache-Control": "private, max-age=86400"})
+
+
+async def deck_models_save(request: web.Request) -> web.Response:
+    """3D modelning yangi joyi, o'lchami, burilishi va o'sha holatdagi rasmi (brauzerda chizilgan PNG)."""
+    from services import pptx_model_edit, web_decks
+
+    api = _api()
+    telegram_id, job = await _own_new_job(request)
+    if api._limited(f"g3dmodel:{telegram_id}", 20, 60):
+        return api._error("Too many saves. Please wait a minute.", 429, "rate")
+    path, error = await _local(job)
+    if error:
+        return error
+    data, pictures = {}, {}
+    try:
+        reader = await request.multipart()
+        async for part in reader:
+            if part.name == "data":
+                data = json.loads(await part.text())
+            elif part.name and part.name.startswith("png_"):
+                pictures[int(part.name[4:])] = await part.read(decode=False)
+                if len(pictures) > 12:
+                    break
+    except (ValueError, TypeError):
+        return api._error("Bad request", 400, "bad_request")
+    changes = data.get("changes")
+    if not isinstance(changes, list) or not 0 < len(changes) <= 12:
+        return api._error("Nothing to save.", 400, "bad_request")
+    try:
+        deck = await web_decks.pptx_models(job["id"], path, int(request.match_info["n"]), int(data.get("version") or 0),
+                                           changes, pictures, bool(data.get("hide_labels")))
+    except (ValueError, pptx_model_edit.ModelEditError) as exc:
+        return api._error(str(exc) or "Could not save.", 409, "edit")
+    except Exception:                                          # noqa: BLE001
+        log.exception("3D model saqlanmadi (%s)", job["id"])
+        return api._error("Could not save. Please try again later.", 500, "edit")
+    _schedule_archive(job["id"])
+    return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck)})
 
 
 def _schedule_archive(job_id: str) -> None:
@@ -667,7 +770,10 @@ def _schedule_archive(job_id: str) -> None:
 
 
 async def deck_texts_save(request: web.Request) -> web.Response:
-    await _own_new_job(request)
+    _, job = await _own_new_job(request)
+    _, error = await _local(job)                # fayl 1 soatdan keyin serverdan o'chgan bo'lsa — ombordan
+    if error:
+        return error
     response = await _api().deck_texts_save(request)
     if response.status == 200:
         _schedule_archive(request.match_info["id"])
@@ -693,3 +799,7 @@ def setup(app: web.Application) -> None:
     add("GET", "/api/v1/g3d/cut/{id}.png", cutout)
     add("POST", "/api/v1/g3d/deck/{id}/open", deck_open)
     add("POST", "/api/v1/g3d/deck/{id}/texts/{n}", deck_texts_save)
+    add("GET", "/api/v1/g3d/deck/{id}/models/{n}", deck_models)
+    add("POST", "/api/v1/g3d/deck/{id}/models/{n}", deck_models_save)
+    add("GET", "/api/v1/g3d/deck/{id}/bare/{n}.jpg", deck_bare)
+    add("GET", "/api/v1/g3d/deck/{id}/glb/{name}", deck_glb)

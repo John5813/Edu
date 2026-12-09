@@ -412,3 +412,31 @@ body{min-height:100vh}
   .g-ed-th{flex-basis:104px}
   .g-rbar{padding:8px 12px;font-size:14px}
 }
+/* 3D modelni tahrirlash */
+.g-ed-img{position:relative}
+.g-ed-stage{position:absolute;inset:0;overflow:hidden}
+.g-m3d{position:absolute;touch-action:none;cursor:grab;outline:1.5px dashed transparent;outline-offset:-1px;border-radius:4px}
+.g-m3d:hover{outline-color:rgba(91,76,245,.45)}
+.g-m3d.on{outline:2px dashed var(--brand)}
+.g-ed-stage[data-mode=move] .g-m3d{cursor:move}
+.g-m3d canvas{display:block;width:100%!important;height:100%!important;pointer-events:none}
+.g-m3d.bad{background:repeating-linear-gradient(45deg,#fff0f0,#fff0f0 8px,#fde2e2 8px,#fde2e2 16px)}
+.g-m3d-rs{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border-radius:50%;background:#fff;border:2.5px solid var(--brand);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:nwse-resize;display:none;z-index:2}
+.g-m3d.on .g-m3d-rs{display:block}
+.g-ed-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.g-ed-tabs button{border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:700;font-size:14px;color:var(--soft);cursor:pointer}
+.g-ed-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,23,42,.12)}
+#ed-pane-3d{display:grid;gap:10px}
+#ed-pane-3d[hidden]{display:none}
+.g-m3-modes,.g-m3-pick{display:flex;gap:6px;flex-wrap:wrap}
+.g-m3-modes button,.g-m3-pick button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 8px;font-weight:700;cursor:pointer;color:var(--ink)}
+.g-m3-modes button.on,.g-m3-pick button.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+#m3-hint{margin:0}
+.g-m3-sl{display:grid;gap:2px}
+.g-m3-sl span{font-size:13px;font-weight:700;color:var(--soft);display:flex;justify-content:space-between}
+.g-m3-sl input{width:100%;accent-color:var(--brand)}
+.g-m3-lbl{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;background:#fff7e6;border-radius:10px;padding:8px 10px;color:#6b4e00}
+.g-m3-lbl[hidden]{display:none}
+.g-m3-act{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.g-m3-act .g-btn:disabled{opacity:.55;cursor:default}
+#m3-msg .g-alert{margin:0}

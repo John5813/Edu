@@ -386,6 +386,65 @@ async def pptx_text(job_id: str, pptx_path: str, number: int, version: int, edit
         return deck
 
 
+def bare_path(job_id: str, number: int) -> str:
+    """3D modellarsiz sahifa surati (tahrirlash oynasida fon; model ustida brauzerda jonli chiziladi)."""
+    return os.path.join(_dir(job_id), f"b{int(number):02d}.jpg")
+
+
+async def ensure_bare(job_id: str, pptx_path: str) -> dict:
+    """Modelsiz sahifa suratlari joriy taqdimot versiyasiga mos bo'lmasa — qayta chiziladi (LibreOffice, bir marta)."""
+    from services import pptx_model_edit
+
+    async with lock(job_id):
+        deck = load(job_id)
+        if not deck:
+            raise ValueError("deck yo'q")
+        version = int(deck.get("version") or 1)
+        if int(deck.get("bare_version") or 0) == version and os.path.exists(bare_path(job_id, 1)):
+            return deck
+        work = tempfile.mkdtemp(prefix="deckbare_")
+        try:
+            bare = os.path.join(work, "bare.pptx")
+            await asyncio.to_thread(pptx_model_edit.strip_models, pptx_path, bare)
+            paths = await asyncio.to_thread(pptx_previews, bare, work)
+            for index, path in enumerate(paths):
+                await asyncio.to_thread(_jpeg, path, bare_path(job_id, index + 1))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        deck["bare_version"] = version
+        save(job_id, deck)
+        return deck
+
+
+async def pptx_models(job_id: str, pptx_path: str, number: int, version: int, changes: list,
+                      pictures: Dict[int, bytes], hide_labels: bool = False) -> dict:
+    """3D modelning joyi, o'lchami va burilishini PPTX da almashtiradi, sahifa suratlarini qayta chizadi."""
+    from services import pptx_model_edit
+
+    async with lock(job_id):
+        deck = load(job_id)
+        if not deck or not deck.get("pptx_text"):
+            raise pptx_model_edit.ModelEditError("Bu taqdimotni tahrirlab bo'lmaydi.")
+        if int(version or 0) != int(deck.get("version") or 1):
+            raise pptx_model_edit.ModelEditError("Taqdimot boshqa joyda o'zgargan. Sahifani yangilab, qaytadan urinib ko'ring.")
+        done = await asyncio.to_thread(pptx_model_edit.apply, pptx_path, number, changes, pictures, hide_labels)
+        if not done:
+            return deck
+        work = tempfile.mkdtemp(prefix="deckview_")
+        try:
+            paths = await asyncio.to_thread(pptx_previews, pptx_path, work)
+            await asyncio.to_thread(store_shots, job_id, {index: path for index, path in enumerate(paths)})
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        bare_ok = int(deck.get("bare_version") or 0) == int(deck.get("version") or 1) and not hide_labels
+        deck["version"] = int(deck.get("version") or 1) + 1
+        if bare_ok:                       # modelsiz fon o'zgarmadi (yozuvlar olib tashlanmagan bo'lsa)
+            deck["bare_version"] = deck["version"]
+        deck.setdefault("history", []).append({"index": number, "instruction": "model", "manual": True, "at": time.time()})
+        save(job_id, deck)
+        return deck
+
+
 def drop(job_id: str) -> None:
     try:
         shutil.rmtree(_dir(job_id), ignore_errors=True)
