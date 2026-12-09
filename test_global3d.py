@@ -7,7 +7,7 @@
 
     python test_global3d.py
 """
-import asyncio
+import asyncio, subprocess
 import json
 import os
 import shutil
@@ -62,6 +62,10 @@ ASSIGNED = {1: {"model": A, "alt": [B], "labels": []}, 2: {"model": A, "alt": [B
 planner.understand = lambda slides: UNDERSTOOD
 planner.candidates = lambda understood, slides, limit=40: [A, B]
 planner.assign = lambda slides, understood, pool: ASSIGNED
+from services.global3d import intake  # noqa: E402
+OCR = []
+intake.read_slides = lambda pages, batch=4: OCR.append(len(pages)) or [
+    {"title": t[0], "text": " ".join(t[1:])} for t in list(TEXTS.values())[:len(pages)]]
 CHECKS, BUILDS = [], []
 
 
@@ -398,6 +402,18 @@ async def web_flow():
         width = await page3.evaluate("document.documentElement.scrollWidth")
         check("telefonda yaratish formasi sig'adi", width <= 392, width)
         await page3.screenshot(path=os.path.join(TMP, "new_phone.png"), full_page=True)
+        # PDF (Canva eksporti kabi): rasm rejimi — slayd matni AI ko'zi bilan o'qiladi
+        work = tempfile.mkdtemp(dir=TMP)
+        subprocess.run(["soffice", f"-env:UserInstallation=file://{work}/p", "--headless", "--convert-to", "pdf",
+                        "--outdir", work, DECK], check=True, capture_output=True, timeout=240)
+        pdf = os.path.join(work, os.path.splitext(os.path.basename(DECK))[0] + ".pdf")
+        await page3.goto(base + "/3d#/up"); await page3.wait_for_selector("#drop")
+        await page3.set_input_files("#file", pdf)
+        await page3.wait_for_selector(".g-slides .g-slide", timeout=180000)
+        ws = await page3.inner_text("#view")
+        check("PDF qabul qilindi: rasm rejimi ogohlantirishi, slaydlar va AI o'qigan sarlavhalar",
+              "kept as a picture" in ws and OCR == [4] and "Queen Nefertiti" in ws, (OCR, ws[:300]))
+        await page3.screenshot(path=os.path.join(TMP, "pdf_phone.png"), full_page=True)
         await page3.goto(base + "/3d#/my"); await page3.wait_for_selector(".g-fcard")
         lst = await page3.inner_text(".g-files")
         check("«My files»: ikkala tur, yuklab olish tugmasi", "Egypt" in lst and "Wulkany" in lst and "Download" in lst, lst)

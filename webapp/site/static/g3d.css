@@ -96,7 +96,7 @@ button,select,input{font:inherit}
 .g-faq summary{font-weight:800;cursor:pointer}
 .g-faq p{margin:8px 0 0;color:var(--soft)}
 /* workspace */
-.g-ws{padding:22px 0 40px}
+.g-ws{padding-top:22px;padding-bottom:40px}
 .g-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .g-head h1{font-size:26px;margin:0;letter-spacing:-.5px;word-break:break-word}
 .g-head .g-sub{color:var(--soft);font-size:14px}
@@ -355,7 +355,7 @@ body{min-height:100vh}
   .g-btn{padding:12px 18px;font-size:15px}
   .g-btn-sm{padding:7px 12px;font-size:13px}
   .g-head h1{font-size:21px}
-  .g-ws{padding:14px 0 26px}
+  .g-ws{padding-top:14px;padding-bottom:26px}
   .g-slides{grid-template-columns:1fr 1fr;gap:8px}
   .g-slide-body{padding:8px;gap:6px}
   .g-slide-body .t{font-size:12.5px}

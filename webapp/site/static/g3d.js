@@ -11,7 +11,7 @@
       p1: 'Your own deck: the text stays exactly as you wrote it',
       p2: 'Real 3D models matched to every slide’s topic',
       p3: 'New decks in any language — English, Español, Türkçe, Polski…',
-      drop_b: 'Upload your presentation (.pptx)', drop_s: 'Drag & drop or tap to choose · up to {mb} MB',
+      drop_b: 'Upload your presentation', drop_s: 'PowerPoint, PDF, Keynote, slide images · up to {mb} MB',
       export_hint: 'Made in Canva? Share → Download → PowerPoint. Google Slides? File → Download → .pptx',
       before: 'Before', after: 'After', ba_cap: 'Drag to compare: the same slide, with a 3D model and labels added.',
       how: 'How it works',
@@ -47,7 +47,7 @@
       job_failed: 'The build failed. Your payment stays on your account as credit — press “Get my 3D presentation” to try again.',
       my_t: 'My presentations', empty: 'No presentations yet.', upload_new: 'Upload a presentation',
       s_ready: 'Ready to order', s_wait: 'Checking payment', s_build: 'Building', s_done: 'Done', s_fail: 'Failed', s_an: 'Analysing',
-      err_net: 'Connection problem. Please try again.', err_pptx: 'Please choose a .pptx file.', slides_n: '{n} slides',
+      err_net: 'Connection problem. Please try again.', err_pptx: 'Please choose a presentation: .pptx, .ppt, .odp, .key, PDF, images or HTML.', slides_n: '{n} slides',
       dup: 'This receipt was already sent. We are checking it.'
     },
     ru: {
@@ -59,7 +59,7 @@
       p1: 'Ваша презентация: текст остаётся точно таким, как вы написали',
       p2: 'Настоящие 3D-модели под тему каждого слайда',
       p3: 'Новые презентации на любом языке — русский, English, Español, Türkçe…',
-      drop_b: 'Загрузите презентацию (.pptx)', drop_s: 'Перетащите или нажмите, чтобы выбрать · до {mb} МБ',
+      drop_b: 'Загрузите презентацию', drop_s: 'PowerPoint, PDF, Keynote, картинки слайдов · до {mb} МБ',
       export_hint: 'Canva: Поделиться → Скачать → PowerPoint. Google Slides: Файл → Скачать → .pptx',
       before: 'До', after: 'После', ba_cap: 'Потяните, чтобы сравнить: тот же слайд с 3D-моделью и подписями.',
       how: 'Как это работает',
@@ -95,7 +95,7 @@
       job_failed: 'Сборка не удалась. Оплата сохранена на вашем балансе — нажмите «Получить 3D-презентацию», чтобы повторить.',
       my_t: 'Мои презентации', empty: 'Пока нет презентаций.', upload_new: 'Загрузить презентацию',
       s_ready: 'Можно заказать', s_wait: 'Проверка оплаты', s_build: 'Собирается', s_done: 'Готово', s_fail: 'Ошибка', s_an: 'Анализ',
-      err_net: 'Проблема со связью. Попробуйте ещё раз.', err_pptx: 'Выберите файл .pptx.', slides_n: '{n} слайдов',
+      err_net: 'Проблема со связью. Попробуйте ещё раз.', err_pptx: 'Выберите презентацию: .pptx, .ppt, .odp, .key, PDF, картинки или HTML.', slides_n: '{n} слайдов',
       dup: 'Этот чек уже отправлен. Мы его проверяем.'
     },
     kk: {
@@ -107,7 +107,7 @@
       p1: 'Өз презентацияңыз: мәтін дәл өзіңіз жазғандай қалады',
       p2: 'Әр слайдтың тақырыбына сай нағыз 3D модельдер',
       p3: 'Жаңа презентациялар кез келген тілде — қазақша, русский, English, Türkçe…',
-      drop_b: 'Презентацияны жүктеңіз (.pptx)', drop_s: 'Сүйреп әкеліңіз немесе басып таңдаңыз · {mb} МБ дейін',
+      drop_b: 'Презентацияны жүктеңіз', drop_s: 'PowerPoint, PDF, Keynote, слайд суреттері · {mb} МБ дейін',
       export_hint: 'Canva: Бөлісу → Жүктеу → PowerPoint. Google Slides: Файл → Жүктеу → .pptx',
       before: 'Бұрын', after: 'Кейін', ba_cap: 'Салыстыру үшін сүйреңіз: сол слайд, 3D модель мен жазулар қосылған.',
       how: 'Қалай жұмыс істейді',
@@ -143,7 +143,7 @@
       job_failed: 'Жинау сәтсіз болды. Төлем балансыңызда сақталды — қайталау үшін «3D презентацияны алу» басыңыз.',
       my_t: 'Менің презентацияларым', empty: 'Әзірге презентация жоқ.', upload_new: 'Презентация жүктеу',
       s_ready: 'Тапсырыс беруге болады', s_wait: 'Төлем тексерілуде', s_build: 'Жиналуда', s_done: 'Дайын', s_fail: 'Қате', s_an: 'Талдау',
-      err_net: 'Байланыс мәселесі. Қайталап көріңіз.', err_pptx: '.pptx файлын таңдаңыз.', slides_n: '{n} слайд',
+      err_net: 'Байланыс мәселесі. Қайталап көріңіз.', err_pptx: 'Презентация таңдаңыз: .pptx, .ppt, .odp, .key, PDF, суреттер немесе HTML.', slides_n: '{n} слайд',
       dup: 'Бұл чек бұрын жіберілген. Біз оны тексеріп жатырмыз.'
     }
   };
@@ -234,6 +234,7 @@
       h_gs: '<b>Google Slides</b>: File → Download → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: save or export as .pptx.',
       err_proxy_big: 'The server refused this file size. Please try a smaller file or write to us — we will fix it quickly.',
       err_read: 'Could not read this file. If you dragged it from Telegram or a chat, save it to your computer first (Save as / Download), then choose it here.',
+      mode_image: 'Your file was a PDF or images, so each slide is kept as a picture: 3D models rotate and Morph works, but the slide text cannot be edited in PowerPoint.', mode_conv: 'We converted your file to PowerPoint. Please check the slides — fonts may look slightly different.',
       h_contact: 'Still have a question?', h_tg: 'Write to us on Telegram', help_link: 'Questions and answers', ws_back: 'My files'
     },
     ru: {
@@ -249,6 +250,7 @@
       h_gs: '<b>Google Slides</b>: Файл → Скачать → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: сохраните или экспортируйте как .pptx.',
       err_proxy_big: 'Сервер не принял файл такого размера. Попробуйте файл поменьше или напишите нам — быстро исправим.',
       err_read: 'Не удалось прочитать файл. Если вы перетащили его из Telegram или чата, сначала сохраните его на компьютер («Сохранить как»), затем выберите здесь.',
+      mode_image: 'Файл был PDF или картинками, поэтому каждый слайд сохранён как изображение: 3D-модели вращаются и Morph работает, но текст слайда нельзя редактировать в PowerPoint.', mode_conv: 'Мы перевели ваш файл в PowerPoint. Проверьте слайды — шрифты могут немного отличаться.',
       h_contact: 'Остались вопросы?', h_tg: 'Напишите нам в Telegram', help_link: 'Вопросы и ответы', ws_back: 'Мои файлы'
     },
     kk: {
@@ -264,6 +266,7 @@
       h_gs: '<b>Google Slides</b>: Файл → Жүктеу → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: .pptx ретінде сақтаңыз.',
       err_proxy_big: 'Сервер бұл көлемдегі файлды қабылдамады. Кішірек файл жіберіңіз немесе бізге жазыңыз — тез түзетеміз.',
       err_read: 'Файлды оқу мүмкін болмады. Telegram немесе чаттан сүйреп әкелсеңіз, алдымен компьютерге сақтап («Басқаша сақтау»), содан кейін осы жерден таңдаңыз.',
+      mode_image: 'Файл PDF немесе сурет болды, сондықтан әр слайд сурет ретінде сақталды: 3D модельдер айналады, Morph жұмыс істейді, бірақ слайд мәтінін PowerPoint-та өзгерту мүмкін емес.', mode_conv: 'Файлыңызды PowerPoint-қа айналдырдық. Слайдтарды тексеріңіз — қаріптер сәл басқаша болуы мүмкін.',
       h_contact: 'Сұрағыңыз қалды ма?', h_tg: 'Бізге Telegram-да жазыңыз', help_link: 'Сұрақтар мен жауаптар', ws_back: 'Файлдарым'
     }
   };
@@ -277,7 +280,7 @@
       lead: "Tayyor taqdimotingizga haqiqiy aylanadigan 3D modellar qo'shamiz — yoki AI istalgan mavzuda, istalgan tilda yangi 3D taqdimot yaratadi.",
       p1: "O'z taqdimotingiz: matn siz yozgandek qoladi", p2: 'Har slayd mavzusiga mos haqiqiy 3D modellar',
       p3: 'Yangi taqdimot istalgan tilda — English, Español, Türkçe, Polski…',
-      drop_b: 'Taqdimotingizni yuklang (.pptx)', drop_s: 'Sudrab tashlang yoki bosib tanlang · {mb} MB gacha',
+      drop_b: 'Taqdimotingizni yuklang', drop_s: 'PowerPoint, PDF, Keynote, slayd rasmlari · {mb} MB gacha',
       export_hint: 'Canva? Share → Download → PowerPoint. Google Slides? File → Download → .pptx',
       before: 'Oldin', after: 'Keyin', ba_cap: "Suring va solishtiring: o'sha slayd, 3D model va yozuvlar bilan.",
       how: 'Qanday ishlaydi',
@@ -313,7 +316,7 @@
       job_failed: "Tayyorlashda xato bo'ldi. To'lovingiz balansda qoladi — qayta urinish uchun «3D taqdimotni olish» ni bosing.",
       my_t: 'Taqdimotlarim', empty: "Hali taqdimot yo'q.", upload_new: 'Taqdimot yuklash',
       s_ready: 'Buyurtmaga tayyor', s_wait: "To'lov tekshirilmoqda", s_build: 'Tayyorlanmoqda', s_done: 'Tayyor', s_fail: 'Xato', s_an: 'Tahlil',
-      err_net: "Ulanishda muammo. Qayta urinib ko'ring.", err_pptx: '.pptx fayl tanlang.', slides_n: '{n} slayd',
+      err_net: "Ulanishda muammo. Qayta urinib ko'ring.", err_pptx: 'Taqdimot tanlang: .pptx, .ppt, .odp, .key, PDF, rasmlar yoki HTML.', slides_n: '{n} slayd',
       dup: 'Bu chek allaqachon yuborilgan. Tekshiryapmiz.',
       kick_free: 'Birinchi taqdimot TEKIN', choose_t: 'Nima qilmoqchisiz?',
       m_up_t: "Taqdimotimga 3D qo'shish", m_up_p: 'Canva, PowerPoint yoki Google Slides taqdimotingizni yuklang.',
@@ -348,6 +351,7 @@
       h_gs: '<b>Google Slides</b>: File → Download → Microsoft PowerPoint (.pptx).', h_ppt: "<b>PowerPoint / Keynote</b>: .pptx qilib saqlang.",
       err_proxy_big: "Server bu hajmdagi faylni qabul qilmadi. Kichikroq fayl yuboring yoki bizga yozing — tezda tuzatamiz.",
       err_read: "Faylni o'qib bo'lmadi. Telegram yoki chatdan sudrab tashlagan bo'lsangiz, avval kompyuterga saqlang («Save as»), so'ng shu yerdan tanlang.",
+      mode_image: 'Fayl PDF yoki rasmlar edi, shuning uchun har slayd rasm bo\'lib saqlandi: 3D modellar aylanadi va Morph ishlaydi, lekin slayd matnini PowerPoint\'da tahrirlab bo\'lmaydi.', mode_conv: 'Faylingizni PowerPoint\'ga o\'girdik. Slaydlarni tekshiring — shriftlar biroz farq qilishi mumkin.',
       h_contact: 'Savolingiz qoldimi?', h_tg: 'Bizga Telegram’da yozing', help_link: 'Savol va javoblar', ws_back: 'Fayllarim'
   };
   T.uz = UZ;
@@ -470,7 +474,7 @@
 
   function upPanel(cfg) {
     return '<label class="g-drop" id="drop"><span class="g-ico">⬆</span><b>' + t('drop_b') + '</b><small>' + t('drop_s', {mb: cfg.max_mb}) + '</small>' +
-      '<input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>' +
+      '<input type="file" id="file" accept=".pptx,.pptm,.ppsx,.potx,.ppt,.odp,.key,.pdf,.zip,.html,.htm,.png,.jpg,.jpeg,.webp"></label>' +
       '<div class="g-how-export">' + t('export_hint') + '</div>';
   }
 
@@ -613,7 +617,7 @@
   });
 
   function pick(file) {
-    if (!/\.pptx$/i.test(file.name)) return upState('<div class="g-alert bad">' + t('err_pptx') + '</div>');
+    if (!/\.(pptx|pptm|ppsx|potx|ppt|odp|key|pdf|zip|html?|png|jpe?g|webp)$/i.test(file.name)) return upState('<div class="g-alert bad">' + t('err_pptx') + '</div>');
     state.picking = file.name;
     if (!state.user) { state.file = file; return signIn(function () { var f = state.file; state.file = null; pick(f); }); }
     upState('<div class="g-alert info">' + t('uploading', {p: 0}) + '</div>');
@@ -804,7 +808,8 @@
     var showPay = !(busy || waiting) && (!done || state.changed);
     var credit = state.user && state.user.credit_usd > 0 ? '<small>' + t('credit', {c: state.user.credit_usd.toFixed(2)}) + '</small>' : '<small>' + t('slides_n', {n: u.slides}) + '</small>';
     view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><div><h1>' + esc(u.name) + '</h1><div class="g-sub">' + esc(u.topic || '') + ' · ' + t('slides_n', {n: u.slides}) + '</div></div></div>' +
-      top + sample + '<h2 class="g-h2" style="font-size:22px;margin-bottom:6px">' + t('your_slides') + '</h2><p class="g-note" style="margin:0 0 12px">' + t('choose_note') + '</p>' +
+      top + (u.mode === 'image' ? '<div class="g-alert info">🖼 ' + t('mode_image') + '</div>' : u.mode === 'converted' || u.mode === 'repaired' ? '<div class="g-alert info">🔧 ' + t('mode_conv') + '</div>' : '') +
+      sample + '<h2 class="g-h2" style="font-size:22px;margin-bottom:6px">' + t('your_slides') + '</h2><p class="g-note" style="margin:0 0 12px">' + t('choose_note') + '</p>' +
       '<div class="g-slides">' + u.rows.map(function (r) { return slideCard(u, r); }).join('') + '</div>' +
       (!showPay ? '' : '<div class="g-pay"><div class="p">' + (u.price.free ? '<span class="g-free big">' + t('free_get') + '</span><small>' + t('free_note') + '</small>' : '$' + u.price.usd + credit) + '</div><label class="g-switch"><input type="checkbox" id="labels"' + (state.labels ? ' checked' : '') + '>' + t('labels_on') + '</label>' +
         '<button class="g-btn" id="get">' + (u.price.free ? t('free_get') : t('get')) + ' →</button></div>') + '</div>';

@@ -251,7 +251,8 @@ async def upload_get(request: web.Request) -> web.Response:
                                  headers={"Cache-Control": "no-store"})
     view = {"id": upload_id, "name": meta.get("name"), "status": meta.get("status"), "stage": meta.get("stage"),
             "stage_text": g3d.STAGES.get(meta.get("stage") or "", ""), "progress": int(meta.get("progress") or 0),
-            "error": meta.get("error") or "", "code": meta.get("code") or "", "slides": meta.get("slides")}
+            "error": meta.get("error") or "", "code": meta.get("code") or "", "slides": meta.get("slides"),
+            "mode": meta.get("mode") or "pptx", "kind": meta.get("kind") or "pptx"}
     if meta.get("status") == "ready":
         rows = []
         for r in meta.get("rows") or []:

@@ -650,6 +650,9 @@ async def purge() -> int:
             web_decks.drop(row["id"])
         except Exception:
             pass
+    # 3D Slides (chet elliklar oynasi): serverda mijoz fayli turmaydi — omborga tushgan tayyor fayl (va ombordan
+    # yuklab berish uchun olingan nusxa) 1 soatdan keyin o'chadi, ish papkalari esa 24 soatdan keyin.
+    removed += await _purge_global3d(now)
     # Ombor yoqilishidan oldin tayyorlangan (hali omborda yo'q) fayllar — har soatda bir nechtadan yuklanadi.
     try:
         await backfill_archive()
@@ -664,6 +667,36 @@ async def purge() -> int:
                 removed += 1
     except OSError:
         pass
+    return removed
+
+
+G3D_LOCAL_HOURS = 1         # 3D Slides: omborga tushgan fayl serverda shuncha turadi
+
+
+async def _purge_global3d(now: float) -> int:
+    removed = 0
+    try:
+        kinds = web_store.LONG_ARCHIVE_KINDS
+        rows = await web_store._rows(
+            f"SELECT id, result_path FROM web_jobs WHERE status = 'done' AND COALESCE(vault_file_id, '') != '' "
+            f"AND kind IN ({', '.join('?' * len(kinds))})", tuple(kinds))
+        for row in rows:
+            path = row.get("result_path") or ""
+            try:
+                if path and os.path.exists(path) and now - os.path.getmtime(path) > G3D_LOCAL_HOURS * 3600:
+                    os.remove(path)
+                    removed += 1
+                    from services import web_decks
+                    web_decks.drop(row["id"])
+            except OSError:
+                pass
+        import services.global3d as g3d
+        from database import global3d as g3d_store
+        waiting = await g3d_store._rows("SELECT upload_id, '{}' AS params FROM g3d_orders WHERE status = 'waiting' "
+                                        "AND created_at > ?", (now - g3d_store.WAIT_TTL,))
+        removed += await asyncio.to_thread(g3d.purge_old, [w["upload_id"] for w in waiting])
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("3D Slides fayllari tozalanmadi: %s", exc)
     return removed
 
 

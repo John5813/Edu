@@ -18,8 +18,14 @@ from typing import Dict, Optional
 
 log = logging.getLogger(__name__)
 
-UPLOAD_LIMIT = 49 * 1024 * 1024        # bot 50 MB gacha fayl yubora oladi
-FETCH_LIMIT = 20 * 1024 * 1024         # bot 20 MB gacha faylni qaytarib ola oladi
+# Oddiy Bot API: 50 MB gacha yuboradi, 20 MB gacha qaytaradi. Mahalliy Bot API server ulangan bo'lsa
+# (TELEGRAM_API_SERVER) — ikkalasi ham 2000 MB (config.TELEGRAM_UPLOAD_LIMIT / TELEGRAM_DOWNLOAD_LIMIT).
+try:
+    from config import TELEGRAM_DOWNLOAD_LIMIT as FETCH_LIMIT, TELEGRAM_UPLOAD_LIMIT as _UP
+    UPLOAD_LIMIT = _UP - 1024 * 1024
+except Exception:                                   # noqa: BLE001 — config yuklanmagan (alohida skript)
+    UPLOAD_LIMIT = 49 * 1024 * 1024
+    FETCH_LIMIT = 20 * 1024 * 1024
 
 
 def chat_id() -> str:
@@ -58,7 +64,7 @@ async def store(job: Dict, path: str, name: str = "") -> str:
     if bot is None or not chat or not path or not os.path.exists(path):
         return ""
     if os.path.getsize(path) > UPLOAD_LIMIT:
-        log.info("Ombor: fayl 50 MB dan katta, yuklanmadi (%s)", job.get("id"))
+        log.info("Ombor: fayl %d MB dan katta, yuklanmadi (%s)", UPLOAD_LIMIT // (1024 * 1024), job.get("id"))
         return ""
     name = name or job.get("result_name") or os.path.basename(path)
     caption = f"🗂 Sayt · {str(job.get('id', ''))[:8]} · {job.get('title') or name}"[:1000]

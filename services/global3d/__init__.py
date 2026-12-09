@@ -10,7 +10,7 @@ Oqim (sayt, `/3d` — alohida havola, o'zbek saytiga ta'sir qilmaydi):
   3. mijoz modelni almashtiradi yoki slayddan olib tashlaydi, to'laydi (kartaga, chek bilan — admin tasdiqlaydi);
   4. `build` — to'liq taqdimot (web_jobs orqali, `web_kinds_global3d`).
 
-Fayllar: `data/global3d/<id>/` — source.pptx, meta.json, before/NN.jpg, sample.jpg, after/NN.jpg.
+Fayllar (24 soat, keyin o'chadi): `data/global3d/<id>/` — original.bin → source.pptx (intake), pages/, meta.json, before/NN.jpg, sample.jpg, after/NN.jpg.
 """
 import asyncio
 import json
@@ -30,7 +30,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 STORE = os.getenv("GLOBAL3D_DIR") or os.path.join(_ROOT, "data", "global3d")
 MAX_BYTES = 60 * 1024 * 1024
 MAX_SLIDES = 60
-KEEP_DAYS = 14
+KEEP_HOURS = 24             # ish papkasi (yuklangan fayl, sahifa rasmlari) serverda shuncha turadi — fayllar saqlanmaydi
 THUMB_W = 960
 _ID = re.compile(r"^[0-9a-f]{32}$")
 _locks: Dict[str, threading.Lock] = {}
@@ -222,48 +222,71 @@ def clean_name(name: str) -> str:
     return (base or "Presentation")[:60]
 
 
-def save_upload(telegram_id: int, data: bytes, filename: str) -> str:
-    """Faylni tekshirib saqlaydi. Qaytaradi: yuklama id si. `UploadError` — tushunarli sabab (inglizcha)."""
-    import zipfile
+ACCEPTED = (".pptx", ".pptm", ".ppsx", ".potx", ".ppt", ".odp", ".key", ".pdf", ".zip", ".html", ".htm",
+            ".png", ".jpg", ".jpeg", ".webp")
 
-    lower = (filename or "").lower()
-    if lower.endswith((".key", ".pdf", ".odp", ".ppt")) and not lower.endswith(".pptx"):
-        raise UploadError("Please upload a PowerPoint file (.pptx). In Canva: Share → Download → PowerPoint. "
-                          "In Google Slides: File → Download → Microsoft PowerPoint (.pptx).", "format")
+
+def save_upload(telegram_id: int, data: bytes, filename: str) -> str:
+    """Faylni qabul qiladi (turi baytlardan aniqlanadi) va ish papkasiga qo'yadi. Har xil turdagi faylni .pptx ga
+    keltirish (`intake`) og'ir — u fonda, tahlilning birinchi bosqichida bajariladi. `UploadError` — tushunarli sabab."""
+    from . import intake
+
     if not data:
         raise UploadError("The file is empty.", "empty")
     if len(data) > MAX_BYTES:
         raise UploadError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.", "too_big")
-    try:
-        with zipfile.ZipFile(io_bytes(data)) as zf:
-            names = set(zf.namelist())
-    except zipfile.BadZipFile:
-        raise UploadError("This is not a valid .pptx file. Please export your slides as PowerPoint (.pptx).", "format")
-    if "ppt/presentation.xml" not in names:
-        raise UploadError("This is not a PowerPoint presentation (.pptx).", "format")
+    kind = intake.sniff(data, filename)
+    if kind == "unknown":
+        raise UploadError("We can't read this file type. Upload a presentation: .pptx, .ppt, .odp, .key, PDF, "
+                          "slide images or HTML.", "format")
     upload_id = uuid.uuid4().hex
     path = folder(upload_id)
     os.makedirs(path, exist_ok=True)
-    with open(os.path.join(path, "source.pptx"), "wb") as fh:
+    with open(os.path.join(path, "original.bin"), "wb") as fh:
         fh.write(data)
-    try:
-        from pptx import Presentation
-
-        prs = Presentation(os.path.join(path, "source.pptx"))
-        count = len(prs.slides)
-    except Exception as exc:                                # noqa: BLE001
-        shutil.rmtree(path, ignore_errors=True)
-        log.warning("Global 3D: PPTX ochilmadi: %s", exc)
-        raise UploadError("We could not open this presentation. Please export it again as .pptx.", "format")
-    if count < 1:
-        shutil.rmtree(path, ignore_errors=True)
-        raise UploadError("The presentation has no slides.", "empty")
-    if count > MAX_SLIDES:
-        shutil.rmtree(path, ignore_errors=True)
-        raise UploadError(f"Up to {MAX_SLIDES} slides per presentation, please.", "too_many")
-    save(upload_id, {"id": upload_id, "owner": int(telegram_id), "name": clean_name(filename), "slides": count,
+    save(upload_id, {"id": upload_id, "owner": int(telegram_id), "name": clean_name(filename), "slides": 0,
+                     "file": os.path.basename(filename or "")[:120], "kind": kind,
                      "created": time.time(), "status": "queued", "stage": "queued", "progress": 2, "error": ""})
     return upload_id
+
+
+def prepare_sync(upload_id: str) -> Dict:
+    """Asl fayl → source.pptx (bir marta). Qaytaradi: {"mode", "kind", "pages"}. `intake.IntakeError` — sabab."""
+    from . import intake
+
+    meta = load(upload_id) or {}
+    base = folder(upload_id)
+    src = os.path.join(base, "source.pptx")
+    if os.path.exists(src):
+        return {"mode": meta.get("mode", "pptx"), "kind": meta.get("kind", "pptx"), "pages": []}
+    with open(os.path.join(base, "original.bin"), "rb") as fh:
+        data = fh.read()
+    work = intake.workdir()
+    try:
+        got = intake.normalize(data, meta.get("file") or "presentation.pptx", work, MAX_SLIDES)
+        count = intake.opens(got.pptx)
+        if not count:
+            raise intake.IntakeError("We could not open this presentation. Please export it again as .pptx or PDF.")
+        if count > MAX_SLIDES:
+            raise intake.IntakeError(f"Up to {MAX_SLIDES} slides per presentation, please.", "too_many")
+        with open(src, "wb") as fh:
+            fh.write(got.pptx)
+        pages = []
+        if got.pages:                                       # rasm rejimi: sahifa rasmlari AI ko'zi uchun saqlanadi
+            keep = os.path.join(base, "pages")
+            os.makedirs(keep, exist_ok=True)
+            for k, page in enumerate(got.pages, 1):
+                dst = os.path.join(keep, f"{k:03d}.png")
+                shutil.copyfile(page, dst)
+                pages.append(dst)
+        update(upload_id, slides=count, mode=got.mode, kind=got.kind)
+        try:
+            os.remove(os.path.join(base, "original.bin"))   # asl nusxa kerak emas — serverda saqlanmaydi
+        except OSError:
+            pass
+        return {"mode": got.mode, "kind": got.kind, "pages": pages}
+    finally:
+        intake.cleanup(work)
 
 
 def io_bytes(data: bytes):
@@ -325,11 +348,33 @@ def analyze_sync(upload_id: str, progress: Callable[[str, int], None]) -> Dict:
 
     from . import planner, slides as sl
 
+    from . import intake
+
+    progress("reading", 6)
+    try:
+        prepared = prepare_sync(upload_id)
+    except intake.IntakeError as exc:
+        return {"ok": False, "error": str(exc), "code": exc.code}
     meta = load(upload_id) or {}
     src = os.path.join(folder(upload_id), "source.pptx")
-    progress("reading", 8)
+    progress("reading", 12)
     prs = Presentation(src)
     W, H, infos = sl.read(prs)
+    if prepared.get("mode") == "image":
+        # Rasm rejimi: slayd matni rasmda — AI ko'zi bilan o'qiladi; slayd rasmi «mazmun» hisoblanadi (fon emas),
+        # bo'sh joy bo'lmasa u bir chetga yig'iladi va yoniga 3D model qo'yiladi.
+        pages = prepared.get("pages") or sorted(
+            os.path.join(folder(upload_id), "pages", f) for f in os.listdir(os.path.join(folder(upload_id), "pages")))
+        progress("reading", 18)
+        texts = intake.read_slides(pages)
+        for info, got in zip(infos, texts):
+            info.title = got.get("title") or info.title
+            info.text = "\n".join(x for x in (got.get("title"), got.get("text")) if x)[:1500]
+            info.has_text = bool(info.text)
+            for block in info.blocks:
+                block.background = False
+                if block.kind == "picture" and not block.text:
+                    block.text = info.text[:600]
     work = tempfile.mkdtemp(prefix="g3d_")
     try:
         pages = render_pages(src, work)
@@ -569,18 +614,28 @@ def render_after(upload_id: str, pptx: str, job_id: str) -> int:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def purge_old() -> int:
-    """KEEP_DAYS dan eski yuklamalar o'chiriladi (tayyor fayl esa web_jobs/omborda qoladi)."""
+def purge_old(keep: Sequence[str] = ()) -> int:
+    """KEEP_HOURS dan eski ish papkalari o'chiriladi: serverda mijoz fayli saqlanmaydi (tayyor fayl — faqat yopiq
+    Telegram guruhida). `keep` — to'lovi tekshirilayotgan buyurtmalar papkasi (tasdiqlangach shundan yig'iladi)."""
     if not os.path.isdir(STORE):
         return 0
-    limit = time.time() - KEEP_DAYS * 86400
+    limit = time.time() - KEEP_HOURS * 3600
+    keep = set(keep or ())
     gone = 0
     for name in os.listdir(STORE):
         path = os.path.join(STORE, name)
         try:
-            if _ID.match(name) and os.path.getmtime(path) < limit:
+            if _ID.match(name) and name not in keep and os.path.getmtime(path) < limit:
                 shutil.rmtree(path, ignore_errors=True)
                 gone += 1
         except OSError:
             pass
+    cut = os.path.join(STORE, "_cut")                       # model rasmlari keshi (mijozniki emas) — 7 kun
+    if os.path.isdir(cut):
+        for name in os.listdir(cut):
+            try:
+                if os.path.getmtime(os.path.join(cut, name)) < time.time() - 7 * 86400:
+                    os.remove(os.path.join(cut, name))
+            except OSError:
+                pass
     return gone
