@@ -1277,11 +1277,18 @@ async def handle_root(request: web.Request) -> web.StreamResponse:
 
     if global3d_api.is_portal_host(request):          # 3d.<domen> — chet elliklar oynasi (o'zbek bosh sahifasi emas)
         return await global3d_api.page(request)
+    leave = bool(request.query.get("uz"))              # /?uz=1 — o'zbek saytiga qaytish (belgi o'chadi)
+    if global3d_api.wants_portal(request) and not leave:
+        # Chet el reklamasidan bir marta kirgan — edufayl.org ga kirsa ham 3D Slides oynasi ochiladi.
+        raise web.HTTPFound("/3d" + (f"?{request.query_string}" if request.query_string else ""))
 
     # Qidiruv tizimlari uchun to'liq manzillar (canonical, og, JSON-LD) — domen so'rovdan olinadi.
     text = versioned_html("index.html").replace("__ORIGIN__", _origin(request))
-    return web.Response(text=text, content_type="text/html", charset="utf-8",
-                        headers={"Cache-Control": "no-cache"})
+    response = web.Response(text=text, content_type="text/html", charset="utf-8",
+                            headers={"Cache-Control": "no-cache"})
+    if leave:
+        response.del_cookie(global3d_api.HOME_COOKIE, path="/")
+    return response
 
 
 def create_web_app() -> web.Application:

@@ -22,6 +22,19 @@ log = logging.getLogger(__name__)
 
 PAGE = "global3d.html"
 SRC_COOKIE = "g3d_src"
+# Chet el reklamasi havolasidan (`/3d?src=...`) yoki `3d.` domenidan bir marta kirgan tashrifchi keyin edufayl.org ga
+# kirsa ham o'zbek bosh sahifasi emas, 3D Slides oynasi ochiladi. `/?uz=1` — belgini olib tashlaydi.
+HOME_COOKIE = "g3d_home"
+HOME_DAYS = 365
+
+
+def remember_portal(request: web.Request, response: web.StreamResponse) -> None:
+    response.set_cookie(HOME_COOKIE, "1", max_age=HOME_DAYS * 86400, samesite="Lax", secure=_api()._secure(request),
+                        path="/", httponly=True)
+
+
+def wants_portal(request: web.Request) -> bool:
+    return request.cookies.get(HOME_COOKIE) == "1"
 _JOB_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -47,6 +60,8 @@ async def page(request: web.Request) -> web.StreamResponse:
     src = re.sub(r"[^\w\-.]", "", request.query.get("src", ""))[:40]
     if src:
         response.set_cookie(SRC_COOKIE, src, max_age=30 * 86400, samesite="Lax", secure=api._secure(request), path="/")
+    if src or is_portal_host(request):
+        remember_portal(request, response)
     return response
 
 
@@ -98,7 +113,10 @@ async def hello(request: web.Request) -> web.Response:
     data = await api._json(request)
     src = str(data.get("src") or request.cookies.get(SRC_COOKIE, ""))
     await store.mark_user(telegram_id, src)
-    return web.json_response({"ok": True, "user": await _user_info(telegram_id)})
+    response = web.json_response({"ok": True, "user": await _user_info(telegram_id)})
+    if src:                          # reklamadan kelgan (manba saqlangan) — keyingi safar ham /3d ochiladi
+        remember_portal(request, response)
+    return response
 
 
 # ─────────────────────────────────────────────────────────────────── yuklash

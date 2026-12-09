@@ -350,6 +350,13 @@ async def web_flow():
         check("kirmagan mijoz yuklasa — kirish oynasi (Google / Telegram)",
               "Telegram" in await page.inner_text("body"))
         check("xatolar yo'q", not errors, errors)
+        print("2b) Reklamadan bir marta kirgan — edufayl.org ham 3D Slides ni ochadi")
+        await page.goto(base + "/")
+        check("edufayl.org → /3d", "/3d" in page.url and await page.locator("#view").count() == 1, page.url)
+        await page.goto(base + "/?uz=1")
+        check("/?uz=1 — o'zbek sayti", "/3d" not in page.url and "3D Slides" not in await page.title(), page.url)
+        await page.goto(base + "/")
+        check("shundan keyin edufayl.org — o'zbek sayti", "/3d" not in page.url, page.url)
         await ctx.close()
 
         print("3) Yuklash → tahlil → slaydlar (kompyuter 1366px)")
