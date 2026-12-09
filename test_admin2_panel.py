@@ -116,7 +116,7 @@ async def main():
     check("holat: kartalar, narxlar, kurslar", "3D Slides" in texts() and "4278" in texts() and "$1" in texts()
           and "$2" in texts() and "$3" in texts(), texts())
     need = {panel.B_VISA, panel.B_HUMO, panel.B_OWNER, panel.B_PRICE, panel.B_NEW, panel.B_MIN, panel.B_RATE,
-            panel.B_RUB, panel.B_KZT, panel.B_FREE, panel.B_STATS, panel.B_LINKS, panel.B_BACK}
+            panel.B_RUB, panel.B_KZT, panel.B_FREE, panel.B_UP, panel.B_STATS, panel.B_LINKS, panel.B_BACK}
     check("pastda hamma tugmalar bor", need <= set(buttons()), buttons())
     await send("/admin2", STRANGER)
     check("admin bo'lmaganga panel ochilmaydi", "huquqi yo'q" in texts() and not buttons(), texts())
@@ -166,6 +166,15 @@ async def main():
     check("o'chirildi", not g3d.free_first() and "g3dfree:on" in inline(), (g3d.free_first(), sent))
     await press("g3dfree:on")
     check("qayta yoqildi", g3d.free_first())
+
+    print("5b) Tayyor taqdimotga 3D qo'shish (saytda yashirin / ko'rinadi)")
+    check("standart — yashirin", not g3d.upgrade_on())
+    await send(panel.B_UP)
+    check("holat va «Ko'rsatish» tugmasi", "yashirin" in texts() and inline() == ["g3dup:on"], (texts(), inline()))
+    await press("g3dup:on")
+    check("saytda ko'rinadi", g3d.upgrade_on() and "g3dup:off" in inline(), (g3d.upgrade_on(), sent))
+    await press("g3dup:off")
+    check("yana yashirildi", not g3d.upgrade_on())
 
     print("6) Statistika, havolalar, orqaga")
     await store.mark_user(901, "meta")

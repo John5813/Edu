@@ -678,12 +678,17 @@ async def _purge_global3d(now: float) -> int:
     try:
         kinds = web_store.LONG_ARCHIVE_KINDS
         rows = await web_store._rows(
-            f"SELECT id, result_path FROM web_jobs WHERE status = 'done' AND COALESCE(vault_file_id, '') != '' "
+            f"SELECT id, title, result_name, result_path, vault_file_id, vault_version FROM web_jobs "
+            f"WHERE status = 'done' AND COALESCE(vault_file_id, '') != '' "
             f"AND kind IN ({', '.join('?' * len(kinds))})", tuple(kinds))
+        from services import web_archive
         for row in rows:
             path = row.get("result_path") or ""
             try:
                 if path and os.path.exists(path) and now - os.path.getmtime(path) > G3D_LOCAL_HOURS * 3600:
+                    # Saytda tahrirlangan, ombordagi nusxa eski: avval yangisi yuklanadi, bo'lmasa fayl qoladi.
+                    if not web_archive.current(row, path) and not await web_archive.ensure(row, path):
+                        continue
                     os.remove(path)
                     removed += 1
                     from services import web_decks

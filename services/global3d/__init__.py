@@ -105,6 +105,13 @@ def new_price_uzs() -> int:
     return to_uzs(new_price_usd())
 
 
+def upgrade_on() -> bool:
+    """«Tayyor taqdimotga 3D qo'shish» saytda ko'rinadimi. Standart — yashirin (kod va API ishlaydi, faqat oynada
+    yo'q): sifati hali yetarli emas. `/admin2` → «⬆️ Tayyor taqdimotga 3D» yoki `/global tayyor on`."""
+    value = (os.getenv("GLOBAL3D_UPGRADE") or _setting("g3d_upgrade") or "0").strip().lower()
+    return value not in ("0", "off", "no", "false")
+
+
 def free_first() -> bool:
     """Har akkauntning birinchi «3D qo'shish» buyurtmasi bepulmi (reklama sinovi uchun; `/global tekin off`)."""
     value = (os.getenv("GLOBAL3D_FREE_FIRST") or _setting("g3d_free") or "1").strip().lower()
@@ -118,7 +125,7 @@ def local_rates() -> Dict[str, float]:
 
 _settings: Dict[str, str] = {}
 SETTING_KEYS = ("g3d_visa", "g3d_humo", "g3d_owner", "g3d_rate", "g3d_price", "g3d_new_price", "g3d_min",
-                "g3d_rub", "g3d_kzt", "g3d_free")
+                "g3d_rub", "g3d_kzt", "g3d_free", "g3d_upgrade")
 
 
 def _setting(key: str) -> str:
@@ -454,7 +461,7 @@ def analyze_sync(upload_id: str, progress: Callable[[str, int], None]) -> Dict:
 
 
 def redesign_on() -> bool:
-    """AI dizayner yoqilganmi (`/global dizayn on|off`; standart — yoqiq)."""
+    """AI dizayner yoqilganmi (`GLOBAL3D_REDESIGN=0` — o'chiq; standart — yoqiq)."""
     value = (_setting("global3d_redesign") or os.getenv("GLOBAL3D_REDESIGN") or "1").strip().lower()
     return value not in ("0", "off", "no", "false")
 

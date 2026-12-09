@@ -33,6 +33,7 @@ B_RATE = "💱 Dollar kursi"
 B_RUB = "🇷🇺 Rubl kursi"
 B_KZT = "🇰🇿 Tenge kursi"
 B_FREE = "🎁 Birinchisi tekin"
+B_UP = "⬆️ Tayyor taqdimotga 3D"
 B_BACK = "⬅️ Asosiy admin panel"
 B_CANCEL = "❌ Bekor qilish"
 OPEN_BUTTON = "🌍 3D Slides paneli"          # asosiy admin panelidan kirish
@@ -53,10 +54,10 @@ FIELDS = {
 
 KEYS = {"visa": "g3d_visa", "humo": "g3d_humo", "uzcard": "g3d_humo", "ega": "g3d_owner", "kurs": "g3d_rate",
         "narx": "g3d_price", "yangi": "g3d_new_price", "min": "g3d_min", "rubl": "g3d_rub", "tenge": "g3d_kzt",
-        "tekin": "g3d_free"}
+        "tekin": "g3d_free", "tayyor": "g3d_upgrade"}
 
 PANEL_BUTTONS = (B_STATUS, B_STATS, B_VISA, B_HUMO, B_OWNER, B_LINKS, B_PRICE, B_NEW, B_MIN, B_RATE, B_RUB, B_KZT,
-                 B_FREE, B_BACK, OPEN_BUTTON)
+                 B_FREE, B_UP, B_BACK, OPEN_BUTTON)
 
 
 class G3dAdmin(StatesGroup):
@@ -69,7 +70,7 @@ def _admin(user_id: int) -> bool:
 
 def panel_keyboard() -> ReplyKeyboardMarkup:
     rows = [(B_STATUS, B_STATS), (B_VISA, B_HUMO), (B_OWNER, B_LINKS), (B_PRICE, B_NEW), (B_MIN, B_RATE),
-            (B_RUB, B_KZT), (B_FREE,), (B_BACK,)]
+            (B_RUB, B_KZT), (B_FREE, B_UP), (B_BACK,)]
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t) for t in row] for row in rows], resize_keyboard=True,
                                input_field_placeholder="3D Slides sozlamalari")
 
@@ -102,7 +103,7 @@ async def apply(word: str, value: str) -> Optional[str]:
         value = re.sub(r"\D", "", value)
         if not value or not 1000 <= int(value) <= 100000:
             return "Kurs: 1 dollar necha so'm (masalan 12800)."
-    elif key == "g3d_free":
+    elif key in ("g3d_free", "g3d_upgrade"):
         value = "0" if value.lower() in ("off", "0", "yo'q", "yoq", "no", "o'chir") else "1"
     else:
         try:
@@ -160,7 +161,8 @@ def status_text() -> str:
         f"3D qo'shish: ${g3d.money(g3d.price_usd())} ({g3d.price_uzs():,} so'm)\n".replace(",", " ")
         + f"Yangi taqdimot: ${g3d.money(g3d.new_price_usd())} ({g3d.new_price_uzs():,} so'm)\n".replace(",", " ")
         + f"Eng kam to'lov: ${g3d.money(g3d.min_topup_usd())}\n"
-        f"Birinchi taqdimot (3D qo'shish) tekin: {'✅ yoqilgan' if g3d.free_first() else '❌ o‘chirilgan'}\n\n"
+        f"Birinchi taqdimot (3D qo'shish) tekin: {'✅ yoqilgan' if g3d.free_first() else '❌ o‘chirilgan'}\n"
+        f"Tayyor taqdimotga 3D qo'shish saytda: {'✅ ko‘rinadi' if g3d.upgrade_on() else '🙈 yashirin'}\n\n"
         "<b>Kurslar</b>\n"
         + f"1$ = {g3d.usd_rate():,} so'm ≈ {rates['rub']:g} ₽ ≈ {rates['kzt']:g} ₸".replace(",", " ")
         + "\n\nO'zgartirish uchun pastdagi tugmani bosing.")
@@ -291,6 +293,47 @@ async def panel_free_toggle(callback: CallbackQuery):
     await callback.answer("Yoqildi" if on else "O'chirildi")
     try:
         await callback.message.edit_text(_free_text(on), parse_mode="HTML", reply_markup=_free_markup(on))
+    except Exception:                                   # noqa: BLE001 — xabar o'zgarmagan bo'lsa
+        pass
+
+
+def _up_markup(on: bool) -> InlineKeyboardMarkup:
+    button = (InlineKeyboardButton(text="🙈 Yashirish", callback_data="g3dup:off") if on
+              else InlineKeyboardButton(text="👁 Saytda ko'rsatish", callback_data="g3dup:on"))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
+def _up_text(on: bool) -> str:
+    return ("⬆️ <b>Tayyor taqdimotga 3D qo'shish</b>\n"
+            "Mijoz o'z taqdimotini yuklaydi, biz unga 3D modellar qo'shamiz. Yashirin bo'lsa saytda faqat «yangi 3D "
+            "taqdimot yaratish» qoladi (kod va eski buyurtmalar ishlayveradi).\n\n"
+            f"Hozir: {'👁 saytda ko‘rinadi' if on else '🙈 yashirin'}")
+
+
+@router.message(F.text == B_UP)
+async def panel_upgrade(message: Message, state: FSMContext):
+    if not _admin(message.from_user.id):
+        return
+    import services.global3d as g3d
+
+    await state.clear()
+    await g3d.load_settings()
+    on = g3d.upgrade_on()
+    await message.answer(_up_text(on), parse_mode="HTML", reply_markup=_up_markup(on))
+
+
+@router.callback_query(F.data.startswith("g3dup:"))
+async def panel_upgrade_toggle(callback: CallbackQuery):
+    if not _admin(callback.from_user.id):
+        await callback.answer()
+        return
+    import services.global3d as g3d
+
+    await apply("tayyor", callback.data.split(":", 1)[1])
+    on = g3d.upgrade_on()
+    await callback.answer("Saytda ko'rinadi" if on else "Yashirildi")
+    try:
+        await callback.message.edit_text(_up_text(on), parse_mode="HTML", reply_markup=_up_markup(on))
     except Exception:                                   # noqa: BLE001 — xabar o'zgarmagan bo'lsa
         pass
 

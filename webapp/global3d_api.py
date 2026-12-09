@@ -81,8 +81,9 @@ async def config_(request: web.Request) -> web.Response:
     from services import world_language
 
     prices = {"upgrade": g3d.money(g3d.price_usd()), "new": g3d.money(g3d.new_price_usd()),
-              "min_topup": g3d.money(g3d.min_topup_usd()), "free_first": g3d.free_first()}
+              "min_topup": g3d.money(g3d.min_topup_usd()), "free_first": g3d.free_first() and g3d.upgrade_on()}
     return web.json_response({"ok": True, "user": user, "prices": prices, "rates": g3d.local_rates(),
+                              "upgrade": g3d.upgrade_on(),
                               "languages": [{"key": english, "label": own} for english, own in world_language.COMMON],
                               "sizes": list(g3d.NEW_SIZES), "cards": g3d.cards(), "owner": g3d.owner(),
                               "google": account_api.google_enabled(), "bot": webapp.BOT_USERNAME or "",
@@ -585,6 +586,94 @@ async def billing(request: web.Request) -> web.Response:
                               "charges": charges}, headers={"Cache-Control": "no-store"})
 
 
+# ───────────────────────────────────────────── yaratilgan 3D taqdimotni saytda tahrirlash (matnlar)
+
+ARCHIVE_DELAY = 120.0          # oxirgi saqlashdan shuncha soniya keyin tahrirlangan fayl omborga qayta yuklanadi
+_archive_tasks: Dict[str, asyncio.Task] = {}
+
+
+async def _own_new_job(request: web.Request):
+    from database import web_store
+
+    telegram_id = await _api()._require(request)
+    job_id = request.match_info["id"]
+    job = await web_store.get_job(job_id, telegram_id) if _JOB_ID.match(job_id or "") else None
+    if not job or job["kind"] != _orders().NEW_KIND:
+        raise web.HTTPNotFound(text='{"ok": false, "error": "Not found", "code": "not_found"}',
+                               content_type="application/json")
+    return telegram_id, job
+
+
+async def deck_open(request: web.Request) -> web.Response:
+    """Tahrirlash oynasi ochilganda: fayl serverda bo'lmasa — yopiq guruhdagi ombordan olinadi, sahifa rasmlari
+    chiziladi. Fayl serverda vaqtincha turadi (1 soatdan keyin yana faqat omborda qoladi)."""
+    from services import web_archive, web_decks, web_jobs
+
+    api = _api()
+    _, job = await _own_new_job(request)
+    if job["status"] != "done":
+        return api._error("The presentation is not ready yet.", 409, "not_ready")
+    path = job.get("result_path") or os.path.join(web_jobs.RESULTS_DIR, f"{job['id']}.pptx")
+    async with web_decks.lock(job["id"]):
+        if not os.path.exists(path):
+            if not job.get("vault_file_id"):
+                return api._error("The file is no longer available.", 410, "gone")
+            if not await web_archive.fetch(job, path):
+                return api._error("The file is too large to open in the editor. You can still download it.",
+                                  413, "too_big")
+            if not job.get("result_path"):
+                from database import web_store
+                await web_store.update_job(job["id"], result_path=path)
+        deck = web_decks.load(job["id"])
+        if not deck or not deck.get("pptx_text"):
+            title = job.get("title") or ""
+            count = await asyncio.to_thread(web_decks.create_view, job["id"], {"topic": title}, path, True)
+            deck = web_decks.load(job["id"]) if count else None
+            if not deck:
+                return api._error("Could not open the editor. Please try again later.", 500, "render")
+        try:
+            os.utime(path)                         # tahrir davomida soatlik tozalash faylni o'chirmaydi
+        except OSError:
+            pass
+    return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck), "title": job.get("title") or "",
+                              "file_name": job.get("result_name") or ""}, headers={"Cache-Control": "no-store"})
+
+
+def _schedule_archive(job_id: str) -> None:
+    """Tahrirdan keyin faylni omborga qayta yuklash — bir necha saqlash bitta yuklash bo'ladi."""
+    old = _archive_tasks.pop(job_id, None)
+    if old and not old.done():
+        old.cancel()
+
+    async def later():
+        from database import web_store
+        from services import web_archive
+        try:
+            await asyncio.sleep(ARCHIVE_DELAY)
+            job = await web_store.get_job(job_id)
+            path = (job or {}).get("result_path") or ""
+            if job and path and os.path.exists(path):
+                await web_archive.ensure(job, path)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:                                 # noqa: BLE001
+            log.warning("Tahrirlangan 3D taqdimot omborga yuklanmadi (%s): %s", job_id, exc)
+        finally:
+            if _archive_tasks.get(job_id) is task:
+                _archive_tasks.pop(job_id, None)
+
+    task = asyncio.ensure_future(later())
+    _archive_tasks[job_id] = task
+
+
+async def deck_texts_save(request: web.Request) -> web.Response:
+    await _own_new_job(request)
+    response = await _api().deck_texts_save(request)
+    if response.status == 200:
+        _schedule_archive(request.match_info["id"])
+    return response
+
+
 def setup(app: web.Application) -> None:
     add = app.router.add_route
     add("GET", "/3d", page)
@@ -602,3 +691,5 @@ def setup(app: web.Application) -> None:
     add("POST", "/api/v1/g3d/new/check", new_check)
     add("POST", "/api/v1/g3d/new", new_create)
     add("GET", "/api/v1/g3d/cut/{id}.png", cutout)
+    add("POST", "/api/v1/g3d/deck/{id}/open", deck_open)
+    add("POST", "/api/v1/g3d/deck/{id}/texts/{n}", deck_texts_save)

@@ -23,6 +23,7 @@ TMP = tempfile.mkdtemp()
 os.environ["GLOBAL3D_DIR"] = os.path.join(TMP, "store")
 MODELS = os.path.join(TMP, "models")
 os.environ["KATALOG3D_DIR"] = MODELS
+os.environ["GLOBAL3D_UPGRADE"] = "1"      # 2–8 bo'limlar: «tayyor taqdimotga 3D» ko'rinadi; 10-bo'limda — yashirin
 
 FAILS = []
 
@@ -153,6 +154,18 @@ class FakeBot:
 
     async def send_message(self, chat_id, text, **kw):
         self.n += 1; item = Sent(chat_id, text, kw, self.n); self.sent.append(item); return item
+
+    async def send_document(self, chat_id, document, **kw):         # yopiq guruh (ombor)
+        self.n += 1; self.vault = getattr(self, "vault", {})
+        self.vault[f"vault-{self.n}"] = open(document.path, "rb").read()
+        return types.SimpleNamespace(document=types.SimpleNamespace(file_id=f"vault-{self.n}"), message_id=self.n)
+
+    async def get_file(self, file_id):
+        return types.SimpleNamespace(file_size=len(self.vault[file_id]), file_path=file_id)
+
+    async def download_file(self, file_path, destination):
+        with open(destination, "wb") as f:
+            f.write(self.vault[file_path])
 
 
 async def fake_copy(self, bot, admin_id, silent=False):
@@ -445,6 +458,8 @@ async def web_flow():
         await ctx3.close()
         await ctx.close()
 
+        await only_create(page_for, base, bot)
+
         print("9) O'zbek saytiga ta'sir yo'q")
         ctx, page, _ = await page_for({"width": 1200, "height": 800}, None)
         from webapp.api import _catalog
@@ -463,6 +478,117 @@ async def web_flow():
             cfg = await r.json()
         check("config: narxlar va kartalar", cfg["prices"]["upgrade"] == "1" and cfg["prices"]["new"] == "2" and len(cfg["cards"]) == 3, cfg)
     await runner.cleanup()
+
+
+async def only_create(page_for, base, bot):
+    from pptx import Presentation
+    from database import web_store
+    from services import web_archive
+    from webapp import global3d_api
+
+    print("10) Faqat «yangi 3D taqdimot» (tayyor taqdimotga 3D yashirin), matnni tahrirlash, «tayyor» eslatmasi")
+    os.environ.pop("GLOBAL3D_UPGRADE", None)
+    os.environ["WEB_ARCHIVE_CHAT_ID"] = "-1001"
+    global3d_api.ARCHIVE_DELAY = 0.2
+    carol = await web_accounts.create_web_user("google", "sub-3", "carol@example.com", "Carol", "en")
+    await Database.update_user_balance(carol, g3d.new_price_uzs())
+    ctx, page, errors = await page_for({"width": 1366, "height": 900}, carol)
+    await page.goto(base + "/3d")
+    await page.wait_for_selector("#newform")
+    view = await page.inner_text("#view")
+    check("bosh sahifada faqat yaratish formasi (yuklash va rejim kartalari yo'q)",
+          await page.locator("#drop").count() == 0 and await page.locator(".g-mode").count() == 0
+          and "Add 3D" not in view and "Create a presentation" in view, view[:400])
+    check("narxlarda faqat yangi taqdimot", await page.locator(".g-price").count() == 1)
+    cfg = await page.evaluate("async () => (await (await fetch('/api/v1/g3d/config')).json())")
+    check("config: upgrade=false, «birinchisi tekin» ko'rsatilmaydi", cfg["upgrade"] is False and not cfg["prices"]["free_first"], cfg)
+    await page.screenshot(path=os.path.join(TMP, "create_home.png"))
+    await page.goto(base + "/3d#/up"); await page.wait_for_selector("#newform")
+    check("eski #/up havolasi ham yaratish formasini ochadi", await page.locator("#drop").count() == 0)
+    await page.goto(base + "/3d#/help"); await page.wait_for_selector(".g-faq")
+    hv = await page.inner_text("#view")
+    check("«Help»: Canva ko'rsatmasi yo'q, fayl faqat yuklab olinishi aytiladi", "Canva" not in hv and "How do I get the file?" in hv, hv[:300])
+
+    await page.goto(base + "/3d#/new"); await page.wait_for_selector("#newform")
+    await page.fill("#n-topic", "Volcanoes")
+    await page.click("#n-create")
+    await page.wait_for_selector("#n-pages img", timeout=60000)
+    done = await page.inner_text("#view")
+    check("tayyor: «faqat yuklab olinadi, Telegram/pochta yo'q» eslatmasi", "can’t send it by Telegram" in done, done[:500])
+    check("tayyor: «Edit text» tugmasi", await page.locator(".g-ready a[href^='#/e/']").count() == 1)
+    await page.screenshot(path=os.path.join(TMP, "create_done.png"), full_page=True)
+    job = [j for j in await web_store.list_jobs(carol, 5) if j["kind"] == "global3d_new"][0]
+    path = job["result_path"]
+    check("tayyor fayl omborga (yopiq guruhga) yuklandi", (job.get("vault_file_id") or "").startswith("vault-"), job.get("vault_file_id"))
+
+    # Tahrirlash: sahifa rasmlari serverdan o'chgan (1 soatdan keyin) bo'lsa ham qaytadan chiziladi
+    from services import web_decks
+    web_decks.drop(job["id"])
+    await page.click(".g-ready a[href^='#/e/']")
+    await page.wait_for_selector("#ed-fields textarea", timeout=60000)
+    check("tahrirlash oynasi: hamma slaydlar kichik rasmda", await page.locator(".g-ed-th").count() == web_decks.load(job["id"])["count"])
+    first = await page.input_value("#ed-fields textarea")
+    check("1-slayd matni ko'rinadi", "Ancient Egypt" in first, first)
+    check("saqlash tugmasi o'zgarishsiz — o'chiq", await page.is_disabled("#ed-save"))
+    await page.fill("#ed-fields textarea", "Volcanoes of the World")
+    await page.click("#ed-save")
+    await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=60000)
+    got = [sh.text_frame.text for sh in Presentation(path).slides[0].shapes if sh.has_text_frame]
+    check("PPTX dagi matn almashdi", "Volcanoes of the World" in got and not any("Ancient Egypt" in x for x in got), got)
+    check("slayd rasmi yangi versiya bilan", "?v=2" in await page.get_attribute("#ed-img", "src"))
+    await page.screenshot(path=os.path.join(TMP, "editor_desktop.png"))
+    await page.click(".g-ed-th[data-n='2']")
+    await page.wait_for_function("document.querySelector('#ed-h').textContent.includes('2')")
+    check("2-slaydga o'tdi (manzil #/e/<id>/2)", page.url.endswith(f"#/e/{job['id']}/2"), page.url)
+    for _ in range(50):
+        fresh = await web_store.get_job(job["id"])
+        if web_archive.current(fresh, path):
+            break
+        await asyncio.sleep(0.1)
+    check("tahrirlangan fayl omborga qayta yuklandi", web_archive.current(fresh, path) and fresh["vault_file_id"] != job["vault_file_id"],
+          (fresh.get("vault_file_id"), job.get("vault_file_id")))
+    bad = await page.evaluate("async (id) => (await fetch('/api/v1/g3d/deck/' + id + '/open', {method: 'POST'})).status",
+                              [j for j in await web_store.list_jobs(carol, 5)][0]["id"][::-1])
+    check("noto'g'ri/begona taqdimot — 404", bad == 404, bad)
+
+    # Soatlik tozalash: ombordagi nusxa eski bo'lsa (tahrir hali yuklanmagan) fayl o'chirilmaydi
+    old = __import__("time").time() - 7200
+    await web_store.update_job(job["id"], vault_version="old")
+    os.environ.pop("WEB_ARCHIVE_CHAT_ID")
+    os.utime(path, (old, old))
+    await web_jobs._purge_global3d(__import__("time").time())
+    check("tozalash: tahrirlangan, omborga yuklanmagan fayl qoldi", os.path.exists(path))
+    os.environ["WEB_ARCHIVE_CHAT_ID"] = "-1001"
+    await web_jobs._purge_global3d(__import__("time").time())
+    check("tozalash: avval omborga yuklab, keyin serverdan o'chirdi", not os.path.exists(path)
+          and web_archive.current(await web_store.get_job(job["id"]), path))
+
+    # «Tayyor» qatori: kutilayotgan taqdimot tayyor bo'lsa — har sahifada yuklab olish taklifi
+    upload = job["params"] if isinstance(job["params"], dict) else json.loads(job["params"] or "{}")
+    await page.evaluate("(u) => localStorage.setItem('g3d_pend', JSON.stringify({[u]: {t: 'Volcanoes', at: Date.now()}}))", upload.get("upload"))
+    await page.goto(base + "/3d#/my"); await page.wait_for_selector(".g-fcard")
+    check("«My files»: Edit tugmasi va yuklab olish eslatmasi", await page.locator(".g-fcard a[href^='#/e/']").count() == 1
+          and "can’t send it by Telegram" in await page.inner_text("#view"))
+    await page.goto(base + "/3d#/help"); await page.wait_for_selector(".g-faq")
+    check("boshqa sahifada «tayyor — yuklab oling» qatori", "is ready" in await page.inner_text("#g3d-ready"))
+    await page.screenshot(path=os.path.join(TMP, "ready_banner.png"))
+    await page.click(".g-rbar-x")
+    check("× bosilganda qator yopildi", await page.locator(".g-rbar").count() == 0)
+    await ctx.close()
+    check("xatolar yo'q", not errors, errors)
+
+    ctx, page, errors = await page_for({"width": 390, "height": 844}, carol)
+    await page.goto(base + f"/3d#/e/{job['id']}")
+    await page.wait_for_selector("#ed-fields textarea", timeout=60000)
+    check("telefonda: fayl ombordan qaytarildi va tahrirlash ochildi", os.path.exists(path))
+    width = await page.evaluate("document.documentElement.scrollWidth")
+    check("telefonda tahrirlash oynasi sig'adi", width <= 392, width)
+    await page.screenshot(path=os.path.join(TMP, "editor_phone.png"), full_page=True)
+    await page.goto(base + "/3d"); await page.wait_for_selector("#newform")
+    await page.screenshot(path=os.path.join(TMP, "create_home_phone.png"), full_page=True)
+    check("xatolar yo'q (telefon)", not errors, errors)
+    await ctx.close()
+    os.environ.pop("WEB_ARCHIVE_CHAT_ID", None)
 
 
 async def main():

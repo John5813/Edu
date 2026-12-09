@@ -355,6 +355,111 @@
       h_contact: 'Savolingiz qoldimi?', h_tg: 'Bizga Telegram’da yozing', help_link: 'Savol va javoblar', ws_back: 'Fayllarim'
   };
   T.uz = UZ;
+
+  // Faqat «yangi 3D taqdimot yaratish» rejimi (tayyor taqdimotga 3D qo'shish yashirin), tahrirlash va eslatmalar.
+  var Z = {
+    en: {
+      c_kicker: 'AI presentations with real 3D models', c_h1: 'Create a presentation <em>in 3D</em>',
+      c_lead: 'Write a topic — AI writes the slides in any language and adds real rotating 3D models that match each slide.',
+      c_p1: 'Ready in 5–10 minutes — edit the text right here', c_p2: 'Real 3D models matched to every slide’s topic', c_p3: 'Any language — English, Español, Türkçe, Polski…',
+      c_cap: 'A slide from a 3D presentation. In PowerPoint the model rotates and moves on to the next slide.',
+      c_s1b: 'Write your topic', c_s1p: 'Choose the language and the number of slides. Check the topic for free — you will see which 3D models we found.',
+      c_s2b: 'AI builds the deck', c_s2p: 'AI writes the slides and adds fitting 3D models, labels and Morph transitions. It takes 5–10 minutes.',
+      c_s3b: 'Edit & download', c_s3p: 'Fix any text right here on the site, then download the .pptx to your phone or computer.',
+      c_q1: 'Can I change the text?', c_a1: 'Yes. Open the presentation and press “Edit text”: change any title or line, save, then download the file again. 3D models and transitions stay in place. You can also edit everything in PowerPoint.',
+      c_q4: 'What if no model fits my topic?', c_a4: 'Press “Check topic — free” before paying: you will see the 3D models we found. If there are none, you pay nothing.',
+      c_q6: 'How do I get the file?', c_a6: 'Only by downloading it here: press “Download .pptx” and save it to your phone or computer. We cannot send it by Telegram or email. Every presentation stays in “My files” for a year — you can download it again any time.',
+      foot_c: 'AI writes the slides; 3D models come from open museum and Sketchfab collections (CC0 / CC BY) — authors are credited on the last slide.',
+      dl_note: '📥 <b>Download the file to your phone or computer.</b> We can’t send it by Telegram or email — it is only here. It stays in “My files” for a year, so you can download it again any time.',
+      ed_btn: 'Edit text', ed_t: 'Edit text', ed_sub: 'Change any text on the slides. 3D models, pictures and transitions stay as they are.',
+      ed_open: 'Opening the editor…', ed_slide: 'Slide {n}', ed_save: 'Save changes', ed_saving: 'Saving…',
+      ed_saved: '✓ Saved. Press “Download” to get the updated file.', ed_none: 'There is no text to edit on this slide.',
+      ed_k_title: 'Title', ed_k_text: 'Text', ed_k_label: 'Label', ed_dl: 'Download updated .pptx', ed_back: 'Back',
+      ed_unsaved: 'You have unsaved changes on this slide. Leave without saving?',
+      ed_err: 'Could not save. Reload the page and try again.', ed_rate: 'Too many saves. Please wait a minute.',
+      ed_big: 'This file is too large to edit on the site. You can still download it and edit it in PowerPoint.',
+      ed_gone: 'This file is no longer available.', ed_3d: '3D models are shown as pictures here — in PowerPoint they rotate.',
+      nt_t: 'Your 3D presentation is ready', nt_b: '“{t}” — open the site to download it.', nt_banner: '🎉 “{t}” is ready!',
+      nt_ask: '🔔 Notify me when it’s ready', nt_on: '🔔 We will notify you in this browser when it’s ready.',
+      nt_close: 'You can close this page — when it’s ready the file will be waiting in “My files”.'
+    },
+    ru: {
+      c_kicker: 'ИИ-презентации с настоящими 3D-моделями', c_h1: 'Создайте презентацию <em>в 3D</em>',
+      c_lead: 'Напишите тему — ИИ напишет слайды на любом языке и добавит настоящие вращающиеся 3D-модели под каждый слайд.',
+      c_p1: 'Готово за 5–10 минут — текст можно править прямо здесь', c_p2: 'Настоящие 3D-модели под тему каждого слайда', c_p3: 'Любой язык — русский, English, Español, Türkçe…',
+      c_cap: 'Слайд 3D-презентации. В PowerPoint модель вращается и переходит на следующий слайд.',
+      c_s1b: 'Напишите тему', c_s1p: 'Выберите язык и число слайдов. Проверьте тему бесплатно — увидите, какие 3D-модели мы нашли.',
+      c_s2b: 'ИИ собирает презентацию', c_s2p: 'ИИ пишет слайды и добавляет подходящие 3D-модели, подписи и переходы Morph. Это 5–10 минут.',
+      c_s3b: 'Правьте и скачивайте', c_s3p: 'Исправьте любой текст прямо на сайте и скачайте .pptx на телефон или компьютер.',
+      c_q1: 'Можно изменить текст?', c_a1: 'Да. Откройте презентацию и нажмите «Изменить текст»: исправьте любой заголовок или строку, сохраните и скачайте файл заново. 3D-модели и переходы останутся на месте. Можно править и в PowerPoint.',
+      c_q4: 'А если модели под мою тему нет?', c_a4: 'Нажмите «Проверить тему — бесплатно» до оплаты: вы увидите найденные 3D-модели. Если их нет, вы ничего не платите.',
+      c_q6: 'Как получить файл?', c_a6: 'Только скачав его здесь: нажмите «Скачать .pptx» и сохраните на телефон или компьютер. Отправить его в Telegram или на почту мы не можем. Каждая презентация хранится в «Мои файлы» год — скачать заново можно в любое время.',
+      foot_c: 'Слайды пишет ИИ; 3D-модели — из открытых коллекций музеев и Sketchfab (CC0 / CC BY), авторы указаны на последнем слайде.',
+      dl_note: '📥 <b>Скачайте файл на телефон или компьютер.</b> Отправить его в Telegram или на почту мы не можем — он есть только здесь. Файл хранится в «Мои файлы» год, скачать заново можно в любое время.',
+      ed_btn: 'Изменить текст', ed_t: 'Изменить текст', ed_sub: 'Измените любой текст на слайдах. 3D-модели, картинки и переходы останутся как есть.',
+      ed_open: 'Открываем редактор…', ed_slide: 'Слайд {n}', ed_save: 'Сохранить', ed_saving: 'Сохраняем…',
+      ed_saved: '✓ Сохранено. Нажмите «Скачать», чтобы получить обновлённый файл.', ed_none: 'На этом слайде нет текста для правки.',
+      ed_k_title: 'Заголовок', ed_k_text: 'Текст', ed_k_label: 'Подпись', ed_dl: 'Скачать обновлённый .pptx', ed_back: 'Назад',
+      ed_unsaved: 'На этом слайде есть несохранённые изменения. Уйти без сохранения?',
+      ed_err: 'Не удалось сохранить. Обновите страницу и попробуйте снова.', ed_rate: 'Слишком часто. Подождите минуту.',
+      ed_big: 'Файл слишком большой для правки на сайте. Его можно скачать и изменить в PowerPoint.',
+      ed_gone: 'Этот файл больше недоступен.', ed_3d: 'Здесь 3D-модели показаны картинками — в PowerPoint они вращаются.',
+      nt_t: 'Ваша 3D-презентация готова', nt_b: '«{t}» — откройте сайт, чтобы скачать.', nt_banner: '🎉 «{t}» готова!',
+      nt_ask: '🔔 Уведомить, когда будет готово', nt_on: '🔔 Мы уведомим вас в этом браузере, когда будет готово.',
+      nt_close: 'Страницу можно закрыть — готовый файл будет ждать в «Мои файлы».'
+    },
+    kk: {
+      c_kicker: 'Нағыз 3D модельдері бар AI презентациялар', c_h1: 'Презентацияны <em>3D-да</em> жасаңыз',
+      c_lead: 'Тақырып жазыңыз — AI слайдтарды кез келген тілде жазып, әр слайдқа сай айналатын нағыз 3D модельдер қосады.',
+      c_p1: '5–10 минутта дайын — мәтінді осы жерде түзетуге болады', c_p2: 'Әр слайдтың тақырыбына сай нағыз 3D модельдер', c_p3: 'Кез келген тіл — қазақша, русский, English, Türkçe…',
+      c_cap: '3D презентацияның слайды. PowerPoint-та модель айналып, келесі слайдқа өтеді.',
+      c_s1b: 'Тақырып жазыңыз', c_s1p: 'Тіл мен слайд санын таңдаңыз. Тақырыпты тегін тексеріңіз — қандай 3D модельдер табылғанын көресіз.',
+      c_s2b: 'AI презентацияны жинайды', c_s2p: 'AI слайдтарды жазып, лайықты 3D модельдер, жазулар мен Morph ауысуларын қосады. 5–10 минут.',
+      c_s3b: 'Түзетіп, жүктеп алыңыз', c_s3p: 'Кез келген мәтінді сайтта түзетіп, .pptx файлын телефонға немесе компьютерге жүктеңіз.',
+      c_q1: 'Мәтінді өзгертуге бола ма?', c_a1: 'Иә. Презентацияны ашып, «Мәтінді өзгерту» басыңыз: кез келген тақырыпты не жолды түзетіп, сақтаңыз да файлды қайта жүктеңіз. 3D модельдер мен ауысулар орнында қалады. PowerPoint-та да түзетуге болады.',
+      c_q4: 'Тақырыбыма модель болмаса ше?', c_a4: 'Төлемге дейін «Тақырыпты тексеру — тегін» басыңыз: табылған 3D модельдерді көресіз. Жоқ болса, ештеңе төлемейсіз.',
+      c_q6: 'Файлды қалай аламын?', c_a6: 'Тек осы жерден жүктеп алу арқылы: «.pptx жүктеу» басып, телефонға немесе компьютерге сақтаңыз. Оны Telegram-ға немесе поштаға жібере алмаймыз. Әр презентация «Файлдарым» бөлімінде бір жыл сақталады — кез келген уақытта қайта жүктей аласыз.',
+      foot_c: 'Слайдтарды AI жазады; 3D модельдер — мұражайлар мен Sketchfab ашық жинақтарынан (CC0 / CC BY), авторлары соңғы слайдта.',
+      dl_note: '📥 <b>Файлды телефонға немесе компьютерге жүктеп алыңыз.</b> Оны Telegram-ға немесе поштаға жібере алмаймыз — ол тек осында. Файл «Файлдарым» бөлімінде бір жыл сақталады, қайта жүктей аласыз.',
+      ed_btn: 'Мәтінді өзгерту', ed_t: 'Мәтінді өзгерту', ed_sub: 'Слайдтардағы кез келген мәтінді өзгертіңіз. 3D модельдер, суреттер мен ауысулар өзгермейді.',
+      ed_open: 'Редактор ашылуда…', ed_slide: '{n}-слайд', ed_save: 'Сақтау', ed_saving: 'Сақталуда…',
+      ed_saved: '✓ Сақталды. Жаңартылған файлды алу үшін «Жүктеу» басыңыз.', ed_none: 'Бұл слайдта түзететін мәтін жоқ.',
+      ed_k_title: 'Тақырып', ed_k_text: 'Мәтін', ed_k_label: 'Жазу', ed_dl: 'Жаңартылған .pptx жүктеу', ed_back: 'Артқа',
+      ed_unsaved: 'Бұл слайдта сақталмаған өзгерістер бар. Сақтамай шығасыз ба?',
+      ed_err: 'Сақтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз.', ed_rate: 'Тым жиі. Бір минут күтіңіз.',
+      ed_big: 'Файл сайтта түзету үшін тым үлкен. Оны жүктеп алып, PowerPoint-та өзгертуге болады.',
+      ed_gone: 'Бұл файл енді қолжетімсіз.', ed_3d: 'Мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады.',
+      nt_t: '3D презентацияңыз дайын', nt_b: '«{t}» — жүктеу үшін сайтты ашыңыз.', nt_banner: '🎉 «{t}» дайын!',
+      nt_ask: '🔔 Дайын болғанда хабарлау', nt_on: '🔔 Дайын болғанда осы браузерде хабарлаймыз.',
+      nt_close: 'Бетті жабуға болады — дайын файл «Файлдарым» бөлімінде күтеді.'
+    },
+    uz: {
+      c_kicker: 'Haqiqiy 3D modelli AI taqdimotlar', c_h1: 'Taqdimotni <em>3D da</em> yarating',
+      c_lead: "Mavzu yozing — AI slaydlarni istalgan tilda yozadi va har slaydga mos aylanadigan haqiqiy 3D modellar qo'shadi.",
+      c_p1: "5–10 daqiqada tayyor — matnni shu yerda tahrirlaysiz", c_p2: 'Har slayd mavzusiga mos haqiqiy 3D modellar', c_p3: 'Istalgan til — English, Español, Türkçe, Polski…',
+      c_cap: "3D taqdimotdan slayd. PowerPoint'da model aylanadi va keyingi slaydga o'tadi.",
+      c_s1b: 'Mavzu yozing', c_s1p: "Til va slaydlar sonini tanlang. Mavzuni tekin tekshiring — qaysi 3D modellar topilganini ko'rasiz.",
+      c_s2b: 'AI taqdimotni yig‘adi', c_s2p: "AI slaydlarni yozadi, mos 3D modellar, yozuvlar va Morph o'tishlarini qo'shadi. 5–10 daqiqa.",
+      c_s3b: 'Tahrirlang va yuklab oling', c_s3p: "Istalgan matnni shu saytda tuzating, so'ng .pptx ni telefon yoki kompyuteringizga yuklab oling.",
+      c_q1: "Matnni o'zgartirsa bo'ladimi?", c_a1: "Ha. Taqdimotni ochib «Matnni tahrirlash» ni bosing: istalgan sarlavha yoki qatorni o'zgartiring, saqlang va faylni qayta yuklab oling. 3D modellar va o'tishlar joyida qoladi. PowerPoint'da ham tahrirlash mumkin.",
+      c_q4: 'Mavzuimga model topilmasa-chi?', c_a4: "To'lovdan oldin «Mavzuni tekshirish — tekin» ni bosing: topilgan 3D modellarni ko'rasiz. Topilmasa, hech narsa to'lamaysiz.",
+      c_q6: 'Faylni qanday olaman?', c_a6: "Faqat shu yerdan yuklab olib: «.pptx yuklab olish» ni bosing va telefon yoki kompyuteringizga saqlang. Uni Telegram yoki pochta orqali yubora olmaymiz. Har taqdimot «Fayllarim»da bir yil turadi — istagan paytda qayta yuklab olasiz.",
+      foot_c: "Slaydlarni AI yozadi; 3D modellar muzeylar va Sketchfab'ning ochiq to'plamlaridan (CC0 / CC BY) — mualliflar oxirgi slaydda.",
+      dl_note: "📥 <b>Faylni telefon yoki kompyuteringizga yuklab oling.</b> Uni Telegram yoki pochta orqali yubora olmaymiz — u faqat shu yerda. Fayl «Fayllarim»da bir yil turadi, istagan paytda qayta yuklab olasiz.",
+      ed_btn: 'Matnni tahrirlash', ed_t: 'Matnni tahrirlash', ed_sub: "Slaydlardagi istalgan matnni o'zgartiring. 3D modellar, rasmlar va o'tishlar o'z holicha qoladi.",
+      ed_open: 'Tahrirlash oynasi ochilmoqda…', ed_slide: '{n}-slayd', ed_save: 'Saqlash', ed_saving: 'Saqlanmoqda…',
+      ed_saved: "✓ Saqlandi. Yangilangan faylni olish uchun «Yuklab olish» ni bosing.", ed_none: "Bu slaydda tahrirlanadigan matn yo'q.",
+      ed_k_title: 'Sarlavha', ed_k_text: 'Matn', ed_k_label: 'Yozuv', ed_dl: 'Yangilangan .pptx ni yuklab olish', ed_back: 'Orqaga',
+      ed_unsaved: "Bu slaydda saqlanmagan o'zgarishlar bor. Saqlamasdan chiqasizmi?",
+      ed_err: "Saqlab bo'lmadi. Sahifani yangilab, qayta urinib ko'ring.", ed_rate: 'Juda tez-tez. Bir daqiqa kuting.',
+      ed_big: "Fayl saytda tahrirlash uchun juda katta. Uni yuklab olib, PowerPoint'da o'zgartirishingiz mumkin.",
+      ed_gone: 'Bu fayl endi mavjud emas.', ed_3d: "Bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi.",
+      nt_t: '3D taqdimotingiz tayyor', nt_b: '«{t}» — yuklab olish uchun saytni oching.', nt_banner: '🎉 «{t}» tayyor!',
+      nt_ask: '🔔 Tayyor bo‘lganda xabar berish', nt_on: '🔔 Tayyor bo‘lganda shu brauzerda xabar beramiz.',
+      nt_close: "Sahifani yopsangiz bo'ladi — tayyor fayl «Fayllarim»da kutadi."
+    }
+  };
+  Object.keys(Z).forEach(function (k) { Object.keys(Z[k]).forEach(function (n) { T[k][n] = Z[k][n]; }); });
   var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
   if (!T[lang]) lang = ({ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
   function t(k, v) {
@@ -383,7 +488,10 @@
 
   function applyStatic() {
     document.documentElement.lang = lang;
-    $$('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
+    $$('[data-t]').forEach(function (el) {
+      var k = el.getAttribute('data-t');
+      el.textContent = t(k === 'foot' && !upOn() ? 'foot_c' : k);
+    });
     $$('[data-l]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-l') === lang); });
   }
   document.addEventListener('click', function (e) {
@@ -392,6 +500,9 @@
     lang = b.getAttribute('data-l'); localStorage.setItem('g3d_lang', lang); applyStatic(); route();
   });
 
+  // Tayyor taqdimotga 3D qo'shish saytda ko'rinadimi (admin: /admin2 → «Tayyor taqdimotga 3D»). Standart — yashirin.
+  function upOn() { return !!(state.cfg && state.cfg.upgrade); }
+  function ct(k, v) { return t(upOn() ? k : 'c_' + k, v); }
   function money(v) { v = +v || 0; return v % 1 ? v.toFixed(2) : String(v); }
   function initials(u) { var n = (u.name || u.email || '?').trim(); return n.charAt(0).toUpperCase(); }
   function day(ts) {
@@ -541,6 +652,7 @@
       return signIn(function () { route(); });
     }
     btn.disabled = true;
+    askNotify();
     checkTopic().then(function (c) {
       if (!c || c.error || !c.fits) { btn.disabled = false; return; }
       api('/g3d/new', {method: 'POST', json: data}).then(function (d) {
@@ -557,27 +669,33 @@
   function home() {
     var cfg = state.cfg || {prices: {}, max_mb: 60};
     var pr = cfg.prices || {};
-    var prices = '<div class="g-card g-price">' + (pr.free_first ? '<span class="g-free">' + t('p_free') + '</span>' : '') + '<div class="v">$' + pr.upgrade + '</div><b>' + t('p_up_t') + '</b><div class="s">' + t('p_up_s') + '</div></div>' +
+    var up = upOn();
+    if (!up) state.mode = 'new';
+    var prices = (up ? '<div class="g-card g-price">' + (pr.free_first ? '<span class="g-free">' + t('p_free') + '</span>' : '') + '<div class="v">$' + pr.upgrade + '</div><b>' + t('p_up_t') + '</b><div class="s">' + t('p_up_s') + '</div></div>' : '') +
       '<div class="g-card g-price"><div class="v">$' + pr['new'] + '</div><b>' + t('p_new_t') + '</b><div class="s">' + t('p_new_s') + '</div></div>';
+    var demo = up ? '<div class="g-ba" id="ba"><img src="/static/g3d/before.jpg" alt="" width="1280" height="720"><img class="g-after" src="/static/g3d/after.jpg" alt="" width="1280" height="720">' +
+      '<span class="g-tag l">' + t('before') + '</span><span class="g-tag r">' + t('after') + '</span><span class="g-handle"></span>' +
+      '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div>'
+      : '<div class="g-ba g-demo"><img src="/static/g3d/after.jpg" alt="" width="1280" height="720"><span class="g-tag r">3D</span></div><div class="g-cap">' + t('c_cap') + '</div>';
     view.innerHTML =
       '<section class="g-hero"><div class="g-wrap g-hero-grid"><div>' +
-      '<span class="g-kicker">' + (freeNow() ? '🎁 ' + t('kick_free') : '✦ ' + t('kicker')) + '</span><h1 class="g-h1">' + t('h1') + '</h1><p class="g-lead">' + t('lead') + '</p>' +
-      '<div class="g-modes">' + modeCard('up') + modeCard('new') + '</div>' +
+      '<span class="g-kicker">' + (freeNow() ? '🎁 ' + t('kick_free') : '✦ ' + ct('kicker')) + '</span><h1 class="g-h1">' + ct('h1') + '</h1><p class="g-lead">' + ct('lead') + '</p>' +
+      (up ? '<div class="g-modes">' + modeCard('up') + modeCard('new') + '</div>' : '') +
       '<div class="g-panel">' + (state.mode === 'new' ? newPanel(cfg) : upPanel(cfg)) + '</div><div id="up-state"></div></div>' +
-      '<div><div class="g-ba" id="ba"><img src="/static/g3d/before.jpg" alt="" width="1280" height="720"><img class="g-after" src="/static/g3d/after.jpg" alt="" width="1280" height="720">' +
-      '<span class="g-tag l">' + t('before') + '</span><span class="g-tag r">' + t('after') + '</span><span class="g-handle"></span>' +
-      '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div>' +
-      '<ul class="g-points" style="margin-top:16px"><li>' + t('p1') + '</li><li>' + t('p2') + '</li><li>' + t('p3') + '</li></ul></div></div></section>' +
+      '<div>' + demo +
+      '<ul class="g-points" style="margin-top:16px"><li>' + ct('p1') + '</li><li>' + ct('p2') + '</li><li>' + ct('p3') + '</li></ul></div></div></section>' +
       '<section class="g-sec g-sec-how"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
-      [1, 2, 3].map(function (n) { return '<div class="g-card g-step"><span class="g-num">' + n + '</span><b>' + t('s' + n + 'b') + '</b><p>' + t('s' + n + 'p') + '</p></div>'; }).join('') +
+      [1, 2, 3].map(function (n) { return '<div class="g-card g-step"><span class="g-num">' + n + '</span><b>' + ct('s' + n + 'b') + '</b><p>' + ct('s' + n + 'p') + '</p></div>'; }).join('') +
       '</div></div></section>' +
-      '<section class="g-sec g-sec-price"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices two">' + prices + '</div>' +
+      '<section class="g-sec g-sec-price"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices' + (up ? ' two' : ' one') + '">' + prices + '</div>' +
       '<p class="g-note" style="margin-top:8px">' + t('topup_note', {m: pr.min_topup}) + '</p></div></section>' +
       '<div class="g-wrap"><a class="g-helplink" href="#/help">❔ ' + t('help_link') + ' →</a></div>';
     var ba = $('#ba');
-    var range = $('input', ba);
-    function cut() { ba.style.setProperty('--cut', range.value + '%'); }
-    range.addEventListener('input', cut); cut();
+    if (ba) {
+      var range = $('input', ba);
+      var cut = function () { ba.style.setProperty('--cut', range.value + '%'); };
+      range.addEventListener('input', cut); cut();
+    }
     $$('.g-mode').forEach(function (b) {
       b.addEventListener('click', function () {
         if (state.mode === 'new') readForm();
@@ -708,28 +826,35 @@
     var st = orderState(u), job = st.job, busy = st.busy, waiting = st.waiting;
     var top = '';
     if (waiting) {
-      top = '<div class="g-alert warn">⏳ ' + t('checking') + '</div>';
+      top = '<div class="g-alert warn">⏳ ' + t('checking') + '</div>' + notifyBox();
     } else if (st.rejected) {
       top = '<div class="g-alert bad">' + t('rejected') + '</div>';
     } else if (job && job.status === 'done') {
-      top = '<div class="g-alert ok g-ready"><span>🎉 ' + t('ready') + '</span><a class="g-btn" href="/api/v1/jobs/' + job.id + '/file">⬇ ' + t('download') + '</a></div>' +
-        '<p class="g-note" style="margin:-4px 0 12px">' + t('open_hint') + '</p><p style="margin:0 0 10px;color:var(--soft)">' + t('new_ready_p') + '</p><div class="g-pages" id="n-pages"></div>';
+      top = '<div class="g-alert ok g-ready"><span>🎉 ' + t('ready') + '</span><span class="g-ready-go"><a class="g-btn g-ghost" href="#/e/' + job.id + '">✏️ ' + t('ed_btn') + '</a>' +
+        '<a class="g-btn" href="/api/v1/jobs/' + job.id + '/file">⬇ ' + t('download') + '</a></span></div>' +
+        '<div class="g-dlnote">' + t('dl_note') + '</div>' +
+        '<p class="g-note" style="margin:0 0 12px">' + t('open_hint') + '</p><p style="margin:0 0 10px;color:var(--soft)">' + t('new_ready_p') + '</p><div class="g-pages" id="n-pages"></div>';
     } else if (busy) {
       top = '<div class="g-progress"><div class="g-spinner"></div><h2 style="margin:14px 0 0">' + t('new_writing', {p: job.progress}) + '</h2>' +
-        '<div class="g-bar-out"><div class="g-bar-in" style="width:' + Math.max(5, job.progress) + '%"></div></div><p class="g-note">' + t('new_takes') + '</p></div>';
+        '<div class="g-bar-out"><div class="g-bar-in" style="width:' + Math.max(5, job.progress) + '%"></div></div><p class="g-note">' + t('new_takes') + '</p>' + notifyBox() + '</div>';
     } else if (job && job.status === 'failed') {
       top = '<div class="g-alert bad">' + t('new_failed') + '</div>';
     }
+    if (busy || waiting) pend(u.id, u.topic);
+    else if (job && job.status === 'done') becameReady(u.id, job.id, u.topic);
+    else unpend(u.id);
     var showPay = !busy && !waiting && !(job && job.status === 'done' && !st.rejected);
     view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><div><h1>' + esc(u.topic) + '</h1><div class="g-sub">' +
       t('new_sub', {lang: esc(u.language), n: u.slides}) + '</div></div>' + (job && job.status === 'done' ? '<a class="g-btn g-btn-sm g-ghost" href="#/new">✨ ' + t('new_more') + '</a>' : '') + '</div>' + top +
       (showPay ? '<div class="g-pay"><div class="p">$' + u.price.usd + '<small>' + t('new_sub', {lang: esc(u.language), n: u.slides}) + '</small></div><button class="g-btn" id="get">' + t('new_order', {p: u.price.usd}) + ' →</button></div>' : '') + '</div>';
     var get = $('#get');
-    if (get) get.addEventListener('click', function () { order_(u, get); });
+    if (get) get.addEventListener('click', function () { askNotify(); order_(u, get); });
+    bindNotify();
     if (job && job.status === 'done' && !waiting && !st.rejected) {
-      api('/jobs/' + job.id + '/deck').then(function (dk) {
-        var n = dk.ok && dk.deck ? dk.deck.count : 0, html = '';
-        for (var i = 1; i <= n; i++) html += '<img loading="lazy" src="/api/v1/jobs/' + job.id + '/slide/' + i + '" alt="">';
+      // Sahifa rasmlari serverda 1 soat turadi: keyin fayl ombordan qaytariladi va qayta chiziladi.
+      api('/g3d/deck/' + job.id + '/open', {method: 'POST', json: {}}).then(function (dk) {
+        var n = dk.ok && dk.deck ? dk.deck.count : 0, v = dk.ok ? dk.deck.version : 1, html = '';
+        for (var i = 1; i <= n; i++) html += '<a href="#/e/' + job.id + '/' + i + '"><img loading="lazy" src="/api/v1/jobs/' + job.id + '/slide/' + i + '?v=' + v + '" alt=""></a>';
         var box = $('#n-pages'); if (box) box.innerHTML = html;
       });
     }
@@ -881,6 +1006,214 @@
     });
   }
 
+  // ───────────────────────────────────────────── «tayyor» eslatmasi
+  // Mijozlar asosan sayt orqali kiradi: faylni Telegram yoki pochtaga yubora olmaymiz. Shuning uchun tayyor bo'lganda
+  // brauzerning o'zida xabar beriladi (bildirishnoma, ovoz, sarlavha) va fayl yuklab olinmaguncha har sahifada
+  // yuqorida «tayyor — yuklab oling» qatori turadi.
+  function store_(key, v) {
+    if (v === undefined) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+  }
+  function pend(upload, title) {
+    var p = store_('g3d_pend') || {};
+    if (!p[upload]) { p[upload] = {t: title || '', at: Date.now()}; store_('g3d_pend', p); }
+  }
+  function unpend(upload) {
+    var p = store_('g3d_pend') || {};
+    if (p[upload]) { delete p[upload]; store_('g3d_pend', p); }
+  }
+  function becameReady(upload, job, title) {
+    var p = store_('g3d_pend') || {};
+    if (!p[upload]) return false;
+    title = title || p[upload].t;
+    delete p[upload]; store_('g3d_pend', p);
+    var r = (store_('g3d_ready') || []).filter(function (x) { return x.j !== job; });
+    r.unshift({u: upload, j: job, t: title || ''});
+    store_('g3d_ready', r.slice(0, 5));
+    ring(upload, title);
+    showBanner();
+    return true;
+  }
+  function markSeen(job) {
+    store_('g3d_ready', (store_('g3d_ready') || []).filter(function (x) { return x.j !== job; }));
+    showBanner();
+  }
+  var audio = null;
+  document.addEventListener('click', function () {     // brauzer ovozni faqat foydalanuvchi bosgandan keyin ruxsat beradi
+    try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+  }, true);
+  function chime() {
+    try {
+      if (!audio) return;
+      [0, 0.18].forEach(function (d, i) {
+        var o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + d;
+        o.frequency.value = i ? 1318.5 : 987.8; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.25, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+        o.connect(g); g.connect(audio.destination); o.start(at); o.stop(at + 0.55);
+      });
+    } catch (e) {}
+  }
+  var baseTitle = document.title;
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) document.title = baseTitle; });
+  function ring(upload, title) {
+    chime();
+    if (document.hidden) document.title = '✅ ' + t('nt_t');
+    try {
+      if (window.Notification && Notification.permission === 'granted') {
+        var n = new Notification(t('nt_t'), {body: t('nt_b', {t: title || ''}), icon: '/static/g3d/icon.png', tag: 'g3d-' + upload});
+        n.onclick = function () { window.focus(); location.hash = '#/u/' + upload; n.close(); };
+      }
+    } catch (e) {}
+  }
+  function askNotify() {
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  }
+  function notifyBox() {
+    var p = window.Notification ? Notification.permission : 'denied';
+    return '<div class="g-notify">' + (p === 'granted' ? '<p class="g-note">' + t('nt_on') + '</p>'
+      : (p === 'default' ? '<button type="button" class="g-btn g-btn-sm g-ghost" id="nt-ask">' + t('nt_ask') + '</button>' : '')) +
+      '<p class="g-note">' + t('nt_close') + '</p></div>';
+  }
+  function bindNotify() {
+    var b = $('#nt-ask');
+    if (b) b.addEventListener('click', function () {
+      try {
+        Notification.requestPermission().then(function () { var box = b.closest('.g-notify'); if (box) box.outerHTML = notifyBox(); });
+      } catch (e) {}
+    });
+  }
+  function showBanner() {
+    var bar = $('#g3d-ready');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'g3d-ready'; view.parentNode.insertBefore(bar, view); }
+    var h = location.hash || '';
+    var list = (store_('g3d_ready') || []).filter(function (x) { return h.indexOf(x.u) < 0 && h.indexOf(x.j) < 0; });
+    bar.innerHTML = list.map(function (x) {
+      return '<div class="g-rbar"><span>' + t('nt_banner', {t: esc(x.t)}) + '</span><span class="g-rbar-go">' +
+        '<a class="g-btn g-btn-sm" href="/api/v1/jobs/' + x.j + '/file">⬇ ' + t('f_download') + '</a>' +
+        '<a class="g-btn g-btn-sm g-ghost" href="#/u/' + x.u + '">' + t('f_open') + '</a>' +
+        '<button type="button" class="g-rbar-x" data-seen="' + x.j + '" aria-label="close">×</button></span></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="/api/v1/jobs/"], [data-seen]');
+    if (!a) return;
+    var m = (a.getAttribute('href') || '').match(/\/jobs\/([0-9a-f]{32})\/file/);
+    var job = a.getAttribute('data-seen') || (m && m[1]);
+    if (job) markSeen(job);
+  });
+  // Tayyorlanayotgan taqdimot bo'lsa — saytning istalgan sahifasida ham kuzatib turiladi.
+  function watch() {
+    setInterval(function () {
+      var p = store_('g3d_pend') || {}, keys = Object.keys(p);
+      keys.forEach(function (k) { if (Date.now() - (p[k].at || 0) > 3 * 86400000) unpend(k); });
+      if (!state.user || !keys.length || /^#\/(u\/|my$)/.test(location.hash)) return;   // u sahifalar o'zi tekshiradi
+      api('/g3d/files').then(function (d) {
+        if (!d.ok) return;
+        d.files.forEach(function (f) {
+          if (!f.open || !p[f.open]) return;
+          if (f.ready) becameReady(f.open, f.id, f.title); else if (f.status === 'failed') unpend(f.open);
+        });
+      });
+    }, 20000);
+    showBanner();
+  }
+
+  // ───────────────────────────────────────────── yaratilgan taqdimot matnini tahrirlash
+  function editor(id, n) {
+    clearTimeout(state.timer);
+    if (!state.user) { view.innerHTML = ''; return signIn(function () { editor(id, n); }); }
+    var ed = state.ed;
+    if (ed && ed.id === id && ed.deck) return slideTo(Math.min(Math.max(1, n), ed.deck.count), true);
+    state.ed = {id: id, n: n, deck: null, items: [], dirty: false, back: state.back && !/^#\/e\//.test(state.back) ? state.back : '#/my'};
+    view.innerHTML = page(t('ed_t'), '', '<div class="g-alert info">' + t('ed_open') + '</div><div class="g-skel"></div>');
+    api('/g3d/deck/' + id + '/open', {method: 'POST', json: {}}).then(function (d) {
+      if (!state.ed || state.ed.id !== id) return;
+      if (d.status_code === 401) return signIn(function () { state.ed = null; editor(id, n); });
+      if (!d.ok) {
+        var msg = d.code === 'too_big' ? t('ed_big') : d.code === 'gone' ? t('ed_gone') : esc(d.error || t('err_net'));
+        state.ed = null;
+        view.innerHTML = page(t('ed_t'), '', '<div class="g-alert bad">' + msg + '</div>' +
+          (d.code !== 'gone' && d.code !== 'not_found' ? '<a class="g-btn" href="/api/v1/jobs/' + id + '/file">⬇ ' + t('download') + '</a> ' : '') +
+          '<a class="g-btn g-ghost" href="#/my">' + t('ws_back') + '</a>');
+        return;
+      }
+      state.ed.deck = d.deck; state.ed.title = d.title;
+      drawEditor();
+      slideTo(Math.min(Math.max(1, n), d.deck.count), true);
+    });
+  }
+  function shot(n) { var ed = state.ed; return '/api/v1/jobs/' + ed.id + '/slide/' + n + '?v=' + ed.deck.version; }
+  function drawEditor() {
+    var ed = state.ed, dk = ed.deck, thumbs = '';
+    for (var i = 1; i <= dk.count; i++) thumbs += '<button type="button" class="g-ed-th" data-n="' + i + '"><img loading="lazy" src="' + shot(i) + '" alt=""><span>' + i + '</span></button>';
+    view.innerHTML = '<div class="g-wrap g-ws g-ed"><div class="g-head"><div><a class="g-ed-back" href="' + ed.back + '" id="ed-back">← ' + t('ed_back') + '</a>' +
+      '<h1>' + esc(ed.title || t('ed_t')) + '</h1><div class="g-sub">' + t('ed_sub') + '</div></div>' +
+      '<a class="g-btn" href="/api/v1/jobs/' + ed.id + '/file" id="ed-dl">⬇ ' + t('download') + '</a></div>' +
+      '<div class="g-ed-grid"><div class="g-ed-main"><div class="g-ed-img"><img id="ed-img" src="' + shot(ed.n || 1) + '" alt=""></div>' +
+      (dk.three_d ? '<p class="g-note">' + t('ed_3d') + '</p>' : '') + '</div>' +
+      '<div class="g-ed-side"><h3 id="ed-h"></h3><div id="ed-fields"><div class="g-skel"></div></div>' +
+      '<div class="g-ed-act"><button type="button" class="g-btn" id="ed-save" disabled>' + t('ed_save') + '</button></div><div id="ed-msg"></div></div></div>' +
+      '<div class="g-ed-thumbs" id="ed-thumbs">' + thumbs + '</div><div class="g-dlnote">' + t('dl_note') + '</div></div>';
+    $$('.g-ed-th').forEach(function (b) { b.addEventListener('click', function () { slideTo(+b.getAttribute('data-n')); }); });
+    $('#ed-save').addEventListener('click', saveSlide);
+    $('#ed-back').addEventListener('click', function (e) { if (state.ed.dirty && !confirm(t('ed_unsaved'))) e.preventDefault(); else state.ed.dirty = false; });
+  }
+  function slideTo(n, force) {
+    var ed = state.ed;
+    if (!force && n === ed.n) return;
+    if (ed.dirty && !confirm(t('ed_unsaved'))) { history.replaceState(null, '', '#/e/' + ed.id + '/' + ed.n); return; }
+    ed.n = n; ed.dirty = false;
+    if (location.hash !== '#/e/' + ed.id + '/' + n) history.replaceState(null, '', '#/e/' + ed.id + '/' + n);
+    if (!$('#ed-img')) drawEditor();
+    $('#ed-img').src = shot(n);
+    $('#ed-h').textContent = t('ed_slide', {n: n});
+    $('#ed-msg').innerHTML = '';
+    $$('.g-ed-th').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-n') === n); });
+    var on = $('.g-ed-th.on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'center'});
+    loadTexts(n);
+  }
+  function loadTexts(n, msg) {
+    var ed = state.ed;
+    $('#ed-fields').innerHTML = '<div class="g-skel"></div>';
+    $('#ed-save').disabled = true;
+    api('/jobs/' + ed.id + '/texts/' + n).then(function (d) {
+      if (!state.ed || state.ed.id !== ed.id || ed.n !== n || !$('#ed-fields')) return;
+      if (!d.ok) { $('#ed-fields').innerHTML = '<div class="g-alert bad">' + t('ed_err') + '</div>'; return; }
+      ed.items = d.items || []; ed.deck.version = d.version || ed.deck.version;
+      $('#ed-fields').innerHTML = ed.items.length ? ed.items.map(function (it, i) {
+        var rows = Math.min(8, Math.max(it.kind === 'text' ? 3 : 1, Math.ceil((it.text || '').length / 38) + (it.text.split('\n').length - 1)));
+        return '<label class="g-field g-ed-f"><span>' + t('ed_k_' + (it.kind || 'text')) + '</span><textarea rows="' + rows + '" data-i="' + i + '" maxlength="2000">' + esc(it.text) + '</textarea></label>';
+      }).join('') : '<p class="g-note">' + t('ed_none') + '</p>';
+      $$('#ed-fields textarea').forEach(function (ta) {
+        ta.addEventListener('input', function () { ed.dirty = changes().length > 0; $('#ed-save').disabled = !ed.dirty; $('#ed-msg').innerHTML = ''; });
+      });
+      if (msg) $('#ed-msg').innerHTML = msg;
+    });
+  }
+  function changes() {
+    var ed = state.ed;
+    return $$('#ed-fields textarea').map(function (ta) { var it = ed.items[+ta.getAttribute('data-i')]; return {id: it.id, text: ta.value, old: it.text}; })
+      .filter(function (c) { return c.text !== c.old; }).map(function (c) { return {id: c.id, text: c.text}; });
+  }
+  function saveSlide() {
+    var ed = state.ed, n = ed.n, items = changes(), btn = $('#ed-save');
+    if (!items.length) return;
+    btn.disabled = true; btn.textContent = t('ed_saving');
+    api('/g3d/deck/' + ed.id + '/texts/' + n, {method: 'POST', json: {version: ed.deck.version, items: items}}).then(function (d) {
+      if (!state.ed || state.ed.id !== ed.id) return;
+      btn.textContent = t('ed_save');
+      if (!d.ok) {
+        btn.disabled = false;
+        $('#ed-msg').innerHTML = '<div class="g-alert bad">' + (d.code === 'rate' ? t('ed_rate') : t('ed_err')) + '</div>';
+        return;
+      }
+      ed.deck = d.deck; ed.dirty = false;
+      $$('.g-ed-th img').forEach(function (img, i) { img.src = shot(i + 1); });
+      if (ed.n === n) { $('#ed-img').src = shot(n); loadTexts(n, '<div class="g-alert ok">' + t('ed_saved') + '</div>'); }
+    });
+  }
+  window.addEventListener('beforeunload', function (e) { if (state.ed && state.ed.dirty && /^#\/e\//.test(location.hash)) { e.preventDefault(); e.returnValue = ''; } });
+
   // ───────────────────────────────────────────── yon panel sahifalari
   function page(title, sub, body) {
     return '<div class="g-wrap g-page"><div class="g-ph"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + body + '</div>';
@@ -906,6 +1239,7 @@
         if (f.status === 'queued' || f.status === 'running') busy = true;
         var pic = f.thumb ? '<img loading="lazy" src="' + esc(f.thumb) + '" alt="">' : '<span class="g-ph-ico">' + (f.type === 'new' ? '✨' : '⬆') + '</span>';
         var go = (f.ready ? '<a class="g-btn g-btn-sm" href="/api/v1/jobs/' + f.id + '/file">⬇ <span>' + t('f_download') + '</span></a>' : '') +
+          (f.ready && f.type === 'new' ? '<a class="g-btn g-btn-sm g-ghost" href="#/e/' + f.id + '">✏️ <span>' + t('ed_btn') + '</span></a>' : '') +
           (f.open ? '<a class="g-btn g-btn-sm g-ghost" href="#/u/' + f.open + '">' + t('f_open') + '</a>' : '');
         return '<article class="g-fcard">' + (f.open ? '<a class="g-fthumb" href="#/u/' + f.open + '">' : '<div class="g-fthumb">') + pic + (f.open ? '</a>' : '</div>') +
           '<div class="g-fbody"><b class="g-ftitle">' + esc(f.title) + '</b><small>' + (f.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(f.created) +
@@ -916,8 +1250,9 @@
         return '<a class="g-row" href="#/u/' + u.id + '"><span><b>' + esc(u.title) + '</b><small>' + (u.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(u.created) + '</small></span>' +
           '<span class="g-pill ' + pill[0] + '">' + pill[1] + '</span></a>';
       }).join('');
+      d.files.forEach(function (f) { if (f.open && f.ready) becameReady(f.open, f.id, f.title); else if (f.open && f.status === 'failed') unpend(f.open); });
       var empty = !cards && !drafts ? '<div class="g-card g-empty"><p>' + t('empty') + '</p><a class="g-btn" href="#/">＋ ' + t('f_start') + '</a></div>' : '';
-      view.innerHTML = page(t('f_title'), t('f_sub'), empty + (cards ? '<div class="g-files">' + cards + '</div>' : '') +
+      view.innerHTML = page(t('f_title'), t('f_sub'), (cards ? '<div class="g-dlnote">' + t('dl_note') + '</div>' : '') + empty + (cards ? '<div class="g-files">' + cards + '</div>' : '') +
         (drafts ? '<h2 class="g-h3">' + t('f_drafts') + '</h2><div class="g-list">' + drafts + '</div>' : ''));
       if (busy) state.timer = setTimeout(function () { if (location.hash === '#/my') files(); }, 8000);
     });
@@ -934,7 +1269,7 @@
       var bal = '<div class="g-balcard"><small>' + t('b_balance') + '</small><b>$' + money(u.credit_usd) + '</b>' +
         (u.free && pr.free_first ? '<span class="g-free">🎁 ' + t('b_free') + '</span>' : '') + '</div>';
       var prices = '<div class="g-card g-plist"><h3>' + t('b_prices') + '</h3>' +
-        '<div><span>⬆ ' + t('b_add') + '</span><b>$' + pr.upgrade + '</b></div><div><span>✨ ' + t('b_newp') + '</span><b>$' + pr['new'] + '</b></div>' +
+        (upOn() ? '<div><span>⬆ ' + t('b_add') + '</span><b>$' + pr.upgrade + '</b></div>' : '') + '<div><span>✨ ' + t('b_newp') + '</span><b>$' + pr['new'] + '</b></div>' +
         '<div><span>💳 ' + t('b_min') + '</span><b>$' + pr.min_topup + '</b></div><p class="g-note">' + t('b_how', {m: pr.min_topup}) + '</p></div>';
       var pays = d.payments.map(function (x) {
         var st = x.status === 'approved' ? ['ok', t('b_ok')] : x.status === 'rejected' ? ['bad', t('b_rej')] : ['wait', t('b_wait')];
@@ -974,24 +1309,32 @@
 
   function help() {
     var cfg = state.cfg || {};
-    var steps = [1, 2, 3].map(function (n) { return '<div class="g-hstep"><span class="g-num">' + n + '</span><span><b>' + t('s' + n + 'b') + '</b><small>' + t('s' + n + 'p') + '</small></span></div>'; }).join('');
+    var up = upOn();
+    var steps = [1, 2, 3].map(function (n) { return '<div class="g-hstep"><span class="g-num">' + n + '</span><span><b>' + ct('s' + n + 'b') + '</b><small>' + ct('s' + n + 'p') + '</small></span></div>'; }).join('');
+    var faq = up ? [[1], [5], [2], [3], [4]] : [[6, 'c_'], [1, 'c_'], [5], [2], [3], [4, 'c_']];
     view.innerHTML = page(t('h_title'), '', '<div class="g-card"><h3>' + t('how') + '</h3>' + steps + '</div>' +
-      '<div class="g-card"><h3>' + t('h_export') + '</h3><p class="g-hp">' + t('h_canva') + '</p><p class="g-hp">' + t('h_gs') + '</p><p class="g-hp">' + t('h_ppt') + '</p></div>' +
-      '<div class="g-faq">' + [1, 5, 2, 3, 4].map(function (n) { return '<details><summary>' + t('q' + n) + '</summary><p>' + t('a' + n) + '</p></details>'; }).join('') + '</div>' +
+      (up ? '<div class="g-card"><h3>' + t('h_export') + '</h3><p class="g-hp">' + t('h_canva') + '</p><p class="g-hp">' + t('h_gs') + '</p><p class="g-hp">' + t('h_ppt') + '</p></div>' : '') +
+      '<div class="g-faq">' + faq.map(function (q) { var p = q[1] || ''; return '<details><summary>' + t(p + 'q' + q[0]) + '</summary><p>' + t(p + 'a' + q[0]) + '</p></details>'; }).join('') + '</div>' +
       (cfg.bot ? '<div class="g-card g-contact"><b>' + t('h_contact') + '</b><a class="g-btn g-tg g-btn-sm" href="https://t.me/' + esc(cfg.bot) + '" target="_blank" rel="noopener">✈️ ' + t('h_tg') + '</a></div>' : ''));
   }
 
   function route() {
     clearTimeout(state.timer);
     var h = location.hash || '#/';
+    state.back = state.cur; state.cur = h;
     var m = h.match(/^#\/u\/([0-9a-f]{32})/);
+    var e = h.match(/^#\/e\/([0-9a-f]{32})(?:\/(\d+))?/);
+    if (e && state.ed && state.ed.id === e[1]) { markNav('my'); return editor(e[1], +e[2] || 1); }
+    if (!e) state.ed = null;
     window.scrollTo(0, 0);
+    showBanner();
+    if (e) { markNav('my'); return editor(e[1], +e[2] || 1); }
     if (m) { markNav('my'); return workspace(m[1]); }
     var pages = {'#/my': ['my', files], '#/billing': ['billing', billing], '#/account': ['account', account], '#/help': ['help', help]};
     if (pages[h]) { markNav(pages[h][0]); return pages[h][1](); }
     markNav('home');
     if (h === '#/new') state.mode = 'new';
-    if (h === '#/up') state.mode = 'up';
+    if (h === '#/up') state.mode = upOn() ? 'up' : 'new';
     home();
   }
   window.addEventListener('hashchange', route);
@@ -1007,7 +1350,9 @@
     header();
     var after = location.hash === '#start';
     if (after) history.replaceState(null, '', location.pathname + location.search + '#/');
+    applyStatic();
     if (state.user) hello();
     route();
+    watch();
   });
 })();
