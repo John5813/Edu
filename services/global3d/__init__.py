@@ -297,7 +297,7 @@ def io_bytes(data: bytes):
 # ───────────────────────────────────────────────────────────────── tahlil
 
 STAGES = {"queued": "In the queue", "reading": "Reading your slides", "thinking": "Understanding your topic",
-          "matching": "Choosing 3D models", "sample": "Building a sample slide", "ready": "Ready", "failed": "Failed"}
+          "matching": "Choosing 3D models", "design": "Redesigning slides", "sample": "Building a sample slide", "ready": "Ready", "failed": "Failed"}
 
 
 def _thumb(png: str, out: str) -> None:
@@ -346,9 +346,7 @@ def spot_of(d: Dict):
 def analyze_sync(upload_id: str, progress: Callable[[str, int], None]) -> Dict:
     from pptx import Presentation
 
-    from . import planner, slides as sl
-
-    from . import intake
+    from . import intake, planner, redesign, slides as sl
 
     progress("reading", 6)
     try:
@@ -408,24 +406,40 @@ def analyze_sync(upload_id: str, progress: Callable[[str, int], None]) -> Dict:
             except Exception as exc:                        # noqa: BLE001
                 log.warning("Global 3D: AI tanlovi bo'lmadi: %s", exc)
                 picks = planner.fallback(brief, pool)
+        picks = planner.spread(picks)
+        smart = redesign_on() and prepared.get("mode") != "image"
         for row in slide_rows:
             role = (understood.get("slides", {}).get(row["n"]) or {}).get("role", "content")
             pick = picks.get(row["n"]) or {}
             row["role"] = role
-            row["model"] = pick.get("model") if row["spot"]["mode"] != "skip" else None
+            # AI dizayner joyni o'zi ochadi — «joy yo'q» slayd ham model oladi (reja `keep` bo'lsa keyin olinadi)
+            row["model"] = pick.get("model") if smart or row["spot"]["mode"] != "skip" else None
             row["alt"] = [m for m in [pick.get("model")] + list(pick.get("alt") or []) if m]
             row["labels"] = list(pick.get("labels") or [])
             if role in ("end", "references", "qa", "agenda") and not pick.get("model"):
                 row["model"] = None
+        design: Dict[str, Dict] = {}
+        if smart and any(r["model"] for r in slide_rows):
+            progress("design", 62)
+            try:
+                plans = redesign.plan_deck(prs, pages, slide_rows, understood.get("topic", ""))
+                design = {str(n): plan for n, plan in plans.items()}
+            except Exception as exc:                        # noqa: BLE001
+                log.warning("Global 3D: AI dizayner ishlamadi: %s", exc, exc_info=True)
+            for row in slide_rows:
+                plan = design.get(str(row["n"])) or {}
+                if row["spot"]["mode"] == "skip" and plan.get("layout") not in ("split", "photo_split"):
+                    row["model"] = None
         meta.update(W=W, H=H, topic=understood.get("topic", ""), language=understood.get("language", "en"),
-                    rows=slide_rows, pool=pool[:30], dark=sum(r["dark"] for r in slide_rows) > len(slide_rows) / 2)
+                    rows=slide_rows, pool=pool[:30], dark=sum(r["dark"] for r in slide_rows) > len(slide_rows) / 2,
+                    design=design)
         save(upload_id, meta)
         chosen = [r for r in slide_rows if r["model"]]
         if not chosen:
             return {"ok": False, "error": "We could not find fitting 3D models for this presentation's topic yet. "
                                           "You have not been charged.", "code": "no_3d"}
         progress("sample", 70)
-        sample_n = _sample_slide(slide_rows)
+        sample_n = _sample_slide(slide_rows, design)
         try:
             sample_png = build_sync(upload_id, {r["n"]: r["model"] for r in slide_rows}, True,
                                     only={sample_n}, render=True, work=work)
@@ -439,9 +453,18 @@ def analyze_sync(upload_id: str, progress: Callable[[str, int], None]) -> Dict:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _sample_slide(rows: Sequence[Dict]) -> int:
+def redesign_on() -> bool:
+    """AI dizayner yoqilganmi (`/global dizayn on|off`; standart — yoqiq)."""
+    value = (_setting("global3d_redesign") or os.getenv("GLOBAL3D_REDESIGN") or "1").strip().lower()
+    return value not in ("0", "off", "no", "false")
+
+
+def _sample_slide(rows: Sequence[Dict], design: Optional[Dict] = None) -> int:
+    design = design or {}
+
     def score(r):
-        return ((2 if r["labels"] else 0) + (1 if r["spot"]["mode"] == "free" else 0) + (1 if r.get("role") == "content" else 0),
+        smart = (design.get(str(r["n"])) or {}).get("layout") in ("split", "photo_split")
+        return ((3 if smart else 0) + (2 if r["labels"] else 0) + (1 if r["spot"]["mode"] == "free" else 0) + (1 if r.get("role") == "content" else 0),
                 -r["n"])
     return max((r for r in rows if r["model"]), key=score)["n"]
 
@@ -501,7 +524,7 @@ def build_sync(upload_id: str, picks: Dict[int, Optional[str]], labels: bool, *,
     Aks holda — tayyor PPTX yo'li."""
     from pptx import Presentation
 
-    from . import place, slides as sl
+    from . import place, redesign, slides as sl
     from services.kat3d import yukla
 
     meta = load(upload_id) or {}
@@ -516,6 +539,8 @@ def build_sync(upload_id: str, picks: Dict[int, Optional[str]], labels: bool, *,
     cache = meta.get("anchors") or {}
     ctx.anchor_cache = {tuple(tuple(x) if isinstance(x, list) else x for x in json.loads(k)): [tuple(p) for p in v]
                         for k, v in cache.items()}
+    designs = meta.get("design") or {}
+    moved: Dict[int, List[int]] = {}
     for info, slide in zip(infos, list(prs.slides)):
         n = info.index + 1
         mid = wanted.get(n)
@@ -523,9 +548,22 @@ def build_sync(upload_id: str, picks: Dict[int, Optional[str]], labels: bool, *,
         if not mid or not row:
             continue
         spot = spot_of(row["spot"])
+        plan = designs.get(str(n)) or designs.get(n)
+        snap = sl.snapshot(slide)
+        done = None
+        if plan and plan.get("layout") in ("split", "photo_split"):
+            # AI dizayner: slayd qaytadan joylashtiriladi (so'zlar o'zgarmaydi); sig'masa — eski usul
+            try:
+                done = redesign.apply(slide, redesign.Plan.of(plan), W, H)
+            except Exception as exc:                        # noqa: BLE001
+                log.warning("Global 3D: %d-slayd qayta joylanmadi (%s): %s", n, upload_id, exc, exc_info=True)
+                slide.part._element = snap
+                done = None
+            if done:
+                moved[n] = done.moved
+                spot = sl.Spot("free", *done.zone, reason="redesign")
         if spot.mode == "skip":
             continue
-        snap = sl.snapshot(slide)
         try:
             if spot.mode == "side":
                 sl.make_room(slide, spot, info)
@@ -538,12 +576,16 @@ def build_sync(upload_id: str, picks: Dict[int, Optional[str]], labels: bool, *,
             obj = place.object_box(alpha)
             col = max((place._label_w(x, 2.1) for x in texts), default=0) + 0.3
             frame, use_labels = _frame(spot, bool(texts), W, H, obj, col)
-            place.place_model(ctx, slide, mid, *frame, rot, picture)
+            model_sid = place.place_model(ctx, slide, mid, *frame, rot, picture)
+            if done and done.accent:
+                redesign.backdrop(slide, frame, obj, done.accent, model_sid)
             groups = []
             if use_labels:
                 anchors = place.locate(ctx, mid, rot, picture, alpha, texts)
                 groups = place.draw_labels(slide, texts, anchors, frame, (spot.x, spot.y, spot.w, spot.h),
                                            bool(row.get("dark")), obj)
+            if done:
+                redesign.text_on_top(slide, done.moved)
             place.add_morph(slide)
             place.animate(slide, groups)
         except Exception as exc:                            # noqa: BLE001
@@ -569,6 +611,11 @@ def build_sync(upload_id: str, picks: Dict[int, Optional[str]], labels: bool, *,
     place.credits_slide(ctx, bool(meta.get("dark")))
     out_path = out_path or os.path.join(folder(upload_id), "result.pptx")
     prs.save(out_path)
+    if moved:
+        try:
+            redesign.polish(out_path, moved)
+        except Exception as exc:                            # noqa: BLE001
+            log.warning("Global 3D: kontrast tekshiruvi bo'lmadi (%s): %s", upload_id, exc, exc_info=True)
     return out_path
 
 

@@ -35,8 +35,14 @@ that talk about the same thing."""
 
 ASSIGN_SYSTEM = """You assign real 3D models to the slides of a student's deck.
 Each candidate line is "code | name | original name | category". Use ONLY these codes.
-For each slide choose the candidate that best shows what the slide talks about, or null if none truly fits
-(never force an unrelated model; a cover may use the deck's main object). Give up to 2 alternative codes.
+For each slide choose the candidate that best shows what the slide talks about. When no candidate shows the
+exact thing, choose a meaningful symbolic one (health: a rose, pills or an anatomy model; healthy eating: fruit;
+sleep: a bed; school: a school bag) — the cover uses the deck's main object. Use null only for thank-you,
+questions, references and table-of-contents slides, or when every candidate would look absurd on that slide.
+Never choose an object tied to a different country, culture or era than the deck (no Soviet coin in a deck
+about Spain, no Chinese vessel in a deck about Mexico). Prefer variety: use one model on at most 3 slides —
+give each slide its own fitting object, and always give 2 different alternatives.
+Give up to 2 alternative codes.
 Prefer the same model on consecutive slides about the same object (it will smoothly move between slides).
 Among fitting candidates always pick the most visually attractive one: colourful, detailed, recognizable,
 complete objects (a painted statue, a ship, a full building, an animal, an organ). Avoid plain grey rocks,
@@ -151,3 +157,25 @@ def candidates(understood: Dict, slides: Sequence[dict], limit: int = 40) -> Lis
             seen.add(mid)
             out.append(mid)
     return out[:limit]
+
+
+def spread(picks: Dict[int, Dict], limit: int = 3) -> Dict[int, Dict]:
+    """Bir model ko'pi bilan `limit` slaydda: ortiqchasiga muqobil model, muqobili ham band bo'lsa — o'sha slaydga
+    3D qo'yilmaydi (bir xil model har slaydda takrorlansa taqdimot zerikarli ko'rinadi)."""
+    used: Dict[str, int] = {}
+    for n in sorted(picks):
+        item = picks[n]
+        mid = item.get("model")
+        if not mid:
+            continue
+        if used.get(mid, 0) >= limit:
+            spare = next((a for a in item.get("alt") or [] if used.get(a, 0) < limit), None)
+            if spare:
+                item["alt"] = [mid] + [a for a in item["alt"] if a != spare]
+                item["model"], item["labels"] = spare, []
+                mid = spare
+            else:
+                item["model"], item["labels"] = None, []
+                continue
+        used[mid] = used.get(mid, 0) + 1
+    return picks
