@@ -219,9 +219,140 @@
       t_new: 'Жаңа', t_up: 'Менікі', new_more: 'Тағы жасау', change: 'Өзгерту', pick_t: '{n}-слайд: 3D модель таңдаңыз', ai_pick: 'AI таңдауы'
     }
   };
-  Object.keys(X).forEach(function (k) { Object.keys(X[k]).forEach(function (n) { T[k][n] = X[k][n]; }); });
+
+  var Y = {
+    en: {
+      nav_new: 'New presentation', nav_create: 'Create', nav_files: 'My files', nav_billing: 'Billing', nav_account: 'Settings', nav_help: 'Help',
+      f_title: 'My files', f_sub: 'Every presentation you made is kept safe for a year — download it again any time.',
+      f_start: 'Create your first presentation', f_download: 'Download', f_open: 'Open', f_drafts: 'Not finished yet', f_continue: 'Continue',
+      st_build: 'Making… {p}%', st_draft: 'Not ordered',
+      b_title: 'Billing', b_balance: 'Balance', b_free: 'Your first presentation is free', b_prices: 'Prices', b_add: 'Add 3D to my deck', b_newp: 'New 3D presentation',
+      b_min: 'Card transfer from', b_how: 'Order a presentation and pay by card transfer (from ${m}). Send a photo of the receipt — we check it in a few minutes. What is left stays here as credit.',
+      b_payments: 'Card payments', b_charges: 'Spent', b_none: 'Nothing here yet.', b_ok: 'Approved', b_rej: 'Rejected', b_wait: 'Checking', b_refund: 'Refunded', b_free_tag: 'Free',
+      a_title: 'Settings', a_via_g: 'Google account', a_via_tg: 'Telegram account', a_lang: 'Language', a_out: 'Sign out', a_signin_p: 'Sign in to keep your presentations, balance and payments in one place.',
+      h_title: 'Help', h_export: 'How to get a .pptx file', h_canva: '<b>Canva</b>: Share → Download → File type: PowerPoint → Download.',
+      h_gs: '<b>Google Slides</b>: File → Download → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: save or export as .pptx.',
+      err_proxy_big: 'The server refused this file size. Please try a smaller file or write to us — we will fix it quickly.',
+      err_read: 'Could not read this file. If you dragged it from Telegram or a chat, save it to your computer first (Save as / Download), then choose it here.',
+      h_contact: 'Still have a question?', h_tg: 'Write to us on Telegram', help_link: 'Questions and answers', ws_back: 'My files'
+    },
+    ru: {
+      nav_new: 'Новая презентация', nav_create: 'Создать', nav_files: 'Мои файлы', nav_billing: 'Оплата', nav_account: 'Настройки', nav_help: 'Помощь',
+      f_title: 'Мои файлы', f_sub: 'Все ваши презентации хранятся год — скачать заново можно в любое время.',
+      f_start: 'Создать первую презентацию', f_download: 'Скачать', f_open: 'Открыть', f_drafts: 'Не завершены', f_continue: 'Продолжить',
+      st_build: 'Создаётся… {p}%', st_draft: 'Не заказана',
+      b_title: 'Оплата', b_balance: 'Баланс', b_free: 'Первая презентация — бесплатно', b_prices: 'Цены', b_add: '3D в мою презентацию', b_newp: 'Новая 3D-презентация',
+      b_min: 'Перевод на карту от', b_how: 'Закажите презентацию и оплатите переводом на карту (от ${m}). Отправьте фото чека — проверим за несколько минут. Остаток останется здесь на балансе.',
+      b_payments: 'Оплаты картой', b_charges: 'Списания', b_none: 'Пока ничего нет.', b_ok: 'Принята', b_rej: 'Отклонена', b_wait: 'Проверка', b_refund: 'Возвращено', b_free_tag: 'Бесплатно',
+      a_title: 'Настройки', a_via_g: 'Аккаунт Google', a_via_tg: 'Аккаунт Telegram', a_lang: 'Язык', a_out: 'Выйти', a_signin_p: 'Войдите, чтобы презентации, баланс и оплаты были в одном месте.',
+      h_title: 'Помощь', h_export: 'Как получить файл .pptx', h_canva: '<b>Canva</b>: Поделиться → Скачать → Тип файла: PowerPoint → Скачать.',
+      h_gs: '<b>Google Slides</b>: Файл → Скачать → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: сохраните или экспортируйте как .pptx.',
+      err_proxy_big: 'Сервер не принял файл такого размера. Попробуйте файл поменьше или напишите нам — быстро исправим.',
+      err_read: 'Не удалось прочитать файл. Если вы перетащили его из Telegram или чата, сначала сохраните его на компьютер («Сохранить как»), затем выберите здесь.',
+      h_contact: 'Остались вопросы?', h_tg: 'Напишите нам в Telegram', help_link: 'Вопросы и ответы', ws_back: 'Мои файлы'
+    },
+    kk: {
+      nav_new: 'Жаңа презентация', nav_create: 'Жасау', nav_files: 'Файлдарым', nav_billing: 'Төлем', nav_account: 'Баптаулар', nav_help: 'Көмек',
+      f_title: 'Файлдарым', f_sub: 'Барлық презентацияларыңыз бір жыл сақталады — кез келген уақытта қайта жүктей аласыз.',
+      f_start: 'Алғашқы презентацияны жасау', f_download: 'Жүктеу', f_open: 'Ашу', f_drafts: 'Аяқталмаған', f_continue: 'Жалғастыру',
+      st_build: 'Жасалуда… {p}%', st_draft: 'Тапсырыс берілмеген',
+      b_title: 'Төлем', b_balance: 'Баланс', b_free: 'Алғашқы презентация тегін', b_prices: 'Бағалар', b_add: 'Презентацияма 3D', b_newp: 'Жаңа 3D презентация',
+      b_min: 'Картаға аударым', b_how: 'Презентацияға тапсырыс беріп, картаға аударыммен төлеңіз (${m} бастап). Чектің суретін жіберіңіз — бірнеше минутта тексереміз. Қалғаны осында балансыңызда қалады.',
+      b_payments: 'Карта төлемдері', b_charges: 'Шығындар', b_none: 'Әзірге ештеңе жоқ.', b_ok: 'Қабылданды', b_rej: 'Қабылданбады', b_wait: 'Тексерілуде', b_refund: 'Қайтарылды', b_free_tag: 'Тегін',
+      a_title: 'Баптаулар', a_via_g: 'Google аккаунты', a_via_tg: 'Telegram аккаунты', a_lang: 'Тіл', a_out: 'Шығу', a_signin_p: 'Презентациялар, баланс пен төлемдер бір жерде болуы үшін кіріңіз.',
+      h_title: 'Көмек', h_export: '.pptx файлын қалай алуға болады', h_canva: '<b>Canva</b>: Бөлісу → Жүктеу → Файл түрі: PowerPoint → Жүктеу.',
+      h_gs: '<b>Google Slides</b>: Файл → Жүктеу → Microsoft PowerPoint (.pptx).', h_ppt: '<b>PowerPoint / Keynote</b>: .pptx ретінде сақтаңыз.',
+      err_proxy_big: 'Сервер бұл көлемдегі файлды қабылдамады. Кішірек файл жіберіңіз немесе бізге жазыңыз — тез түзетеміз.',
+      err_read: 'Файлды оқу мүмкін болмады. Telegram немесе чаттан сүйреп әкелсеңіз, алдымен компьютерге сақтап («Басқаша сақтау»), содан кейін осы жерден таңдаңыз.',
+      h_contact: 'Сұрағыңыз қалды ма?', h_tg: 'Бізге Telegram-да жазыңыз', help_link: 'Сұрақтар мен жауаптар', ws_back: 'Файлдарым'
+    }
+  };
+  [X, Y].forEach(function (D) { Object.keys(D).forEach(function (k) { Object.keys(D[k]).forEach(function (n) { T[k][n] = D[k][n]; }); }); });
+
+  var UZ = {
+      nav_my: 'Taqdimotlarim', sign_in: 'Kirish', sign_out: 'Chiqish', terms: 'Oferta', refunds: "To'lov va qaytarish",
+      foot: "Matningiz hech qachon o'zgartirilmaydi. 3D modellar muzeylar va Sketchfab'ning ochiq to'plamlaridan (CC0 / CC BY) — mualliflar oxirgi slaydda ko'rsatiladi.",
+      kicker: 'Canva, PowerPoint va Google Slides taqdimotlari uchun',
+      h1: 'Slaydlaringiz <em>endi 3D da</em>',
+      lead: "Tayyor taqdimotingizga haqiqiy aylanadigan 3D modellar qo'shamiz — yoki AI istalgan mavzuda, istalgan tilda yangi 3D taqdimot yaratadi.",
+      p1: "O'z taqdimotingiz: matn siz yozgandek qoladi", p2: 'Har slayd mavzusiga mos haqiqiy 3D modellar',
+      p3: 'Yangi taqdimot istalgan tilda — English, Español, Türkçe, Polski…',
+      drop_b: 'Taqdimotingizni yuklang (.pptx)', drop_s: 'Sudrab tashlang yoki bosib tanlang · {mb} MB gacha',
+      export_hint: 'Canva? Share → Download → PowerPoint. Google Slides? File → Download → .pptx',
+      before: 'Oldin', after: 'Keyin', ba_cap: "Suring va solishtiring: o'sha slayd, 3D model va yozuvlar bilan.",
+      how: 'Qanday ishlaydi',
+      s1b: 'Taqdimotni yuklang', s1p: 'Canva, Google Slides yoki PowerPoint’dan .pptx qilib yuklab oling va shu yerga tashlang.',
+      s2b: 'Biz 3D model tanlaymiz', s2p: "AI har slaydni o'qib, mos 3D model tanlaydi. Istaganini almashtirishingiz yoki olib tashlashingiz mumkin.",
+      s3b: 'Yuklab oling va ko‘rsating', s3p: "Bir marta to'laysiz — aylanadigan 3D modellar, yozuvlar va Morph o'tishlari bor .pptx olasiz.",
+      prices: 'Oddiy narxlar', per: "bir martalik, har taqdimot uchun", slides_range: '{a}–{b} slayd', any_size: 'istalgan taqdimot — {b} slaydgacha',
+      faq: 'Savollar',
+      q1: "Matnimni o'zgartirasizmi?", a1: "Yo'q, bitta so'zini ham. Model uchun joy kerak bo'lsagina mazmunni suramiz yoki biroz kichraytiramiz. Shrift, rang va so'zlar sizniki bo'lib qoladi.",
+      q2: '3D qayerda ishlaydi?', a2: "PowerPoint 365 / 2019 va yangilarida (Windows va Mac): modellar aylanadi va slayddan slaydga o'tadi. Google Slides, Keynote yoki Canva'da sifatli rasm bo'lib ko'rinadi.",
+      q3: "Qanday to'layman?", a3: "Karta orqali o'tkazma (Visa yoki Humo/Uzcard) va chek skrinshoti bilan. Odatda 30 daqiqa ichida tasdiqlaymiz va taqdimot darhol tayyorlanadi.",
+      q4: 'Mavzuimga model topilmasa-chi?', a4: "Natijani to'lovdan oldin ko'rasiz. Mavzuingizga yaxshi 3D model topilmasa, hech narsa to'lamaysiz.",
+      signin_t: 'Davom etish uchun kiring', signin_p: 'Taqdimotlaringiz va cheklaringiz akkauntingizda saqlanadi.',
+      google: 'Google bilan kirish', telegram: 'Telegram bilan kirish', tg_wait: 'Telegram’ni ochib, Start bosing — sahifa o‘zi davom etadi.',
+      uploading: 'Yuklanmoqda… {p}%', analysing: "Taqdimotingiz tahlil qilinmoqda", st_queued: 'Navbatda', st_reading: "Slaydlar o'qilmoqda",
+      st_thinking: 'Mavzu tushunilmoqda', st_matching: '3D modellar tanlanmoqda', st_sample: 'Namuna slayd tayyorlanmoqda',
+      takes: "Odatda 1–2 daqiqa. Sahifani ochiq qoldiring.",
+      failed: 'Nimadir xato ketdi', try_other: 'Boshqa fayl yuklash',
+      sample_t: 'Haqiqiy natija — {n}-slayd', sample_p: "Bu sizning slaydingiz, 3D model bilan haqiqatan tayyorlangan. PowerPoint'da model aylanadi va keyingi slaydga silliq o'tadi.",
+      your_slides: 'Slaydlaringiz', choose_note: "Modelni almashtirish yoki «3D yo'q» tanlash uchun bosing. Kartalar — tezkor ko'rinish, yuqoridagi namuna esa haqiqiy natija.",
+      no3d: "Bu slaydda 3D yo'q", no_room: "Bu yerda bo'sh joy yo'q — o'zgarishsiz qoladi", shift: 'Matn joy berish uchun suriladi',
+      labels_on: "Ko'rsatkich yozuvlari", get: '3D taqdimotni olish', total: 'Jami', credit: 'Balansingiz: ${c}',
+      pay_t: "Karta orqali to'lov", pay_p: "Shu summani quyidagi kartalardan biriga o'tkazing, so'ng chekni yuklang.",
+      visa_h: "Istalgan davlatdan. Bank ilovasida «chet eldagi kartaga o'tkazma» (Visa Direct) yoki Paysend kabi xizmat.",
+      humo_h: "Rossiya, Qozog'iston va MDH: o'zbek kartasiga o'tkazma (T-Bank, Sber / Zolotaya Korona, Kaspi…).",
+      owner: 'Karta egasi: {o}', copy: 'Nusxalash', copied: 'Nusxalandi',
+      ps1: "${u} o'tkazing (yoki o'z valyutangizdagi ekvivalentini).", ps2: 'Chek skrinshotini oling yoki PDF yuklab oling.', ps3: "Shu yerga yuklang — tasdiqlashimiz bilan boshlaymiz.",
+      up_receipt: 'Chekni yuklash (rasm yoki PDF)', sending: 'Yuborilmoqda…',
+      checking: "To'lovingizni tekshiryapmiz. Odatda 30 daqiqagacha — taqdimot o'zi tayyorlanadi. Sahifani yopsangiz ham bo'ladi.",
+      rejected: "Bu to'lovni tasdiqlay olmadik. To'lagan bo'lsangiz, aniqroq chek yuklang yoki bizga yozing.",
+      building: '3D taqdimotingiz tayyorlanmoqda… {p}%', ready: '3D taqdimotingiz tayyor!',
+      download: '.pptx yuklab olish', open_hint: "3D modellar harakatini ko'rish uchun PowerPoint 365 / 2019+ da oching. Morph o'tishlarini ko'rish uchun namoyishni boshlang.",
+      job_failed: "Tayyorlashda xato bo'ldi. To'lovingiz balansda qoladi — qayta urinish uchun «3D taqdimotni olish» ni bosing.",
+      my_t: 'Taqdimotlarim', empty: "Hali taqdimot yo'q.", upload_new: 'Taqdimot yuklash',
+      s_ready: 'Buyurtmaga tayyor', s_wait: "To'lov tekshirilmoqda", s_build: 'Tayyorlanmoqda', s_done: 'Tayyor', s_fail: 'Xato', s_an: 'Tahlil',
+      err_net: "Ulanishda muammo. Qayta urinib ko'ring.", err_pptx: '.pptx fayl tanlang.', slides_n: '{n} slayd',
+      dup: 'Bu chek allaqachon yuborilgan. Tekshiryapmiz.',
+      kick_free: 'Birinchi taqdimot TEKIN', choose_t: 'Nima qilmoqchisiz?',
+      m_up_t: "Taqdimotimga 3D qo'shish", m_up_p: 'Canva, PowerPoint yoki Google Slides taqdimotingizni yuklang.',
+      m_new_t: 'Yangi 3D taqdimot yaratish', m_new_p: 'Mavzu yozing — AI slaydlarni istalgan tilda yozadi.',
+      free_badge: 'Birinchisi TEKIN', then_price: 'keyin ${p}', new_price: '${p} · istalgan til',
+      f_topic: 'Mavzu', f_topic_ph: "masalan: Inson yuragi, Qadimgi Rim, Vulqonlar", f_lang: 'Slaydlar tili',
+      f_other: 'Boshqa til…', f_other_ph: 'Istalgan tilni yozing: Polski, Türkçe, Español…', f_slides: 'Slayd',
+      f_wish: 'Istaklar (ixtiyoriy)', f_wish_ph: "Taqdimot nimaga e'tibor qaratsin?", f_author: "Muqovadagi ismingiz (ixtiyoriy)",
+      check_btn: 'Mavzuni tekshirish — tekin', checking_topic: '3D modellar qidirilmoqda…',
+      fits: 'Bu mavzu uchun topilgan 3D modellar:', fits_anat: "Ajoyib — mavzu batafsil 3D anatomiya atlasi bilan ko'rsatiladi.",
+      no_fit: "Bu mavzuga 3D model topilmadi. Aniqroq mavzu yozing: buyum, tirik mavjudot, bino yoki joy.",
+      create_btn: '3D taqdimot yaratish — ${p}', topic_short: 'Mavzu yozing.',
+      new_sub: '{lang} · {n} slayd · yangi 3D taqdimot', new_writing: "AI slaydlarni yozib, 3D modellar qo'shmoqda… {p}%",
+      new_takes: "Odatda 5–10 daqiqa. Sahifani yopsangiz bo'ladi — natija «Fayllarim»da kutadi.",
+      new_ready_p: "Slaydlaringiz (bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi).",
+      new_order: 'Yaratish — ${p}', new_failed: "Tayyorlashda xato bo'ldi. To'lov balansda — qayta urinish uchun «Yaratish» ni bosing.",
+      pay_extra: "Taqdimot narxi ${p}. Kartaga o'tkazma ${m} dan: qolgan ${r} keyingilari uchun balansingizda qoladi.",
+      approx: '≈ {rub} ₽ · ≈ {kzt} ₸', free_get: 'Tekin olish', free_note: 'Birinchi taqdimot tekin',
+      p_up_t: "Taqdimotingizga 3D", p_up_s: 'istalgan hajm, 60 slaydgacha', p_new_t: 'Yangi 3D taqdimot', p_new_s: '5–15 slayd · istalgan til',
+      p_free: 'birinchisi tekin', topup_note: "Kartaga o'tkazma ${m} dan — qolgani keyingi taqdimotlar uchun balansda qoladi.",
+      q5: 'Qaysi tillarda bo‘ladi?', a5: "Istalganida. O'z taqdimotingiz o'z tilida qoladi. Yangisi uchun ro'yxatdan tanlang yoki istalgan tilni yozing — AI slaydlarni shu tilda yozadi. O'ngdan chapga yoziladigan tillar (arab, fors, ivrit) hozircha yo'q.",
+      t_new: 'Yangi', t_up: 'Meniki', new_more: 'Yana yaratish', change: "O'zgartirish", pick_t: '{n}-slayd: 3D model tanlang', ai_pick: 'AI tanlovi',
+      nav_new: 'Yangi taqdimot', nav_create: 'Yaratish', nav_files: 'Fayllarim', nav_billing: "To'lov", nav_account: 'Sozlamalar', nav_help: 'Yordam',
+      f_title: 'Fayllarim', f_sub: "Har bir taqdimotingiz bir yil saqlanadi — istagan paytda qayta yuklab olasiz.",
+      f_start: 'Birinchi taqdimotni yaratish', f_download: 'Yuklab olish', f_open: 'Ochish', f_drafts: 'Tugallanmagan', f_continue: 'Davom etish',
+      st_build: 'Tayyorlanmoqda… {p}%', st_draft: 'Buyurtma qilinmagan',
+      b_title: "To'lov", b_balance: 'Balans', b_free: 'Birinchi taqdimot tekin', b_prices: 'Narxlar', b_add: "Taqdimotimga 3D", b_newp: 'Yangi 3D taqdimot',
+      b_min: "Kartaga o'tkazma", b_how: "Taqdimotga buyurtma bering va kartaga o'tkazma bilan to'lang (${m} dan). Chek rasmini yuboring — bir necha daqiqada tekshiramiz. Qolgani shu yerda balansda turadi.",
+      b_payments: "Karta to'lovlari", b_charges: 'Sarflangan', b_none: "Hali hech narsa yo'q.", b_ok: 'Tasdiqlandi', b_rej: 'Rad etildi', b_wait: 'Tekshirilmoqda', b_refund: 'Qaytarildi', b_free_tag: 'Tekin',
+      a_title: 'Sozlamalar', a_via_g: 'Google akkaunt', a_via_tg: 'Telegram akkaunt', a_lang: 'Til', a_out: 'Chiqish', a_signin_p: "Taqdimotlar, balans va to'lovlar bir joyda tursin uchun kiring.",
+      h_title: 'Yordam', h_export: '.pptx faylni qanday olish mumkin', h_canva: '<b>Canva</b>: Share → Download → File type: PowerPoint → Download.',
+      h_gs: '<b>Google Slides</b>: File → Download → Microsoft PowerPoint (.pptx).', h_ppt: "<b>PowerPoint / Keynote</b>: .pptx qilib saqlang.",
+      err_proxy_big: "Server bu hajmdagi faylni qabul qilmadi. Kichikroq fayl yuboring yoki bizga yozing — tezda tuzatamiz.",
+      err_read: "Faylni o'qib bo'lmadi. Telegram yoki chatdan sudrab tashlagan bo'lsangiz, avval kompyuterga saqlang («Save as»), so'ng shu yerdan tanlang.",
+      h_contact: 'Savolingiz qoldimi?', h_tg: 'Bizga Telegram’da yozing', help_link: 'Savol va javoblar', ws_back: 'Fayllarim'
+  };
+  T.uz = UZ;
   var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
-  if (!T[lang]) lang = ({uz: 'ru', ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
+  if (!T[lang]) lang = ({ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
   function t(k, v) {
     var s = (T[lang] && T[lang][k]) || T.en[k] || k;
     if (v) Object.keys(v).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); });
@@ -249,20 +380,36 @@
   function applyStatic() {
     document.documentElement.lang = lang;
     $$('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
-    $('#lang').value = lang;
+    $$('[data-l]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-l') === lang); });
   }
-  $('#lang').addEventListener('change', function () {
-    lang = this.value; localStorage.setItem('g3d_lang', lang); applyStatic(); route();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-l]');
+    if (!b) return;
+    lang = b.getAttribute('data-l'); localStorage.setItem('g3d_lang', lang); applyStatic(); route();
   });
+
+  function money(v) { v = +v || 0; return v % 1 ? v.toFixed(2) : String(v); }
+  function initials(u) { var n = (u.name || u.email || '?').trim(); return n.charAt(0).toUpperCase(); }
+  function day(ts) {
+    try { return new Date(ts * 1000).toLocaleDateString(({kk: 'kk-KZ', uz: 'uz-Latn-UZ'})[lang] || lang, {day: 'numeric', month: 'short', year: 'numeric'}); } catch (e) { return ''; }
+  }
 
   function header() {
     var u = state.user;
-    $('#signin').hidden = !!u;
-    $('#me').hidden = !u;
-    $('#nav-my').hidden = !u;
-    if (u) $('#me').textContent = u.email || u.name;
+    $('#signin').hidden = !!u; $('#signin-m').hidden = !!u;
+    $('#me').hidden = !u; $('#top-ava').hidden = !u; $('#top-bal').hidden = !u; $('#side-bal').hidden = !u;
+    if (!u) { $('#files-n').hidden = true; return; }
+    $('#me-ava').textContent = $('#top-ava').textContent = initials(u);
+    $('#me-name').textContent = u.name || '';
+    $('#me-mail').textContent = u.email || (u.telegram ? 'Telegram' : '');
+    $('#top-bal').textContent = $('#side-bal').textContent = '$' + money(u.credit_usd);
   }
   $('#signin').addEventListener('click', function () { signIn(); });
+  $('#signin-m').addEventListener('click', function () { signIn(); });
+
+  function markNav(name) {
+    $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === name); });
+  }
 
   // ───────────────────────────────────────────── sheet
   function sheet(html) {
@@ -417,14 +564,12 @@
       '<span class="g-tag l">' + t('before') + '</span><span class="g-tag r">' + t('after') + '</span><span class="g-handle"></span>' +
       '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div>' +
       '<ul class="g-points" style="margin-top:16px"><li>' + t('p1') + '</li><li>' + t('p2') + '</li><li>' + t('p3') + '</li></ul></div></div></section>' +
-      '<section class="g-sec"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
+      '<section class="g-sec g-sec-how"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
       [1, 2, 3].map(function (n) { return '<div class="g-card g-step"><span class="g-num">' + n + '</span><b>' + t('s' + n + 'b') + '</b><p>' + t('s' + n + 'p') + '</p></div>'; }).join('') +
       '</div></div></section>' +
-      '<section class="g-sec" style="padding-top:0"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices two">' + prices + '</div>' +
+      '<section class="g-sec g-sec-price"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices two">' + prices + '</div>' +
       '<p class="g-note" style="margin-top:8px">' + t('topup_note', {m: pr.min_topup}) + '</p></div></section>' +
-      '<section class="g-sec" style="padding-top:0"><div class="g-wrap g-faq"><h2 class="g-h2">' + t('faq') + '</h2>' +
-      [1, 5, 2, 3, 4].map(function (n) { return '<details' + (n === 1 ? ' open' : '') + '><summary>' + t('q' + n) + '</summary><p>' + t('a' + n) + '</p></details>'; }).join('') +
-      '</div></section>';
+      '<div class="g-wrap"><a class="g-helplink" href="#/help">❔ ' + t('help_link') + ' →</a></div>';
     var ba = $('#ba');
     var range = $('input', ba);
     function cut() { ba.style.setProperty('--cut', range.value + '%'); }
@@ -446,29 +591,68 @@
     var drop = $('#drop'), input = $('#file');
     ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.remove('over'); }); });
-    drop.addEventListener('drop', function (ev) { ev.preventDefault(); if (ev.dataTransfer.files[0]) pick(ev.dataTransfer.files[0]); });
+    drop.addEventListener('drop', function (ev) { ev.preventDefault(); ev.stopPropagation(); var f = droppedFile(ev); if (f) pick(f); });
     input.addEventListener('click', function (ev) { if (!state.user) { ev.preventDefault(); signIn(function () { input.click(); }); } });
     input.addEventListener('change', function () { if (input.files[0]) pick(input.files[0]); });
     if (state.file && state.user) { var f = state.file; state.file = null; pick(f); }
   }
 
+  function droppedFile(ev) {
+    var dt = ev.dataTransfer || {};
+    if (dt.files && dt.files[0]) return dt.files[0];
+    var items = dt.items ? Array.prototype.slice.call(dt.items) : [];
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file') return items[i].getAsFile();
+    return null;
+  }
+  // Fayl yuklash maydonidan tashqariga tashlansa ham: brauzer faylni ochib yubormaydi, bosh sahifada — yuklanadi.
+  window.addEventListener('dragover', function (ev) { ev.preventDefault(); });
+  window.addEventListener('drop', function (ev) {
+    ev.preventDefault();
+    var f = droppedFile(ev);
+    if (f && $('#drop')) pick(f);
+  });
+
   function pick(file) {
     if (!/\.pptx$/i.test(file.name)) return upState('<div class="g-alert bad">' + t('err_pptx') + '</div>');
+    state.picking = file.name;
     if (!state.user) { state.file = file; return signIn(function () { var f = state.file; state.file = null; pick(f); }); }
+    upState('<div class="g-alert info">' + t('uploading', {p: 0}) + '</div>');
+    // Telegram (va ba'zi ilovalar) dan sudrab tashlangan fayl hali diskka to'liq yozilmagan bo'ladi: avval o'qib olinadi,
+    // o'qilmasa — biroz kutib yana urinadi; baribir bo'lmasa — aniq ko'rsatma.
+    readFile(file, 4).then(function (copy) { send(copy); }, function () {
+      upState('<div class="g-alert bad">' + t('err_read') + '</div>');
+    });
+  }
+  function readFile(file, tries) {
+    var read = file.arrayBuffer ? file.arrayBuffer() : new Promise(function (ok, bad) {
+      var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = bad; r.readAsArrayBuffer(file);
+    });
+    return read.then(function (buf) {
+      if (!buf.byteLength) throw new Error('empty');
+      return new Blob([buf], {type: file.type || 'application/octet-stream'});
+    }).catch(function (e) {
+      if (tries <= 1) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return readFile(file, tries - 1); });
+    });
+  }
+  function send(blob) {
+    var file = {name: state.picking || 'presentation.pptx'};
     var form = new FormData();
-    form.append('file', file, file.name);
+    form.append('file', blob, file.name);
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/v1/g3d/upload');
     xhr.upload.onprogress = function (e) { if (e.lengthComputable) upState('<div class="g-alert info">' + t('uploading', {p: Math.round(e.loaded / e.total * 100)}) + '</div>'); };
     xhr.onload = function () {
       var d = {};
-      try { d = JSON.parse(xhr.responseText); } catch (e) { d = {ok: false, error: t('err_net')}; }
-      if (xhr.status === 401) return signIn(function () { pick(file); });
+      try { d = JSON.parse(xhr.responseText); } catch (e) {
+        // JSON emas — javobni server dasturi emas, oldidagi proksi (nginx/Cloudflare) bergan: kod bilan ko'rsatiladi
+        d = {ok: false, error: xhr.status === 413 ? t('err_proxy_big') : t('err_net') + ' (' + (xhr.status || 0) + ')'};
+      }
+      if (xhr.status === 401) return signIn(function () { send(blob); });
       if (!d.ok) return upState('<div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div>');
       location.hash = '#/u/' + d.upload;
     };
-    xhr.onerror = function () { upState('<div class="g-alert bad">' + t('err_net') + '</div>'); };
-    upState('<div class="g-alert info">' + t('uploading', {p: 0}) + '</div>');
+    xhr.onerror = function () { upState('<div class="g-alert bad">' + t('err_net') + ' (0)</div>'); };
     xhr.send(form);
   }
   function upState(html) { var el = $('#up-state'); if (el) { el.style.marginTop = '12px'; el.innerHTML = html; } }
@@ -692,33 +876,118 @@
     });
   }
 
-  // ───────────────────────────────────────────── my list
-  function mine() {
-    if (!state.user) { view.innerHTML = ''; return signIn(mine); }
-    api('/g3d/uploads').then(function (d) {
-      if (!d.ok) { view.innerHTML = '<div class="g-wrap g-ws"><div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div></div>'; return; }
-      var rows = d.uploads.map(function (u) {
-        var o = u.order || {}, job = o.job;
-        var s = u.status === 'failed' ? ['bad', t('s_fail')] : u.status !== 'ready' ? ['wait', t('s_an')] :
-          job && job.status === 'done' ? ['ok', t('s_done')] : job && job.status === 'failed' ? ['bad', t('s_fail')] :
-          job ? ['wait', t('s_build')] : o.status === 'waiting' ? ['wait', t('s_wait')] : ['', t('s_ready')];
-        return '<a class="g-row" href="#/u/' + u.id + '"><span><b>' + esc(u.name) + '</b><br><small class="g-note">' + (u.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + t('slides_n', {n: u.slides}) + '</small></span><span class="g-pill ' + s[0] + '">' + s[1] + '</span></a>';
+  // ───────────────────────────────────────────── yon panel sahifalari
+  function page(title, sub, body) {
+    return '<div class="g-wrap g-page"><div class="g-ph"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + body + '</div>';
+  }
+  function needSign(title) {
+    view.innerHTML = page(title, '', '<div class="g-card g-empty"><p>' + t('a_signin_p') + '</p><button class="g-btn" id="page-in">' + t('sign_in') + '</button></div>');
+    $('#page-in').addEventListener('click', function () { signIn(route); });
+  }
+  function loading(title) { view.innerHTML = page(title, '', '<div class="g-skel"></div><div class="g-skel"></div>'); }
+
+  function files() {
+    if (!state.user) return needSign(t('f_title'));
+    if (!view.querySelector('.g-files')) loading(t('f_title'));
+    api('/g3d/files').then(function (d) {
+      if (location.hash !== '#/my') return;
+      if (!d.ok) { view.innerHTML = page(t('f_title'), '', '<div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div>'); return; }
+      state.user = d.user; header();
+      $('#files-n').textContent = d.files.length; $('#files-n').hidden = !d.files.length;
+      var busy = false;
+      var cards = d.files.map(function (f) {
+        var pill = f.status === 'done' ? '<span class="g-pill ok">' + t('s_done') + '</span>' : f.status === 'failed' ? '<span class="g-pill bad">' + t('s_fail') + '</span>'
+          : '<span class="g-pill wait">' + t('st_build', {p: f.progress}) + '</span>';
+        if (f.status === 'queued' || f.status === 'running') busy = true;
+        var pic = f.thumb ? '<img loading="lazy" src="' + esc(f.thumb) + '" alt="">' : '<span class="g-ph-ico">' + (f.type === 'new' ? '✨' : '⬆') + '</span>';
+        var go = (f.ready ? '<a class="g-btn g-btn-sm" href="/api/v1/jobs/' + f.id + '/file">⬇ <span>' + t('f_download') + '</span></a>' : '') +
+          (f.open ? '<a class="g-btn g-btn-sm g-ghost" href="#/u/' + f.open + '">' + t('f_open') + '</a>' : '');
+        return '<article class="g-fcard">' + (f.open ? '<a class="g-fthumb" href="#/u/' + f.open + '">' : '<div class="g-fthumb">') + pic + (f.open ? '</a>' : '</div>') +
+          '<div class="g-fbody"><b class="g-ftitle">' + esc(f.title) + '</b><small>' + (f.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(f.created) +
+          (f.free ? ' · ' + t('b_free_tag') : '') + '</small><div class="g-fact">' + pill + go + '</div></div></article>';
       }).join('');
-      view.innerHTML = '<div class="g-wrap g-ws"><div class="g-head"><h1>' + t('my_t') + '</h1><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="g-btn g-btn-sm g-ghost" href="#/new">✨ ' + t('m_new_t') + '</a><a class="g-btn g-btn-sm" href="#/up">⬆ ' + t('upload_new') + '</a></span></div>' +
-        (rows ? '<div class="g-list">' + rows + '</div>' : '<p class="g-note">' + t('empty') + '</p>') + '</div>';
+      var drafts = d.drafts.map(function (u) {
+        var pill = u.waiting ? ['wait', t('s_wait')] : u.status === 'failed' ? ['bad', t('s_fail')] : u.status !== 'ready' ? ['wait', t('s_an')] : ['', t('st_draft')];
+        return '<a class="g-row" href="#/u/' + u.id + '"><span><b>' + esc(u.title) + '</b><small>' + (u.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(u.created) + '</small></span>' +
+          '<span class="g-pill ' + pill[0] + '">' + pill[1] + '</span></a>';
+      }).join('');
+      var empty = !cards && !drafts ? '<div class="g-card g-empty"><p>' + t('empty') + '</p><a class="g-btn" href="#/">＋ ' + t('f_start') + '</a></div>' : '';
+      view.innerHTML = page(t('f_title'), t('f_sub'), empty + (cards ? '<div class="g-files">' + cards + '</div>' : '') +
+        (drafts ? '<h2 class="g-h3">' + t('f_drafts') + '</h2><div class="g-list">' + drafts + '</div>' : ''));
+      if (busy) state.timer = setTimeout(function () { if (location.hash === '#/my') files(); }, 8000);
     });
+  }
+
+  function billing() {
+    if (!state.user) return needSign(t('b_title'));
+    loading(t('b_title'));
+    api('/g3d/billing').then(function (d) {
+      if (location.hash !== '#/billing') return;
+      if (!d.ok) { view.innerHTML = page(t('b_title'), '', '<div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div>'); return; }
+      state.user = d.user; header();
+      var pr = (state.cfg || {}).prices || {}, u = d.user;
+      var bal = '<div class="g-balcard"><small>' + t('b_balance') + '</small><b>$' + money(u.credit_usd) + '</b>' +
+        (u.free && pr.free_first ? '<span class="g-free">🎁 ' + t('b_free') + '</span>' : '') + '</div>';
+      var prices = '<div class="g-card g-plist"><h3>' + t('b_prices') + '</h3>' +
+        '<div><span>⬆ ' + t('b_add') + '</span><b>$' + pr.upgrade + '</b></div><div><span>✨ ' + t('b_newp') + '</span><b>$' + pr['new'] + '</b></div>' +
+        '<div><span>💳 ' + t('b_min') + '</span><b>$' + pr.min_topup + '</b></div><p class="g-note">' + t('b_how', {m: pr.min_topup}) + '</p></div>';
+      var pays = d.payments.map(function (x) {
+        var st = x.status === 'approved' ? ['ok', t('b_ok')] : x.status === 'rejected' ? ['bad', t('b_rej')] : ['wait', t('b_wait')];
+        return '<div class="g-hrow"><span><b>+$' + money(x.usd) + '</b><small>' + day(x.created) + '</small></span><span class="g-pill ' + st[0] + '">' + st[1] + '</span></div>';
+      }).join('') || '<p class="g-note">' + t('b_none') + '</p>';
+      var spent = d.charges.map(function (x) {
+        var v = x.free ? '<span class="g-pill ok">' + t('b_free_tag') + '</span>' : x.refunded ? '<span class="g-pill">' + t('b_refund') + '</span>' : '<b>−$' + money(x.usd) + '</b>';
+        return '<div class="g-hrow"><span><b class="g-ell">' + esc(x.title) + '</b><small>' + (x.type === 'new' ? '✨ ' : '⬆ ') + day(x.created) + '</small></span>' + v + '</div>';
+      }).join('') || '<p class="g-note">' + t('b_none') + '</p>';
+      view.innerHTML = page(t('b_title'), '', '<div class="g-bill"><div class="g-bill-l">' + bal + prices + '</div><div class="g-bill-r">' +
+        '<div class="g-card"><h3>' + t('b_payments') + '</h3>' + pays + '</div><div class="g-card"><h3>' + t('b_charges') + '</h3>' + spent + '</div></div></div>');
+    });
+  }
+
+  function langPicker() {
+    return '<div class="g-langs big">' + [['en', 'English'], ['ru', 'Русский'], ['kk', 'Қазақша'], ['uz', 'O‘zbekcha']].map(function (l) {
+      return '<button data-l="' + l[0] + '" class="' + (l[0] === lang ? 'on' : '') + '">' + l[1] + '</button>'; }).join('') + '</div>';
+  }
+
+  function account() {
+    var u = state.user;
+    var prof = u ? '<div class="g-card g-prof"><span class="g-ava big">' + esc(initials(u)) + '</span><span><b>' + esc(u.name || '') + '</b><small>' + esc(u.email || '') +
+      '</small><small>' + (u.email ? t('a_via_g') : t('a_via_tg')) + '</small></span></div>'
+      : '<div class="g-card g-empty"><p>' + t('a_signin_p') + '</p><button class="g-btn" id="page-in">' + t('sign_in') + '</button></div>';
+    view.innerHTML = page(t('a_title'), '', prof + '<div class="g-card"><h3>' + t('a_lang') + '</h3>' + langPicker() + '</div>' +
+      '<div class="g-card g-links"><a href="#/help">❔ ' + t('nav_help') + '<i>›</i></a><a href="#/billing">◈ ' + t('nav_billing') + '<i>›</i></a>' +
+      '<a href="/ru/oferta">📄 ' + t('terms') + '<i>›</i></a><a href="/ru/tolov-va-qaytarish">💳 ' + t('refunds') + '<i>›</i></a></div>' +
+      (u ? '<button class="g-btn g-ghost g-wide g-out" id="out">' + t('a_out') + '</button>' : ''));
+    var pin = $('#page-in');
+    if (pin) pin.addEventListener('click', function () { signIn(route); });
+    var out = $('#out');
+    if (out) out.addEventListener('click', function () {
+      out.disabled = true;
+      api('/auth/logout', {method: 'POST', json: {}}).then(function () { state.user = null; header(); location.hash = '#/'; });
+    });
+  }
+
+  function help() {
+    var cfg = state.cfg || {};
+    var steps = [1, 2, 3].map(function (n) { return '<div class="g-hstep"><span class="g-num">' + n + '</span><span><b>' + t('s' + n + 'b') + '</b><small>' + t('s' + n + 'p') + '</small></span></div>'; }).join('');
+    view.innerHTML = page(t('h_title'), '', '<div class="g-card"><h3>' + t('how') + '</h3>' + steps + '</div>' +
+      '<div class="g-card"><h3>' + t('h_export') + '</h3><p class="g-hp">' + t('h_canva') + '</p><p class="g-hp">' + t('h_gs') + '</p><p class="g-hp">' + t('h_ppt') + '</p></div>' +
+      '<div class="g-faq">' + [1, 5, 2, 3, 4].map(function (n) { return '<details><summary>' + t('q' + n) + '</summary><p>' + t('a' + n) + '</p></details>'; }).join('') + '</div>' +
+      (cfg.bot ? '<div class="g-card g-contact"><b>' + t('h_contact') + '</b><a class="g-btn g-tg g-btn-sm" href="https://t.me/' + esc(cfg.bot) + '" target="_blank" rel="noopener">✈️ ' + t('h_tg') + '</a></div>' : ''));
   }
 
   function route() {
     clearTimeout(state.timer);
     var h = location.hash || '#/';
     var m = h.match(/^#\/u\/([0-9a-f]{32})/);
-    if (m) return workspace(m[1]);
-    if (h === '#/my') return mine();
+    window.scrollTo(0, 0);
+    if (m) { markNav('my'); return workspace(m[1]); }
+    var pages = {'#/my': ['my', files], '#/billing': ['billing', billing], '#/account': ['account', account], '#/help': ['help', help]};
+    if (pages[h]) { markNav(pages[h][0]); return pages[h][1](); }
+    markNav('home');
     if (h === '#/new') state.mode = 'new';
     if (h === '#/up') state.mode = 'up';
     home();
-    window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 

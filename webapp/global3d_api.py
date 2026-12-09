@@ -473,6 +473,117 @@ async def receipt(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, **result})
 
 
+# ───────────────────────────────────────────── yon panel: fayllar va to'lovlar
+
+def _orders():
+    from services.global3d import orders
+    return orders
+
+
+def _thumb(job: Dict, params: Dict) -> str:
+    """Faylning birinchi sahifasi (bor bo'lsa): 3D qo'shilgan — yuklama papkasidan, yangisi — sahifalar ko'rinishidan."""
+    import services.global3d as g3d
+    from services import web_decks
+
+    upload = str(params.get("upload") or "")
+    if job["kind"] == _orders().KIND and upload:
+        try:
+            if os.path.isfile(os.path.join(g3d.folder(upload), "after", job["id"], "01.jpg")):
+                return f"/api/v1/g3d/upload/{upload}/img/after-{job['id']}-1.jpg"
+            if os.path.isfile(os.path.join(g3d.folder(upload), "sample.jpg")):
+                return f"/api/v1/g3d/upload/{upload}/img/sample.jpg"
+        except Exception:                                   # noqa: BLE001
+            return ""
+    try:
+        path = web_decks.preview_path(job["id"], 1)
+        if path and os.path.exists(path):
+            return f"/api/v1/jobs/{job['id']}/slide/1"
+    except Exception:                                       # noqa: BLE001
+        pass
+    return ""
+
+
+async def _g3d_jobs(telegram_id: int, limit: int = 200) -> list:
+    from database import web_store
+
+    rows = await web_store._rows(
+        "SELECT * FROM web_jobs WHERE telegram_id = ? AND kind IN (?, ?) ORDER BY created_at DESC LIMIT ?",
+        (int(telegram_id), _orders().KIND, _orders().NEW_KIND, int(limit)))
+    for row in rows:
+        try:
+            row["params"] = json.loads(row.get("params") or "{}") if isinstance(row.get("params"), str) else (row.get("params") or {})
+        except ValueError:
+            row["params"] = {}
+    return rows
+
+
+async def files(request: web.Request) -> web.Response:
+    """«My files»: tayyor va tayyorlanayotgan taqdimotlar (fayl yopiq Telegram guruhida saqlanadi) va hali
+    buyurtma qilinmagan yuklamalar."""
+    import services.global3d as g3d
+    from services import web_jobs
+
+    telegram_id = await _api()._require(request)
+    out, used = [], set()
+    for job in await _g3d_jobs(telegram_id):
+        params = job["params"]
+        upload = str(params.get("upload") or "")
+        used.add(upload)
+        view = web_jobs.public(job)
+        out.append({"id": job["id"], "title": job["title"] or params.get("title") or "Presentation",
+                    "type": "new" if job["kind"] == _orders().NEW_KIND else "upgrade", "status": job["status"],
+                    "progress": view["progress"], "ready": view["ready"], "created": job["created_at"],
+                    "expires": view["expires_at"], "free": bool(params.get("free")) or not int(job.get("price") or 0),
+                    "slides": params.get("slides") or 0, "usd": _usd(int(job.get("price") or 0)),
+                    "thumb": _thumb(job, params),
+                    "open": upload if upload and g3d.load(upload) else ""})
+    drafts = []
+    for row in await store.uploads(telegram_id):
+        if row["id"] in used:
+            continue
+        meta = g3d.load(row["id"])
+        if not meta or meta.get("jobs"):
+            continue
+        order = await _order_view(telegram_id, row["id"])
+        drafts.append({"id": row["id"], "title": row["name"], "type": meta.get("type") or "upgrade",
+                       "status": meta.get("status"), "created": row["created_at"], "slides": meta.get("slides"),
+                       "waiting": order.get("status") == "waiting"})
+    return web.json_response({"ok": True, "files": out, "drafts": drafts, "user": await _user_info(telegram_id)},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def billing(request: web.Request) -> web.Response:
+    """Balans, karta orqali to'lovlar (cheklar) va qaysi taqdimotga qancha yechilgani."""
+    telegram_id = await _api()._require(request)
+    payments = []
+    for order in await store.orders(telegram_id, 50):
+        status, usd = order["status"], order["usd"]
+        if order.get("payment_id"):
+            payment = await Database.get_payment_by_id(int(order["payment_id"]))
+            pay = str(getattr(payment, "status", "") or "") if payment else ""
+            if payment and getattr(payment, "amount", 0):
+                usd = _usd(int(payment.amount))         # o'tkazilgan summa (kamida to'ldirish), narx emas
+            if pay == "rejected":
+                status = "rejected"
+            elif pay == "approved":
+                status = "approved"
+        if status in ("starting", "started"):
+            status = "approved"
+        if status not in ("approved", "rejected", "waiting"):
+            continue
+        payments.append({"created": order["created_at"], "usd": usd, "status": status})
+    charges = []
+    for job in await _g3d_jobs(telegram_id, 100):
+        params = job["params"]
+        free = bool(params.get("free")) or not int(job.get("price") or 0)
+        charges.append({"created": job["created_at"], "title": job["title"] or params.get("title") or "",
+                        "type": "new" if job["kind"] == _orders().NEW_KIND else "upgrade",
+                        "usd": 0 if free else _usd(int(job.get("price") or 0)),
+                        "free": free, "refunded": job["status"] == "failed" and not free})
+    return web.json_response({"ok": True, "user": await _user_info(telegram_id), "payments": payments,
+                              "charges": charges}, headers={"Cache-Control": "no-store"})
+
+
 def setup(app: web.Application) -> None:
     add = app.router.add_route
     add("GET", "/3d", page)
@@ -481,6 +592,8 @@ def setup(app: web.Application) -> None:
     add("POST", "/api/v1/g3d/hello", hello)
     add("POST", "/api/v1/g3d/upload", upload)
     add("GET", "/api/v1/g3d/uploads", uploads_list)
+    add("GET", "/api/v1/g3d/files", files)
+    add("GET", "/api/v1/g3d/billing", billing)
     add("GET", "/api/v1/g3d/upload/{id}", upload_get)
     add("GET", "/api/v1/g3d/upload/{id}/img/{what}.jpg", image)
     add("POST", "/api/v1/g3d/order", order)

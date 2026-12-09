@@ -23,6 +23,8 @@ SESSION_TTL = 30 * 24 * 3600   # sessiya 30 kun
 GO_TTL = 15 * 60               # botdagi «saytda ochish» tugmasi 15 daqiqa amal qiladi (bir marta)
 JOB_TTL_HOURS = 72             # serverdagi nusxa 3 kun (omborga yetmagan fayl — buyurtmasi bilan birga)
 ARCHIVE_TTL_HOURS = 30 * 24    # omborga (yopiq guruh) yetgan fayl «Hujjatlarim» da 30 kun turadi
+LONG_ARCHIVE_KINDS = ("global3d", "global3d_new")    # chet elliklar oynasi (3D Slides): «My files» da 1 yil
+LONG_ARCHIVE_HOURS = 365 * 24
 PENDING_TTL = 6 * 3600         # to'lovni kutayotgan buyurtma 6 soat eslab turiladi
 DRAFT_TTL = 7 * 24 * 3600      # chala buyurtma qoralamasi 7 kun
 
@@ -291,7 +293,10 @@ async def unfinished_jobs() -> List[Dict]:
 
 def expires_at(job: Dict) -> float:
     """Ish «Hujjatlarim» dan qachon o'chadi: omborga yetgan — 30 kun, aks holda — 3 kun."""
-    hours = ARCHIVE_TTL_HOURS if (job.get("vault_file_id") or "") else JOB_TTL_HOURS
+    if not (job.get("vault_file_id") or ""):
+        hours = JOB_TTL_HOURS
+    else:
+        hours = LONG_ARCHIVE_HOURS if job.get("kind") in LONG_ARCHIVE_KINDS else ARCHIVE_TTL_HOURS
     return float(job["created_at"]) + hours * 3600
 
 
@@ -300,9 +305,12 @@ async def purge_expired(hours: int = JOB_TTL_HOURS, archive_hours: int = ARCHIVE
 
     Omborga yetgan tayyor ish — `archive_hours` (30 kun), qolganlari (omborsiz, bajarilmagan) — `hours` (3 kun)."""
     now = time.time()
+    long_kinds = ", ".join("?" * len(LONG_ARCHIVE_KINDS))
     rows = await _rows("SELECT id, result_path FROM web_jobs WHERE status IN ('done', 'failed') AND ("
-                       "created_at < ? OR (created_at < ? AND (COALESCE(vault_file_id, '') = '' OR status = 'failed')))",
-                       (now - archive_hours * 3600, now - hours * 3600))
+                       f"created_at < (CASE WHEN kind IN ({long_kinds}) THEN ? ELSE ? END) "
+                       "OR (created_at < ? AND (COALESCE(vault_file_id, '') = '' OR status = 'failed')))",
+                       (*LONG_ARCHIVE_KINDS, now - max(archive_hours, LONG_ARCHIVE_HOURS) * 3600,
+                        now - archive_hours * 3600, now - hours * 3600))
     if rows:
         async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
             await conn.executemany("DELETE FROM web_jobs WHERE id = ?", [(row["id"],) for row in rows])
