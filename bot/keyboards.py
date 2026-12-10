@@ -1211,6 +1211,7 @@ def get_feature_management_keyboard(
     reasoning_enabled: bool = True,
     store_publish_enabled: bool = True,
     site_mode_enabled: bool = False,
+    site_card_enabled: bool = True,
 ) -> InlineKeyboardMarkup:
     """Feature management keyboard for admin"""
     keyboard = InlineKeyboardBuilder()
@@ -1251,6 +1252,13 @@ def get_feature_management_keyboard(
     keyboard.add(InlineKeyboardButton(
         text=f"🤖 To'liq avto to'lov: {full_status}",
         callback_data=f"toggle_receipt_full_{'off' if receipt_full_auto_enabled else 'on'}"
+    ))
+
+    # Saytda (edufayl.org) kartaga o'tkazma: kechasi o'chirib, ertalab yoqiladi (Click/Payme/Uzum ishlayveradi)
+    keyboard.add(InlineKeyboardButton(
+        text=f"🏦 Saytda kartaga to'lov: {'🟢 Yoqilgan' if site_card_enabled else '🔴 Ochirilgan'}".replace(
+            "Ochirilgan", "O'chirilgan"),
+        callback_data=f"toggle_site_card_{'off' if site_card_enabled else 'on'}"
     ))
 
     # Click orqali to'lov tugmasi (bot va sayt): o'chiq bo'lsa faqat karta orqali to'lov qoladi

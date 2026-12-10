@@ -647,6 +647,8 @@
     const payme = w.methods.find((m) => m.key === 'payme' && m.enabled);
     const uzum = w.methods.find((m) => m.key === 'uzum' && m.enabled);
     const online = click || payme || uzum;
+    // Admin kartaga to'lovni vaqtincha o'chirgan bo'lsa (masalan, kechasi) — faqat Click/Payme/Uzum qoladi.
+    const cardOn = !!(receipt && receipt.enabled);
     let amount = 0, started = '';
     const stamp = () => new Date().toLocaleString('sv-SE', {timeZone: 'Asia/Tashkent'}).replace(' ', 'T');
 
@@ -659,7 +661,7 @@
             <div class="amts" id="presets">${w.presets.map((p) => `<button type="button" class="chip" data-v="${p}">${E.fmt(p)}</button>`).join('')}
               <input class="fld" id="amount" inputmode="numeric" placeholder="Boshqa summa"></div></div>
 
-          ${online ? `<div class="ws"><div class="lab">2. To‘lov usulini tanlang</div>
+          ${online && cardOn ? `<div class="ws"><div class="lab">2. To‘lov usulini tanlang</div>
             <div class="paychoice">
               <button type="button" class="payopt" data-way="online"><b class="pl-row">${[click && 'click.svg', payme && 'payme.png', uzum && 'uzum.png'].filter(Boolean).map((f) => `<img class="pl" src="/static/pay/${f}" alt="" width="22" height="22">`).join('')} ${[click && 'Click', payme && 'Payme', uzum && 'Uzum'].filter(Boolean).join(' / ')}</b>
                 <span class="hint">Avtomatik · chek kerak emas</span></button>
@@ -667,14 +669,16 @@
                 <span class="hint">Chek yuklanadi</span></button>
             </div></div>
 
-          <div id="way-online" hidden>
-            <div class="ws"><div class="lab">3. To‘lov tizimini tanlang</div>
+          ` : ''}
+          ${online ? `<div id="way-online"${cardOn ? ' hidden' : ''}>
+            <div class="ws"><div class="lab">${cardOn ? '3' : '2'}. To‘lov tizimini tanlang</div>
               <div class="paybtns">${click ? '<button type="button" class="paybtn" id="click-pay"><img src="/static/pay/click.svg" alt="" width="26" height="26">Click</button>' : ''}${payme ? '<button type="button" class="paybtn" id="payme-pay"><img src="/static/pay/payme.png" alt="" width="26" height="26">Payme</button>' : ''}${uzum ? '<button type="button" class="paybtn" id="uzum-pay"><img src="/static/pay/uzum.png" alt="" width="26" height="26">Uzum</button>' : ''}</div>
               <div id="c-out"></div>
               <div class="hint wn">✅ Chek yuborish shart emas: to‘lov tugagach summa hisobingizga o‘zi tushadi.</div></div>
           </div>` : ''}
 
-          <div id="way-card"${online ? ' hidden' : ''}>
+          ${cardOn ? '' : `<div class="note wait">🏦 ${E.esc(receipt ? receipt.note : '')}</div>`}
+          <div id="way-card"${online || !cardOn ? ' hidden' : ''}>
             <div class="ws"><div class="lab">${online ? '3' : '2'}. Pulni shu kartalardan biriga o‘tkazing</div>
               ${receipt.cards.map((c) => `<div class="cardno"><span>${E.esc(c)}</span><button type="button" class="link" data-copy="${E.esc(c.replace(/ /g, ''))}">Nusxalash</button></div>`).join('')}
               <div class="hint">Qabul qiluvchi: ${E.esc(receipt.owner)}</div></div>
@@ -711,7 +715,7 @@
     // usulning qadamlari ko'rinmaydi — mijoz Click bilan to'lab chek yuklamaydi, kartaga o'tkazib Click'ni kutmaydi.
     const way = (w) => {
       view.querySelectorAll('.payopt').forEach((b) => b.classList.toggle('on', b.dataset.way === w));
-      $('way-online').hidden = w !== 'online'; $('way-card').hidden = w !== 'card';
+      $('way-online').hidden = w !== 'online'; $('way-card').hidden = w !== 'card' || !cardOn;
       $('way-' + w).scrollIntoView({behavior: 'smooth', block: 'nearest'});
     };
     view.querySelectorAll('.payopt').forEach((b) => (b.onclick = () => way(b.dataset.way)));

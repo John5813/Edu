@@ -305,6 +305,29 @@ async def main():
           res["verdict"] == "review" and res["pending"] and len(await Database.get_pending_payments()) == pend_before + 1, res)
     await Database().set_feature_status("receipt_ai", True)
 
+    print("9a) Admin saytda kartaga to'lovni o'chirdi (kechasi)")
+    _wa._hits.clear()
+    from services.receipts.web import CARD_FEATURE
+    await Database().set_feature_status(CARD_FEATURE, False)
+    w = await (await client.get("/api/v1/wallet")).json()
+    card = w["methods"][0]
+    check("hamyonda karta o'chiq, raqamlar ko'rinmaydi, sabab yozilgan",
+          card["key"] == "receipt" and not card["enabled"] and not card["cards"] and "o'chirilgan" in card["note"], card)
+    pend_before = len(await Database.get_pending_payments())
+    r = await client.post("/api/v1/wallet/receipt", data=form(10_000, b"CHEK-NIGHT"), headers=origin)
+    res = await r.json()
+    check("chek qabul qilinmaydi, adminga hech narsa bormaydi",
+          r.status == 409 and res.get("code") == "card_off" and len(await Database.get_pending_payments()) == pend_before, res)
+    await Database().set_feature_status(CARD_FEATURE, True)
+    w = await (await client.get("/api/v1/wallet")).json()
+    check("qayta yoqilgach karta yana ko'rinadi", w["methods"][0]["enabled"] and w["methods"][0]["cards"])
+    from bot.keyboards import get_feature_management_keyboard
+    kb = get_feature_management_keyboard(True, site_card_enabled=False)
+    btn = [b for row in kb.inline_keyboard for b in row if "kartaga" in b.text]
+    check("admin panelda tugma bor", btn and btn[0].callback_data == "toggle_site_card_on" and "O'chirilgan" in btn[0].text,
+          [b.text for b in btn])
+    _wa._hits.clear()
+
     print("9b) Uzoq tekshiruv: ulanish uzilmaydi (Cloudflare 100 s), qayta yuborilgan forma ikkinchi tekshiruv boshlamaydi")
     from services.receipts import web as _rweb
     calls, real_submit, wait0 = [], _rweb.submit, _wa.RECEIPT_WAIT

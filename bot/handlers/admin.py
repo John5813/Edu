@@ -2344,7 +2344,8 @@ async def _feature_keyboard(db):
                uzum_enabled=await db.get_feature_status("uzum_pay"),
                reasoning_enabled=await db.get_feature_status("ai_reasoning"),
                store_publish_enabled=await db.get_feature_status(STORE_PUBLISH),
-               site_mode_enabled=await db.get_feature_status("bot_site_mode", default=False))
+               site_mode_enabled=await db.get_feature_status("bot_site_mode", default=False),
+               site_card_enabled=await db.get_feature_status("site_card_pay"))
 
 _FEATURES_TITLE = (
     "🎛 Funksiyalar boshqaruvi\n\n"
@@ -2434,6 +2435,25 @@ async def toggle_receipt_full(callback: CallbackQuery, db: Database):
     await callback.answer("🤖 To'liq avto to'lov yoqildi: AI o'zi tasdiqlaydi yoki sababini aytib rad etadi."
                           if new_status else "🤖 To'liq avto to'lov o'chirildi: cheklar admin tasdig'iga boradi.",
                           show_alert=True)
+    kb = await _feature_keyboard(db)
+    await callback.message.edit_text(_FEATURES_TITLE, reply_markup=kb)
+
+
+@router.callback_query(F.data.startswith("toggle_site_card_"))
+async def toggle_site_card(callback: CallbackQuery, db: Database):
+    """Saytda (edufayl.org) kartaga o'tkazma + chek yuklashni yoqish/o'chirish — masalan, kechasi uxlashdan oldin.
+
+    O'chiq: saytdagi hamyonda karta raqamlari va chek yuklash ko'rinmaydi, chek qabul qilinmaydi; Click/Payme/Uzum
+    ishlayveradi. Bot va 3D Slides to'lovlariga ta'sir qilmaydi. Yuborilib bo'lgan cheklar avvalgidek ko'rib chiqiladi.
+    """
+    if not is_admin(callback.from_user.id):
+        return
+    from services.receipts.web import CARD_FEATURE
+    new_status = callback.data.split("_")[-1] == "on"
+    await db.set_feature_status(CARD_FEATURE, new_status)
+    await callback.answer("🏦 Saytda kartaga to'lov yoqildi." if new_status else
+                          "🏦 Saytda kartaga to'lov o'chirildi: mijozlar Click/Payme/Uzum orqali to'laydi. "
+                          "Ertalab shu tugma bilan qayta yoqing.", show_alert=True)
     kb = await _feature_keyboard(db)
     await callback.message.edit_text(_FEATURES_TITLE, reply_markup=kb)
 

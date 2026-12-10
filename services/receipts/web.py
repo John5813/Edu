@@ -22,6 +22,21 @@ MAX_AMOUNT = 5_000_000
 from .accept import MAX_BYTES as MAX_FILE, MAX_MB  # noqa: E402  (faqat rasm yoki PDF, 5 MB gacha)
 PRESETS = (10_000, 15_000, 20_000, 25_000, 30_000, 50_000)
 
+# Saytda (edufayl.org) kartaga o'tkazma + chek yuklash. Admin «🎛 Funksiyalar boshqaruvi»dan o'chiradi (masalan,
+# kechasi cheklarni tekshiradigan odam yo'q). Bot va 3D Slides (slides3d.cloud) to'lovlariga ta'sir qilmaydi.
+CARD_FEATURE = "site_card_pay"
+CARD_OFF_TEXT = ("Kartaga o'tkazma hozir vaqtincha o'chirilgan. Click, Payme yoki Uzum orqali to'lang "
+                 "yoki birozdan keyin (ertalab) qayta urinib ko'ring.")
+
+
+async def card_available() -> bool:
+    """Saytda kartaga to'lov ochiqmi (sukut — ha). Holatni o'qib bo'lmasa — ochiq."""
+    try:
+        return bool(await Database().get_feature_status(CARD_FEATURE))
+    except Exception as exc:                      # noqa: BLE001
+        log.warning("Kartaga to'lov holati o'qilmadi: %s", exc)
+        return True
+
 
 def card_view(number: str) -> str:
     number = "".join(ch for ch in str(number or "") if ch.isdigit())
@@ -29,7 +44,7 @@ def card_view(number: str) -> str:
 
 
 def methods(click_on: Optional[bool] = None, payme_on: Optional[bool] = None,
-            uzum_on: Optional[bool] = None) -> List[Dict]:
+            uzum_on: Optional[bool] = None, card_on: bool = True) -> List[Dict]:
     """Balansni to'ldirish usullari. `enabled=False` — tez orada (Uzum) yoki o'chirilgan.
 
     `click_on`/`payme_on` — `available()` natijasi (admin tugmasi ham hisobga olingan); berilmasa kalitlarga qaraladi.
@@ -40,11 +55,11 @@ def methods(click_on: Optional[bool] = None, payme_on: Optional[bool] = None,
         payme_on = payme_pay.enabled()
     if uzum_on is None:
         uzum_on = uzum_pay.enabled() and not config.UZUM_TEST
-    cards = [card_view(c) for c in (config.PAYMENT_CARD, config.PAYMENT_CARD_2) if c]
+    cards = [card_view(c) for c in (config.PAYMENT_CARD, config.PAYMENT_CARD_2) if c] if card_on else []
     return [
-        {"key": "receipt", "label": "Kartaga o'tkazma (chek yuklash)", "enabled": True,
-         "cards": cards, "owner": config.PAYMENT_CARD_OWNER,
-         "note": "Pulni kartalardan biriga o'tkazing, so'ng to'lov chekini yuklang."},
+        {"key": "receipt", "label": "Kartaga o'tkazma (chek yuklash)", "enabled": bool(card_on),
+         "cards": cards, "owner": config.PAYMENT_CARD_OWNER if card_on else "",
+         "note": "Pulni kartalardan biriga o'tkazing, so'ng to'lov chekini yuklang." if card_on else CARD_OFF_TEXT},
         {"key": "click", "label": "Click", "enabled": bool(click_on)},
         {"key": "payme", "label": "Payme", "enabled": bool(payme_on)},
         {"key": "uzum", "label": "Uzum", "enabled": bool(uzum_on)},

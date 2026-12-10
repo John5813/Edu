@@ -1211,7 +1211,7 @@ async def wallet(request: web.Request) -> web.Response:
     return web.json_response({
         "ok": True, "balance": int(user.balance or 0), "methods": receipt_web.methods(
             click_on=await click_pay.available(), payme_on=await payme_pay.available(),
-            uzum_on=await uzum_pay.available()),
+            uzum_on=await uzum_pay.available(), card_on=await receipt_web.card_available()),
         "presets": list(receipt_web.PRESETS), "min": receipt_web.MIN_AMOUNT, "max": receipt_web.MAX_AMOUNT,
         "history": [{"id": row["id"], "amount": int(row["amount"] or 0), "status": row["status"],
                      "created_at": str(row["created_at"])[:16]} for row in history]})
@@ -1268,6 +1268,8 @@ async def wallet_receipt(request: web.Request) -> web.Response:
         return _error("Juda tez-tez yuborildi. Bir daqiqa kuting.", 429, "rate")
     if webapp.BOT is None:
         return _error("Bot hali ishga tushmoqda, birozdan keyin urining.", 503, "bot")
+    if not await receipt_web.card_available():          # admin kartaga to'lovni vaqtincha o'chirgan
+        return _error(receipt_web.CARD_OFF_TEXT, 409, "card_off")
     amount, started, data, filename, mime, nonce = None, "", b"", "", "", ""
     try:
         reader = await request.multipart()
