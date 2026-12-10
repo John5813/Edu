@@ -232,7 +232,8 @@ def image_category(prompt: str, topic: str = "", hint: str = "") -> str:
 # Inson harakati: tana tabiiy, kiyimli, oyoq-qo'llar ajralgan. «no X-ray» promptning o'zida yozilsa, model aksincha
 # rentgen chizadi (sinovda Qwen shifokor ustiga skelet chizdi) — bunday so'zlar faqat negative_prompt ga yoziladi.
 _HUMAN_STYLE = (", natural realistic documentary photography, normal clothed bodies with opaque everyday clothing and "
-                "skin, each person with clearly separate arms and legs, true-to-life proportions")
+                "skin, each person with clearly separate arms and legs, true-to-life proportions, people face and use "
+                "equipment the normal correct way (e.g. walking forward on a treadmill facing its console)")
 _HUMAN_NEGATIVE = ("x-ray, skeleton, bones visible, translucent body, see-through skin, anatomy overlay, hologram, "
                    "internal organs, extra limbs, extra fingers, fused legs, merged bodies, text, letters, watermark")
 # Anatomiya: ilmiy atlas uslubi; Gemini yozuv-belgilarni (xatolari bilan) qo'shib chizadi — aniq taqiqlanadi.
@@ -471,7 +472,9 @@ class TogetherImageService:
                 logger.info(f"Image generated with {model} ({target}, {category}): {path}")
                 _count_image(model, target)
                 _report_credit_errors(no_credit, drawn=True)
-                if category in ROUTE_TARGETS and chain and model != chain[0]:
+                if category in ROUTE_TARGETS and chain and model != chain[0] \
+                        and chain[0] not in {e.model for e in no_credit}:
+                    # 402 (balans) haqida alohida xabar boradi — «Passthrough'ni tekshiring» degan xabar chalg'itadi.
                     _route_failed(chain[0], category)
                 return path
             logger.error(f"No image data from {model}")
@@ -1050,8 +1053,11 @@ def _report_credit_errors(errors: list, drawn: bool) -> None:
                 "together_model_402",
                 "ℹ️ Together AI: ba'zi rasm modellari 402 (balans/ruxsat) qaytarmoqda, rasmlar zaxira model bilan "
                 f"chizilyapti — ish to'xtamagan.\nModellar: {models}\nSabab: {reason}\n"
-                "Bu model hisobingizda ochiq emas (yoki shu model uchun ijobiy balans kerak). Admin paneldan "
-                "boshqa modelni tanlang yoki Together hisobini (kalit shu hisobnikimi) tekshiring.",
+                + ("Together balansi tugagan yoki to'lov hali yangilanmagan (to'lovdan keyin 5 daqiqagacha). Bu model "
+                   f"{_CREDIT_TTL / 60:.0f} daqiqadan keyin o'zi qayta sinaladi (bot qayta ishga tushsa — darhol)."
+                   if "credit limit" in reason.lower() or "add credits" in reason.lower() else
+                   "Bu model hisobingizda ochiq emas (yoki shu model uchun ijobiy balans kerak). Admin paneldan "
+                   "boshqa modelni tanlang yoki Together hisobini (kalit shu hisobnikimi) tekshiring."),
                 cooldown=6 * 3600.0)
         else:
             admin_alerts.alert(

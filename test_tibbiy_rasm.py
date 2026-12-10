@@ -121,6 +121,38 @@ check("anatomiya prompti: Netter uslubi, yozuvsiz, foto so'zlari olib tashlandi"
 asyncio.run(run("Human heart, anterior view", "Kardiologiya", fail={GEM}))
 check("Gemini ishlamasa — arzon zaxira (avval Qwen), FLUX.2 Pro kabi qimmatlari yo'q",
       calls == [GEM, QWEN] and not (EXPENSIVE - {GEM}) & set(calls), calls)
+alerts = []
+import services.admin_alerts as _alerts
+_real_alert = _alerts.alert
+_alerts.alert = lambda key, text, cooldown=0: alerts.append((key, text))
+
+async def run_402(prompt, topic):
+    calls.clear(); sent.clear()
+    service = ts.TogetherImageService()
+
+    async def call_model(p, model, aspect="", negative=""):
+        calls.append(model)
+        if model == QWEN:
+            raise ts._NoCredits(model, Exception("Error code: 402 - Credit limit exceeded, please add credits"))
+        return {"ok": model}
+
+    async def save(response, stem):
+        return "/tmp/rasm.png"
+
+    service._call_model, service._save_response = call_model, save
+    return await service._render(prompt, "presentation", "t", topic=topic, aspect="16:9")
+
+asyncio.run(run_402("A newborn baby lying in a hospital bed", "Pediatriya"))
+keys = [k for k, _ in alerts]
+check("402 da Qwen o'rniga zaxira chizadi, chalg'ituvchi «Passthrough» xabari yo'q",
+      calls == [QWEN, JUG] and "image_route_human_action" not in keys and "together_model_402" in keys, (calls, keys))
+check("402 xabari balans haqida (5 daqiqa, o'zi qayta sinaladi)",
+      any("to'lov hali yangilanmagan" in t for k, t in alerts if k == "together_model_402"), alerts)
+alerts.clear()
+asyncio.run(run("Human heart, anterior view", "Kardiologiya", fail={GEM}))
+check("model boshqa sababdan ishlamasa — toifa xabari boradi", [k for k, _ in alerts] == ["image_route_medical_anatomy"], alerts)
+_alerts.alert = _real_alert
+ts._unavailable.clear()
 asyncio.run(run("Mountain landscape", "", category="medical_anatomy"))
 check("AI toifasi (category) hisobga olinadi", calls == [GEM], calls)
 asyncio.run(run("A doctor talks with a patient", "Tibbiyot", target="med3d"))
