@@ -142,6 +142,42 @@ def _set_text(text_frame, value: str) -> None:
             paragraph.add_run().text = line
 
 
+MIN_SIZE, MAX_SIZE = 6, 120
+
+
+def _first_size(text_frame) -> float:
+    for paragraph in text_frame.paragraphs:
+        for run in paragraph.runs:
+            if run.font.size:
+                return run.font.size.pt
+    return 14.0
+
+
+def _set_size(text_frame, size: float) -> bool:
+    """Blokdagi shriftni `size` pt ga keltiradi (birinchi bo'lak bo'yicha); boshqa bo'laklar shu nisbatda
+    o'zgaradi — sarlavha/izoh farqi saqlanadi. O'zgarmasa — False."""
+    from pptx.util import Pt
+
+    old = _first_size(text_frame)
+    if abs(old - size) < 0.25:
+        return False
+    ratio = size / old
+    for paragraph in text_frame.paragraphs:
+        for run in paragraph.runs:
+            current = run.font.size.pt if run.font.size else old
+            run.font.size = Pt(max(MIN_SIZE, min(MAX_SIZE, round(current * ratio * 2) / 2)))
+        end = paragraph._p.find("{http://schemas.openxmlformats.org/drawingml/2006/main}endParaRPr")
+        if end is not None and end.get("sz"):
+            end.set("sz", str(int(round(int(end.get("sz")) * ratio / 50) * 50)))
+    # Avtomatik kichraytirish (normAutofit fontScale) tanlangan o'lchamni buzmasin.
+    body = text_frame._txBody.bodyPr
+    auto = body.find("{http://schemas.openxmlformats.org/drawingml/2006/main}normAutofit")
+    if auto is not None:
+        for key in ("fontScale", "lnSpcReduction"):
+            auto.attrib.pop(key, None)
+    return True
+
+
 def apply(pptx_path: str, number: int, edits: List[Dict]) -> Tuple[int, Optional[str]]:
     """Matnlarni PPTX ga yozadi (joyida). Qaytaradi: (o'zgargan bloklar soni, sahifaning yangi sarlavhasi)."""
     from pptx import Presentation
@@ -164,9 +200,19 @@ def apply(pptx_path: str, number: int, edits: List[Dict]) -> Tuple[int, Optional
             raise TextEditError("Matn bo'sh bo'lmasin.")
         if len(value) > MAX_TEXT:
             raise TextEditError(f"Matn juda uzun ({MAX_TEXT} belgidan oshmasin).")
+        done = False
         if value != shape.text_frame.text.strip():
             _set_text(shape.text_frame, value)
-            changed += 1
+            done = True
+        if edit.get("size") is not None:
+            try:
+                size = float(edit.get("size"))
+            except (TypeError, ValueError):
+                raise TextEditError("Shrift o'lchami noto'g'ri.")
+            if not MIN_SIZE <= size <= MAX_SIZE:
+                raise TextEditError(f"Shrift o'lchami {MIN_SIZE}–{MAX_SIZE} pt oralig'ida bo'lsin.")
+            done = _set_size(shape.text_frame, size) or done
+        changed += done
     if changed:
         prs.save(pptx_path)
     texts = slide_texts(pptx_path, number) if changed else []

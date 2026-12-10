@@ -763,7 +763,30 @@ async def only_create(page_for, base, bot):
     await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=60000)
     got = [sh.text_frame.text for sh in Presentation(path).slides[0].shapes if sh.has_text_frame]
     check("PPTX dagi matn almashdi", "Volcanoes of the World" in got and not any("Ancient Egypt" in x for x in got), got)
-    check("slayd rasmi yangi versiya bilan", "?v=2" in await page.get_attribute("#ed-img", "src"))
+    # Shrift o'lchami: A+ ikki marta — slaydda darhol kattalashadi, saqlangach PPTX da ham.
+    def title_pt():
+        for sh in Presentation(path).slides[0].shapes:
+            if sh.has_text_frame and "Volcanoes of the World" in sh.text_frame.text:
+                return next(r.font.size.pt for p in sh.text_frame.paragraphs for r in p.runs if r.font.size)
+    before_pt = title_pt()
+    await page.wait_for_selector('.g-fs[data-i="0"] button[data-d="1"]')
+    shown = await page.inner_text('.g-fs[data-i="0"] b')
+    await page.click('.g-fs[data-i="0"] button[data-d="1"]')
+    await page.click('.g-fs[data-i="0"] button[data-d="1"]')
+    grown = await page.inner_text('.g-fs[data-i="0"] b')
+    check("A+ — o'lcham panelda oshdi va saqlash paneli chiqdi", float(grown) > float(shown)
+          and await page.is_visible("#ed-bar"), (shown, grown))
+    await page.click("#ed-save")
+    await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=60000)
+    after_pt = title_pt()
+    check("PPTX da sarlavha shrifti kattalashdi", after_pt == float(grown) and after_pt > before_pt, (before_pt, after_pt, grown))
+    from services import pptx_text_edit as _pte
+    try:
+        _pte.apply(path, 1, [{"id": 999999, "text": "x", "size": 500}]); bad_ok = False
+    except _pte.TextEditError:
+        bad_ok = True
+    check("noto'g'ri o'lcham/blok rad etiladi", bad_ok)
+    check("slayd rasmi yangi versiya bilan", "?v=3" in await page.get_attribute("#ed-img", "src"))
     await page.screenshot(path=os.path.join(TMP, "editor_desktop.png"))
     await page.click(".g-ed-th[data-n='2']")
     await page.wait_for_function("document.querySelector('#ed-h').textContent.includes('2')")

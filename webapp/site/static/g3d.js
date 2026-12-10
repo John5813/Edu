@@ -384,7 +384,7 @@
       ed_unsaved: 'You have unsaved changes on this slide. Leave without saving?',
       ed_err: 'Could not save. Reload the page and try again.', ed_rate: 'Too many saves. Please wait a minute.',
       ed_big: 'This file is too large to edit on the site. You can still download it and edit it in PowerPoint.',
-      ed_gone: 'This file is no longer available.', ed_helper: 'Transition', ed_helper_h: 'Transition slide (automatic)', ed_helper_p: 'This slide has no text: in the slide show it passes by itself and smoothly moves the 3D model to its next place (Morph). It is not counted in the slide numbers.', ed_credits: 'Credits', ed_credits_h: '3D model credits', ed_3d: '3D models are shown as pictures here — in PowerPoint they rotate.',
+      ed_fs: 'Text size', ed_fs_dn: 'Smaller text', ed_fs_up: 'Bigger text', ed_gone: 'This file is no longer available.', ed_helper: 'Transition', ed_helper_h: 'Transition slide (automatic)', ed_helper_p: 'This slide has no text: in the slide show it passes by itself and smoothly moves the 3D model to its next place (Morph). It is not counted in the slide numbers.', ed_credits: 'Credits', ed_credits_h: '3D model credits', ed_3d: '3D models are shown as pictures here — in PowerPoint they rotate.',
       nt_t: 'Your 3D presentation is ready', nt_b: '“{t}” — open the site to download it.', nt_banner: '🎉 “{t}” is ready!',
       nt_ask: '🔔 Notify me when it’s ready', nt_on: '🔔 We will notify you in this browser when it’s ready.',
       nt_close: 'You can close this page — when it’s ready the file will be waiting in “My files”.'
@@ -415,7 +415,7 @@
       ed_unsaved: 'На этом слайде есть несохранённые изменения. Уйти без сохранения?',
       ed_err: 'Не удалось сохранить. Обновите страницу и попробуйте снова.', ed_rate: 'Слишком часто. Подождите минуту.',
       ed_big: 'Файл слишком большой для правки на сайте. Его можно скачать и изменить в PowerPoint.',
-      ed_gone: 'Этот файл больше недоступен.', ed_helper: 'Переход', ed_helper_h: 'Слайд-переход (автоматический)', ed_helper_p: 'На этом слайде нет текста: при показе он проходит сам и плавно переносит 3D-модель на новое место (Morph). В нумерацию слайдов не входит.', ed_credits: 'Авторы', ed_credits_h: 'Авторы 3D-моделей', ed_3d: 'Здесь 3D-модели показаны картинками — в PowerPoint они вращаются.',
+      ed_fs: 'Размер текста', ed_fs_dn: 'Меньше', ed_fs_up: 'Больше', ed_gone: 'Этот файл больше недоступен.', ed_helper: 'Переход', ed_helper_h: 'Слайд-переход (автоматический)', ed_helper_p: 'На этом слайде нет текста: при показе он проходит сам и плавно переносит 3D-модель на новое место (Morph). В нумерацию слайдов не входит.', ed_credits: 'Авторы', ed_credits_h: 'Авторы 3D-моделей', ed_3d: 'Здесь 3D-модели показаны картинками — в PowerPoint они вращаются.',
       nt_t: 'Ваша 3D-презентация готова', nt_b: '«{t}» — откройте сайт, чтобы скачать.', nt_banner: '🎉 «{t}» готова!',
       nt_ask: '🔔 Уведомить, когда будет готово', nt_on: '🔔 Мы уведомим вас в этом браузере, когда будет готово.',
       nt_close: 'Страницу можно закрыть — готовый файл будет ждать в «Мои файлы».'
@@ -446,7 +446,7 @@
       ed_unsaved: 'Бұл слайдта сақталмаған өзгерістер бар. Сақтамай шығасыз ба?',
       ed_err: 'Сақтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз.', ed_rate: 'Тым жиі. Бір минут күтіңіз.',
       ed_big: 'Файл сайтта түзету үшін тым үлкен. Оны жүктеп алып, PowerPoint-та өзгертуге болады.',
-      ed_gone: 'Бұл файл енді қолжетімсіз.', ed_helper: 'Ауысу', ed_helper_h: 'Ауысу слайды (автоматты)', ed_helper_p: 'Бұл слайдта мәтін жоқ: көрсету кезінде ол өзі өтеді және 3D модельді жаңа орнына жайлап апарады (Morph). Слайд нөміріне кірмейді.', ed_credits: 'Авторлар', ed_credits_h: '3D модельдер авторлары', ed_3d: 'Мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады.',
+      ed_fs: 'Мәтін өлшемі', ed_fs_dn: 'Кішірек', ed_fs_up: 'Үлкенірек', ed_gone: 'Бұл файл енді қолжетімсіз.', ed_helper: 'Ауысу', ed_helper_h: 'Ауысу слайды (автоматты)', ed_helper_p: 'Бұл слайдта мәтін жоқ: көрсету кезінде ол өзі өтеді және 3D модельді жаңа орнына жайлап апарады (Morph). Слайд нөміріне кірмейді.', ed_credits: 'Авторлар', ed_credits_h: '3D модельдер авторлары', ed_3d: 'Мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады.',
       nt_t: '3D презентацияңыз дайын', nt_b: '«{t}» — жүктеу үшін сайтты ашыңыз.', nt_banner: '🎉 «{t}» дайын!',
       nt_ask: '🔔 Дайын болғанда хабарлау', nt_on: '🔔 Дайын болғанда осы браузерде хабарлаймыз.',
       nt_close: 'Бетті жабуға болады — дайын файл «Файлдарым» бөлімінде күтеді.'
@@ -477,7 +477,7 @@
       ed_unsaved: "Bu slaydda saqlanmagan o'zgarishlar bor. Saqlamasdan chiqasizmi?",
       ed_err: "Saqlab bo'lmadi. Sahifani yangilab, qayta urinib ko'ring.", ed_rate: 'Juda tez-tez. Bir daqiqa kuting.',
       ed_big: "Fayl saytda tahrirlash uchun juda katta. Uni yuklab olib, PowerPoint'da o'zgartirishingiz mumkin.",
-      ed_gone: 'Bu fayl endi mavjud emas.', ed_helper: "O'tish", ed_helper_h: "O'tish slaydi (avtomatik)", ed_helper_p: "Bu slaydda matn yo'q: namoyishda u o'zi o'tadi va 3D modelni yangi joyiga silliq olib boradi (Morph). Slayd raqamiga kirmaydi.", ed_credits: 'Mualliflar', ed_credits_h: '3D modellar mualliflari', ed_3d: "Bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi.",
+      ed_fs: "Matn o'lchami", ed_fs_dn: 'Kichikroq', ed_fs_up: 'Kattaroq', ed_gone: 'Bu fayl endi mavjud emas.', ed_helper: "O'tish", ed_helper_h: "O'tish slaydi (avtomatik)", ed_helper_p: "Bu slaydda matn yo'q: namoyishda u o'zi o'tadi va 3D modelni yangi joyiga silliq olib boradi (Morph). Slayd raqamiga kirmaydi.", ed_credits: 'Mualliflar', ed_credits_h: '3D modellar mualliflari', ed_3d: "Bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi.",
       nt_t: '3D taqdimotingiz tayyor', nt_b: '«{t}» — yuklab olish uchun saytni oching.', nt_banner: '🎉 «{t}» tayyor!',
       nt_ask: '🔔 Tayyor bo‘lganda xabar berish', nt_on: '🔔 Tayyor bo‘lganda shu brauzerda xabar beramiz.',
       nt_close: "Sahifani yopsangiz bo'ladi — tayyor fayl «Fayllarim»da kutadi."
@@ -1389,7 +1389,7 @@
     texts.then(function (d) {
       if (!state.ed || state.ed.id !== ed.id || ed.n !== n || !$('#ed-tx')) return;
       if (!d.ok) { $('#ed-panel').innerHTML = '<div class="g-alert bad">' + t('ed_err') + '</div>'; return; }
-      ed.items = (d.items || []).map(function (it) { it.cur = it.text; return it; });
+      ed.items = (d.items || []).map(function (it) { it.cur = it.text; it.sz = it.size; return it; });
       ed.deck.version = d.version || ed.deck.version;
       drawTexts(); panel();
     });
@@ -1401,7 +1401,7 @@
     var ed = state.ed, layer = $('#ed-tx');
     layer.innerHTML = ed.items.map(function (it, i) {
       if (!it.box) return '';
-      return '<div class="g-tx g-tx-' + esc(it.kind || 'text') + (it.cur !== it.text ? ' changed' : '') + '" data-i="' + i + '" title="' + esc(t('ed_k_' + (it.kind || 'text'))) + '"></div>';
+      return '<div class="g-tx g-tx-' + esc(it.kind || 'text') + (txChanged(it) ? ' changed' : '') + '" data-i="' + i + '" title="' + esc(t('ed_k_' + (it.kind || 'text'))) + '"></div>';
     }).join('');
     $$('.g-tx', layer).forEach(function (box) {
       var i = +box.getAttribute('data-i'), grabbed = false;
@@ -1428,7 +1428,7 @@
       box.style.width = (b[2] * 100) + '%'; box.style.height = (b[3] * 100) + '%';
       var ta = $('textarea', box);
       if (ta) {
-        ta.style.fontSize = Math.max(9, it.size * scale) + 'px';
+        ta.style.fontSize = Math.max(6, (it.sz || it.size) * scale) + 'px';
         ta.style.textAlign = it.align || 'left';
         ta.style.fontWeight = it.bold ? '700' : '400';
       }
@@ -1454,7 +1454,7 @@
     var ed = state.ed, it = ed.items[i];
     it.cur = value;
     var box = $('.g-tx[data-i="' + i + '"]');
-    if (box) box.classList.toggle('changed', it.cur !== it.text);
+    if (box) box.classList.toggle('changed', txChanged(it));
     $$('textarea[data-i="' + i + '"], .g-tx[data-i="' + i + '"] textarea').forEach(function (ta) { if (ta !== from) ta.value = value; });
     barUpdate();
   }
@@ -1464,7 +1464,7 @@
       var it = ed.items[+box.getAttribute('data-i')];
       box.classList.remove('edit');
       // O'zgargan matn saqlanguncha slaydda ko'rinib tursin (eski surat ustida).
-      box.innerHTML = it.cur !== it.text ? '<textarea readonly tabindex="-1"></textarea>' : '';
+      box.innerHTML = txChanged(it) ? '<textarea readonly tabindex="-1"></textarea>' : '';
       var ta = $('textarea', box); if (ta) ta.value = it.cur;
     });
     fitTexts();
@@ -1490,10 +1490,17 @@
       return '<button type="button" data-i="' + i + '">🧊 ' + t('ed_model') + (m3.models.length > 1 ? ' ' + (i + 1) : '') + '</button>'; }).join('') + '</div>' : '';
     var list = ed.items.length ? '<div class="g-ed-list">' + ed.items.map(function (it, i) {
       var rows = Math.min(8, Math.max(it.kind === 'text' ? 3 : 1, Math.ceil((it.cur || '').length / 38) + (it.cur.split('\n').length - 1)));
-      return '<label class="g-field g-ed-f"><span>' + t('ed_k_' + (it.kind || 'text')) + '</span><textarea rows="' + rows + '" data-i="' + i + '" maxlength="2000">' + esc(it.cur) + '</textarea></label>';
+      return '<div class="g-field g-ed-f"><div class="g-ed-fh"><span>' + t('ed_k_' + (it.kind || 'text')) + '</span>' +
+        '<span class="g-fs" data-i="' + i + '" title="' + esc(t('ed_fs')) + '"><button type="button" data-d="-1" aria-label="' + esc(t('ed_fs_dn')) + '">A−</button>' +
+        '<b>' + (it.sz || it.size) + '</b><button type="button" data-d="1" aria-label="' + esc(t('ed_fs_up')) + '">A+</button></span></div>' +
+        '<textarea rows="' + rows + '" data-i="' + i + '" maxlength="2000" aria-label="' + esc(t('ed_k_' + (it.kind || 'text'))) + '">' + esc(it.cur) + '</textarea></div>';
     }).join('') + '</div>' : '<p class="g-note">' + t('ed_none') + '</p>';
     box.innerHTML = '<p class="g-note">' + t('ed_pick') + '</p>' + models + (ed.items.length ? '<h4 class="g-ed-sub">' + t('ed_texts') + '</h4>' : '') + list;
     $$('.g-m3-pick button', box).forEach(function (b) { b.addEventListener('click', function () { choose({type: 'model', i: +b.getAttribute('data-i')}); }); });
+    $$('.g-fs button', box).forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // slayddagi tahrirlash maydoni yopilmasin
+      b.addEventListener('click', function () { fontStep(+b.parentNode.getAttribute('data-i'), +b.getAttribute('data-d')); });
+    });
     $$('textarea', box).forEach(function (ta) {
       var i = +ta.getAttribute('data-i');
       ta.addEventListener('input', function () { setText(i, ta.value, ta); });
@@ -1503,7 +1510,24 @@
     });
   }
   function textChanges() {
-    return (state.ed.items || []).filter(function (it) { return it.cur !== it.text; }).map(function (it) { return {id: it.id, text: it.cur}; });
+    return (state.ed.items || []).filter(txChanged).map(function (it) {
+      var o = {id: it.id, text: it.cur}; if (it.sz !== it.size) o.size = it.sz; return o;
+    });
+  }
+  function txChanged(it) { return it.cur !== it.text || it.sz !== it.size; }
+  // Shrift o'lchami: A− / A+ (kichik matnda 1 pt, kattada 2 pt qadam). Slaydda darhol ko'rinadi, «Saqlash» bilan yoziladi.
+  function fontStep(i, d) {
+    var ed = state.ed, it = ed.items[i], s = it.sz || it.size || 14;
+    var step = s < 20 || (d < 0 && s <= 20) ? 1 : 2;
+    it.sz = Math.max(6, Math.min(120, Math.round((s + d * step) * 2) / 2));
+    var box = $('.g-tx[data-i="' + i + '"]');
+    if (box) {
+      box.classList.toggle('changed', txChanged(it));
+      if (!$('textarea', box)) { box.innerHTML = '<textarea readonly tabindex="-1"></textarea>'; $('textarea', box).value = it.cur; }
+    }
+    $$('.g-fs[data-i="' + i + '"] b').forEach(function (b) { b.textContent = it.sz; });
+    fitTexts();
+    barUpdate();
   }
   function barUpdate() {
     var ed = state.ed, n = textChanges().length + (ed.m3 ? m3Changed().length : 0);
