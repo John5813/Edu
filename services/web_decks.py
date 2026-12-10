@@ -326,6 +326,12 @@ def pptx_kinds(pptx_path: str) -> List[str]:
 
 def pptx_previews(pptx_path: str, out_dir: str) -> List[str]:
     """PPTX → PDF (LibreOffice) → har sahifa PNG. Qaytaradi: PNG yo'llari (tartib bilan)."""
+    return pptx_previews_many([pptx_path], out_dir)[0]
+
+
+def pptx_previews_many(pptx_paths: List[str], out_dir: str) -> List[List[str]]:
+    """Bir nechta PPTX — bitta LibreOffice chaqiruvida (ishga tushishi bir marta: tahrirlash oynasi tezroq ochiladi).
+    Fayl nomlari har xil bo'lishi kerak. Qaytaradi: har fayl uchun PNG yo'llari."""
     import subprocess
 
     import pymupdf
@@ -335,16 +341,21 @@ def pptx_previews(pptx_path: str, out_dir: str) -> List[str]:
     os.makedirs(out_dir, exist_ok=True)
     with heavy_gate.slot("LibreOffice (sahifalar)", heavy_gate.OFFICE_MB):
         subprocess.run(["soffice", f"-env:UserInstallation=file://{out_dir}/profile", "--headless", "--convert-to",
-                        "pdf", "--outdir", out_dir, pptx_path], check=True, capture_output=True, timeout=240)
-    pdf = os.path.join(out_dir, os.path.splitext(os.path.basename(pptx_path))[0] + ".pdf")
-    paths = []
-    with pymupdf.open(pdf) as doc:
-        for number, page in enumerate(doc, 1):
-            zoom = PREVIEW_W / max(page.rect.width, 1)
-            path = os.path.join(out_dir, f"v{number:02d}.png")
-            page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(path)
-            paths.append(path)
-    return paths
+                        "pdf", "--outdir", out_dir, *pptx_paths], check=True, capture_output=True,
+                       timeout=240 * len(pptx_paths))
+    result = []
+    for k, pptx_path in enumerate(pptx_paths):
+        stem = os.path.splitext(os.path.basename(pptx_path))[0]
+        pdf = os.path.join(out_dir, stem + ".pdf")
+        paths = []
+        with pymupdf.open(pdf) as doc:
+            for number, page in enumerate(doc, 1):
+                zoom = PREVIEW_W / max(page.rect.width, 1)
+                path = os.path.join(out_dir, f"v{k}_{number:02d}.png" if k else f"v{number:02d}.png")
+                page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(path)
+                paths.append(path)
+        result.append(paths)
+    return result
 
 
 def create_view(job_id: str, params: dict, pptx_path: str, three_d: bool = False) -> int:
@@ -352,36 +363,28 @@ def create_view(job_id: str, params: dict, pptx_path: str, three_d: bool = False
 
     `three_d` — 3D taqdimot: 3D model o'rnida uning zaxira rasmi chiziladi (LibreOffice 3D ni ko'rsatmaydi), sayt
     ko'rinish yonida sariq ogohlantirish chiqaradi. Matnni tahrirlash 3D da ham bor (`pptx_text_edit`): matn PPTX ning
-    o'zida almashadi, 3D modellar, Morph o'tishlari va zaxira rasmlariga tegilmaydi."""
-    import tempfile
-
-    work = tempfile.mkdtemp(prefix="deckview_")
+    o'zida almashadi, 3D modellar, Morph o'tishlari va zaxira rasmlariga tegilmaydi. 3D da modelsiz fon (tahrirlash
+    oynasida jonli model ostida) ham shu LibreOffice chaqiruvida chiziladi — oyna ochilganda kutish yo'q."""
+    count, bare_ok = _render_views(job_id, pptx_path, three_d)
+    if not count:
+        return 0
+    titles, kinds = [], []
     try:
-        paths = pptx_previews(pptx_path, work)
-        if not paths:
-            return 0
-        done = store_shots(job_id, {index: path for index, path in enumerate(paths)})
-        titles, kinds = [], []
-        try:
-            titles = _pptx_titles(pptx_path)
-            kinds = pptx_kinds(pptx_path)
-        except Exception as exc:
-            log.debug("Slayd sarlavhalari olinmadi: %s", exc)
-        # pptx_text: matnni PPTX ning o'zida tahrirlash mumkin (3D va Klassik — services/pptx_text_edit.py).
-        save(job_id, {"view_only": True, "pptx_text": True, "three_d": bool(three_d),
-                      "topic": params.get("topic", ""), "count": len(paths), "pages": [],
-                      "titles": (titles + [""] * len(paths))[:len(paths)],
-                      "kinds": (kinds + [""] * len(paths))[:len(paths)], "version": 1, "history": [],
-                      "created": time.time()})
-        return done
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+        titles = _pptx_titles(pptx_path)
+        kinds = pptx_kinds(pptx_path)
+    except Exception as exc:
+        log.debug("Slayd sarlavhalari olinmadi: %s", exc)
+    # pptx_text: matnni PPTX ning o'zida tahrirlash mumkin (3D va Klassik — services/pptx_text_edit.py).
+    save(job_id, {"view_only": True, "pptx_text": True, "three_d": bool(three_d),
+                  "topic": params.get("topic", ""), "count": count, "pages": [],
+                  "titles": (titles + [""] * count)[:count],
+                  "kinds": (kinds + [""] * count)[:count], "version": 1, "history": [],
+                  "bare_version": 1 if bare_ok else 0, "created": time.time()})
+    return count
 
 
 async def pptx_text(job_id: str, pptx_path: str, number: int, version: int, edits: list) -> dict:
     """3D / Klassik taqdimot: sahifa matnini PPTX ning o'zida almashtiradi va sahifa rasmlarini qayta chizadi."""
-    import tempfile
-
     from services import pptx_text_edit
 
     async with lock(job_id):
@@ -393,19 +396,46 @@ async def pptx_text(job_id: str, pptx_path: str, number: int, version: int, edit
         changed, title = await asyncio.to_thread(pptx_text_edit.apply, pptx_path, number, edits)
         if not changed:
             return deck
-        work = tempfile.mkdtemp(prefix="deckview_")
-        try:
-            paths = await asyncio.to_thread(pptx_previews, pptx_path, work)
-            await asyncio.to_thread(store_shots, job_id, {index: path for index, path in enumerate(paths)})
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+        # Matn o'zgardi — modelsiz fon ham eskirdi: 3D taqdimotda ikkalasi bitta LibreOffice chaqiruvida chiziladi
+        # (aks holda 3D model surilganda fon alohida ~4 s chizilardi).
+        _, bare_too = await asyncio.to_thread(_render_views, job_id, pptx_path, bool(deck.get("three_d")))
         titles = list(deck.get("titles") or [])
         if title is not None and 0 < number <= len(titles):
             titles[number - 1] = title.strip()
         deck.update(titles=titles, version=int(deck.get("version") or 1) + 1)
+        if bare_too:
+            deck["bare_version"] = deck["version"]
         deck.setdefault("history", []).append({"index": number, "instruction": "text", "manual": True, "at": time.time()})
         save(job_id, deck)
         return deck
+
+
+def _render_views(job_id: str, pptx_path: str, bare_too: bool) -> tuple:
+    """Sahifa suratlari (va kerak bo'lsa modelsiz fon) — bitta LibreOffice chaqiruvida.
+    Qaytaradi: (saqlangan sahifalar soni, modelsiz fon chizildimi)."""
+    work = tempfile.mkdtemp(prefix="deckview_")
+    try:
+        bare_paths: List[str] = []
+        if bare_too:
+            from services import pptx_model_edit
+
+            source = os.path.join(work, "deck.pptx")
+            shutil.copy(pptx_path, source)
+            bare = os.path.join(work, "bare.pptx")
+            try:
+                pptx_model_edit.strip_models(source, bare)
+                paths, bare_paths = pptx_previews_many([source, bare], work)
+            except Exception as exc:                        # noqa: BLE001
+                log.warning("Modelsiz fon chizilmadi (%s): %s", job_id, exc)
+                paths, bare_paths = pptx_previews(source, work), []
+        else:
+            paths = pptx_previews(pptx_path, work)
+        done = store_shots(job_id, {index: path for index, path in enumerate(paths)}) if paths else 0
+        for index, path in enumerate(bare_paths):
+            _jpeg(path, bare_path(job_id, index + 1))
+        return done, bool(paths) and len(bare_paths) == len(paths)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def bare_path(job_id: str, number: int) -> str:

@@ -661,12 +661,20 @@ async def only_create(page_for, base, bot):
     from services import web_decks
     web_decks.drop(job["id"])
     await page.click(".g-ready a[href^='#/e/']")
-    await page.wait_for_selector("#ed-fields textarea", timeout=60000)
+    await page.wait_for_selector(".g-tx", timeout=60000)
     check("tahrirlash oynasi: hamma slaydlar kichik rasmda", await page.locator(".g-ed-th").count() == web_decks.load(job["id"])["count"])
-    first = await page.input_value("#ed-fields textarea")
-    check("1-slayd matni ko'rinadi", "Ancient Egypt" in first, first)
-    check("saqlash tugmasi o'zgarishsiz — o'chiq", await page.is_disabled("#ed-save"))
-    await page.fill("#ed-fields textarea", "Volcanoes of the World")
+    check("rejim tugmalari va tablar yo'q (PowerPoint'dagidek)", await page.locator(".g-ed-tabs, .g-m3-modes").count() == 0)
+    first = await page.input_value("#ed-panel textarea")
+    check("1-slayd matni ro'yxatda ham ko'rinadi", "Ancient Egypt" in first, first)
+    check("o'zgarishsiz — saqlash paneli yashirin", await page.is_hidden("#ed-bar"))
+    title_box = page.locator(".g-tx-title").first
+    await title_box.click()
+    await page.wait_for_selector(".g-tx.edit textarea")
+    check("matn bosilganda slaydning o'zida tahrirlash maydoni ochiladi", "Ancient Egypt" in await page.input_value(".g-tx.edit textarea"))
+    await page.fill(".g-tx.edit textarea", "Volcanoes of the World")
+    check("o'zgarish ro'yxatdagi maydonga ham o'tdi", await page.input_value("#ed-panel textarea") == "Volcanoes of the World")
+    check("saqlash paneli chiqdi", await page.is_visible("#ed-bar") and "1" in await page.inner_text("#ed-count"))
+    await page.screenshot(path=os.path.join(TMP, "editor_inline.png"))
     await page.click("#ed-save")
     await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=60000)
     got = [sh.text_frame.text for sh in Presentation(path).slides[0].shapes if sh.has_text_frame]
@@ -676,10 +684,11 @@ async def only_create(page_for, base, bot):
     await page.click(".g-ed-th[data-n='2']")
     await page.wait_for_function("document.querySelector('#ed-h').textContent.includes('2')")
     check("2-slaydga o'tdi (manzil #/e/<id>/2)", page.url.endswith(f"#/e/{job['id']}/2"), page.url)
-    await page.click(".g-ed-tabs [data-tab=m3d]")
-    await page.wait_for_selector(".g-m3d canvas", timeout=90000)
-    await page.wait_for_timeout(1500)
-    check("3D model jonli chizildi (modelsiz fon ustida)", "/bare/2.jpg" in await page.get_attribute("#ed-img", "src"))
+    await page.wait_for_selector(".g-ed-stage.live .g-m3d canvas", timeout=90000)
+    await page.wait_for_timeout(1000)
+    check("3D model jonli chizildi (modelsiz fon ustida) — alohida tugmasiz", "/bare/2.jpg" in await page.get_attribute("#ed-img", "src"))
+    check("matn saqlanganda modelsiz fon ham birga chizilgan (qayta LibreOffice yo'q)",
+          int(web_decks.load(job["id"]).get("bare_version") or 0) == int(web_decks.load(job["id"])["version"]))
     lit = await page.evaluate("""() => { const c = document.querySelector('.g-m3d canvas'); const g = c.getContext('webgl2') || c.getContext('webgl');
         const px = new Uint8Array(4 * 64 * 64); g.readPixels(Math.floor(c.width/2) - 32, Math.floor(c.height/2) - 32, 64, 64, g.RGBA, g.UNSIGNED_BYTE, px);
         let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++; return n; }""")
@@ -687,13 +696,19 @@ async def only_create(page_for, base, bot):
     await page.screenshot(path=os.path.join(TMP, "m3d_before.png"))
     box = await page.locator(".g-m3d").bounding_box()
     cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 120, cy + 40, steps=6); await page.mouse.up()
-    check("tortib aylantirildi — saqlash tugmasi yoqildi", not await page.is_disabled("#m3-save"))
-    await page.click(".g-m3-modes [data-m=move]")
-    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 300, cy + 20, steps=6); await page.mouse.up()
+    # Model tanasidan sudrash — surish (rejim tanlanmaydi; matn qutisi ustida bo'lsa ham model ushlanadi).
+    gx, gy = cx, cy
+    await page.mouse.move(gx, gy); await page.mouse.down(); await page.mouse.move(gx - 300, gy + 20, steps=6); await page.mouse.up()
+    check("model tanlandi: ⟳ tutqich va o'ng panelda o'lcham/burilish", await page.is_visible(".g-m3d.on .g-m3d-rot")
+          and await page.locator("#m3-size").count() == 1)
+    check("surildi — saqlash paneli chiqdi", await page.is_visible("#ed-bar"))
+    # ⟳ tutqichdan sudrash — aylantirish.
+    rot = await page.locator(".g-m3d.on .g-m3d-rot").bounding_box()
+    rx, ry = rot["x"] + rot["width"] / 2, rot["y"] + rot["height"] / 2
+    await page.mouse.move(rx, ry); await page.mouse.down(); await page.mouse.move(rx + 120, ry + 40, steps=6); await page.mouse.up()
     await page.screenshot(path=os.path.join(TMP, "m3d_after.png"))
-    await page.click("#m3-save")
-    await page.wait_for_selector("#m3-msg .g-alert.ok", timeout=90000)
+    await page.click("#ed-save")
+    await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=90000)
     from services import pptx_model_edit
     saved = pptx_model_edit.slide_models(path, 2)["models"][0]
     check("PPTX da model surildi va burildi, nomi o'zgarmadi", saved["x"] < 0.55 and saved["rot"][1] != -25.0
@@ -758,14 +773,13 @@ async def only_create(page_for, base, bot):
 
     ctx, page, errors = await page_for({"width": 390, "height": 844}, carol)
     await page.goto(base + f"/3d#/e/{job['id']}")
-    await page.wait_for_selector("#ed-fields textarea", timeout=60000)
+    await page.wait_for_selector(".g-tx", timeout=60000)
     check("telefonda: fayl ombordan qaytarildi va tahrirlash ochildi", os.path.exists(path))
     width = await page.evaluate("document.documentElement.scrollWidth")
     check("telefonda tahrirlash oynasi sig'adi", width <= 392, width)
     await page.screenshot(path=os.path.join(TMP, "editor_phone.png"), full_page=True)
     await page.click(".g-ed-th[data-n='2']")
-    await page.click(".g-ed-tabs [data-tab=m3d]")
-    await page.wait_for_selector(".g-m3d canvas", timeout=90000)
+    await page.wait_for_selector(".g-ed-stage.live .g-m3d canvas", timeout=90000)
     await page.wait_for_timeout(800)
     width = await page.evaluate("document.documentElement.scrollWidth")
     check("telefonda 3D model oynasi sig'adi", width <= 392, width)

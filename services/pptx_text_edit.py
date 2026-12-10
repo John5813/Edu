@@ -88,9 +88,34 @@ def slide_texts(pptx_path: str, number: int) -> List[Dict]:
     if not 1 <= number <= len(prs.slides):
         raise TextEditError("Bunday sahifa yo'q.")
     slide = prs.slides[number - 1]
+    width, height = int(prs.slide_width or 1), int(prs.slide_height or 1)
     shapes = sorted(_editable(slide), key=lambda s: (int(s.top or 0), int(s.left or 0)))
-    return [{"id": int(s.shape_id), "kind": _kind(s, i, slide), "text": s.text_frame.text}
-            for i, s in enumerate(shapes)]
+    return [{"id": int(s.shape_id), "kind": _kind(s, i, slide), "text": s.text_frame.text,
+             **_place(s, width, height)} for i, s in enumerate(shapes)]
+
+
+def _place(shape, width: int, height: int) -> Dict:
+    """Brauzerda matnni slaydning o'zida tahrirlash uchun: joyi (slayd ulushida), shrift o'lchami (pt), tekislash.
+    Guruh ichidagi shakl (koordinatasi guruhga nisbatan) — joysiz: u faqat ro'yxatda tahrirlanadi."""
+    out: Dict = {}
+    if shape._element.getparent().tag.endswith("}spTree"):
+        try:
+            x, y = int(shape.left or 0), int(shape.top or 0)
+            w, h = int(shape.width or 0), int(shape.height or 0)
+            if w > 0 and h > 0:
+                out["box"] = [round(x / width, 5), round(y / height, 5), round(w / width, 5), round(h / height, 5)]
+        except (TypeError, ValueError):
+            pass
+    size, align, bold = 0.0, "left", False
+    for paragraph in shape.text_frame.paragraphs:
+        if paragraph.alignment is not None and int(paragraph.alignment) in (2, 3):
+            align = "center" if int(paragraph.alignment) == 2 else "right"
+        for run in paragraph.runs:
+            if run.font.size and not size:
+                size = run.font.size.pt
+                bold = bool(run.font.bold)
+    out.update(size=size or 14.0, align=align, bold=bold)
+    return out
 
 
 def _set_text(text_frame, value: str) -> None:

@@ -737,8 +737,20 @@ async def deck_open(request: web.Request) -> web.Response:
             deck = web_decks.load(job["id"]) if count else None
             if not deck:
                 return api._error("Could not open the editor. Please try again later.", 500, "render")
+    if deck.get("three_d") and int(deck.get("bare_version") or 0) != int(deck.get("version") or 1):
+        # Eski taqdimot: modelsiz fon oldindan (fonda) chiziladi — 3D model ushlanganda kutish bo'lmasin.
+        asyncio.get_running_loop().create_task(_prefetch_bare(job["id"], path))
     return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck), "title": job.get("title") or "",
                               "file_name": job.get("result_name") or ""}, headers={"Cache-Control": "no-store"})
+
+
+async def _prefetch_bare(job_id: str, path: str) -> None:
+    from services import web_decks
+
+    try:
+        await web_decks.ensure_bare(job_id, path)
+    except Exception as exc:                                # noqa: BLE001
+        log.debug("Modelsiz fon oldindan chizilmadi (%s): %s", job_id, exc)
 
 
 async def deck_models(request: web.Request) -> web.Response:
