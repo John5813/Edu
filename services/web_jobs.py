@@ -640,7 +640,8 @@ async def purge() -> int:
     for row in await web_store.archived_old():
         path = row.get("result_path") or ""
         try:
-            if path and os.path.exists(path) and now - os.path.getmtime(path) > LOCAL_CACHE_HOURS * 3600:
+            if path and os.path.exists(path) and now - os.path.getmtime(path) > LOCAL_CACHE_HOURS * 3600 \
+                    and not _too_big_to_fetch(path):
                 os.remove(path)
                 removed += 1
         except OSError:
@@ -673,6 +674,17 @@ async def purge() -> int:
 G3D_LOCAL_HOURS = 1         # 3D Slides: omborga tushgan fayl serverda shuncha turadi
 
 
+def _too_big_to_fetch(path: str) -> bool:
+    """Ombordan qaytarib bo'lmaydigan (Bot API 20 MB dan katta faylni bermaydi) fayl serverda qoladi — aks holda
+    mijoz uni saytda ochib tahrirlay olmaydi. Buyurtma muddati tugaganda (purge_expired) baribir o'chadi."""
+    from services import web_archive
+
+    try:
+        return os.path.getsize(path) > web_archive.FETCH_LIMIT
+    except OSError:
+        return False
+
+
 async def _purge_global3d(now: float) -> int:
     removed = 0
     try:
@@ -685,7 +697,8 @@ async def _purge_global3d(now: float) -> int:
         for row in rows:
             path = row.get("result_path") or ""
             try:
-                if path and os.path.exists(path) and now - os.path.getmtime(path) > G3D_LOCAL_HOURS * 3600:
+                if path and os.path.exists(path) and now - os.path.getmtime(path) > G3D_LOCAL_HOURS * 3600 \
+                        and not _too_big_to_fetch(path):
                     # Saytda tahrirlangan, ombordagi nusxa eski: avval yangisi yuklanadi, bo'lmasa fayl qoladi.
                     if not web_archive.current(row, path) and not await web_archive.ensure(row, path):
                         continue

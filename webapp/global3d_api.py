@@ -10,7 +10,7 @@ import logging
 import os
 import re
 import time
-from typing import Dict
+from typing import Dict, List
 
 from aiohttp import web
 
@@ -84,7 +84,9 @@ async def page(request: web.Request) -> web.StreamResponse:
         text = text.replace(' · <a href="/?uz=1">edufayl.org</a>', "")
     try:
         from webapp.store import _origin
-        text = text.replace("__ORIGIN__", _origin(request))
+        origin = _origin(request)
+        text = text.replace("__CANONICAL__", origin + ("/" if is_portal_host(request) else "/3d"))
+        text = text.replace("__ORIGIN__", origin)
     except Exception:                                       # noqa: BLE001
         pass
     response = web.Response(text=text, content_type="text/html", charset="utf-8", headers={"Cache-Control": "no-cache"})
@@ -108,10 +110,18 @@ async def _user_info(telegram_id: int) -> Dict:
     identity = await web_accounts.identity_of(telegram_id)
     from services.global3d import orders
 
+    from database import web_store
+
     free, _ = await orders.free_status(telegram_id)
+    try:                                                    # yon paneldagi «My files» soni
+        rows = await web_store._rows("SELECT COUNT(*) AS n FROM web_jobs WHERE telegram_id = ? AND kind IN (?, ?)",
+                                     (int(telegram_id), _orders().KIND, _orders().NEW_KIND))
+        count = int(rows[0]["n"]) if rows else 0
+    except Exception:                                       # noqa: BLE001
+        count = 0
     return {"id": telegram_id, "name": (user.first_name if user else "") or "Student",
             "email": (identity or {}).get("email", ""), "credit_usd": _usd(int(getattr(user, "balance", 0) or 0)),
-            "telegram": not web_accounts.is_web_only(telegram_id), "free": free}
+            "telegram": not web_accounts.is_web_only(telegram_id), "free": free, "files": count}
 
 
 def _themes() -> list:
@@ -604,12 +614,33 @@ def _thumb(job: Dict, params: Dict) -> str:
         except Exception:                                   # noqa: BLE001
             return ""
     try:
-        path = web_decks.preview_path(job["id"], 1)
-        if path and os.path.exists(path):
-            return f"/api/v1/jobs/{job['id']}/slide/1"
+        thumb = web_decks.thumb_path(job["id"])
+        if not os.path.exists(thumb):
+            path = web_decks.preview_path(job["id"], 1)
+            if path and os.path.exists(path):                  # eski buyurtmalar: muqova birinchi ko'rishda saqlanadi
+                web_decks.save_thumb(job["id"], path)
+        if os.path.exists(thumb):
+            return f"/api/v1/g3d/thumb/{job['id']}.jpg?v={int(os.path.getmtime(thumb))}"
     except Exception:                                       # noqa: BLE001
         pass
     return ""
+
+
+async def deck_thumb(request: web.Request) -> web.StreamResponse:
+    """«Fayllarim» dagi muqova surati (sahifa suratlari o'chgandan keyin ham saqlanadi)."""
+    from services import web_decks
+
+    telegram_id = await _api()._require(request)
+    from database import web_store
+
+    job_id = request.match_info["id"]
+    job = await web_store.get_job(job_id, telegram_id) if _JOB_ID.match(job_id or "") else None
+    if not job:
+        return web.Response(status=404)
+    path = web_decks.thumb_path(job["id"])
+    if not os.path.exists(path):
+        return web.Response(status=404)
+    return web.FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
 
 async def _g3d_jobs(telegram_id: int, limit: int = 200) -> list:
@@ -634,9 +665,12 @@ async def files(request: web.Request) -> web.Response:
 
     telegram_id = await _api()._require(request)
     out, used = [], set()
+    uploads = await store.uploads(telegram_id)
+    metas = {row["id"]: g3d.load(row["id"]) for row in uploads}
+    owner = {jid: uid for uid, meta in metas.items() if meta for jid in (meta.get("jobs") or [])}
     for job in await _g3d_jobs(telegram_id):
         params = job["params"]
-        upload = str(params.get("upload") or "")
+        upload = str(params.get("upload") or "") or owner.get(job["id"], "")   # tugagan ishda parametrlar tozalanadi
         used.add(upload)
         view = web_jobs.public(job)
         out.append({"id": job["id"], "title": job["title"] or params.get("title") or "Presentation",
@@ -645,12 +679,12 @@ async def files(request: web.Request) -> web.Response:
                     "expires": view["expires_at"], "free": bool(params.get("free")) or not int(job.get("price") or 0),
                     "slides": params.get("slides") or 0, "usd": _usd(int(job.get("price") or 0)),
                     "thumb": _thumb(job, params),
-                    "open": upload if upload and g3d.load(upload) else ""})
+                    "open": upload if upload and (metas.get(upload) or g3d.load(upload)) else ""})
     drafts = []
-    for row in await store.uploads(telegram_id):
+    for row in uploads:
         if row["id"] in used:
             continue
-        meta = g3d.load(row["id"])
+        meta = metas.get(row["id"])
         if not meta or meta.get("jobs"):
             continue
         order = await _order_view(telegram_id, row["id"])
@@ -728,10 +762,16 @@ async def _local(job: Dict):
         if not job.get("result_path"):
             from database import web_store
             await web_store.update_job(job["id"], result_path=path)
+    fresh = job.get("vault_version") and job.get("vault_version") == web_jobs.file_version(path)
     try:
         os.utime(path)                             # tahrir davomida soatlik tozalash faylni o'chirmaydi
     except OSError:
         pass
+    else:
+        if fresh:                                  # ombordagi nusxa hamon dolzarb — faqat vaqt yangilandi
+            from database import web_store
+            job["vault_version"] = web_jobs.file_version(path)
+            await web_store.update_job(job["id"], vault_version=job["vault_version"])
     return path, None
 
 
@@ -789,6 +829,7 @@ async def deck_models(request: web.Request) -> web.Response:
     base = f"/api/v1/g3d/deck/{job['id']}"
     for model in info["models"]:
         model["url"] = f"{base}/glb/{model['glb']}"
+        model["swap"] = bool(pptx_model_edit.model_key(model.get("name") or ""))   # faqat katalog modeli almashadi
     version = int(deck.get("version") or 1)
     return web.json_response({"ok": True, "version": version, **info,
                               "bare": f"{base}/bare/{number}.jpg?v={deck.get('bare_version') or version}"},
@@ -861,6 +902,86 @@ async def deck_models_save(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck)})
 
 
+async def deck_candidates(request: web.Request) -> web.Response:
+    """Modelni almashtirish uchun nomzodlar: mavzu tekshiruvi topgan modellar (mavzu bo'yicha) yoki `q` so'zi
+    bo'yicha katalogdan qidiruv. Faqat serverda bor modellar."""
+    from services import katalog3d, three_d_gate
+
+    api = _api()
+    telegram_id, job = await _own_new_job(request)
+    params = job.get("params") or {}
+    if isinstance(params, str):
+        try:
+            params = json.loads(params or "{}")
+        except ValueError:
+            params = {}
+    query = re.sub(r"\s+", " ", str(request.query.get("q") or "")).strip()[:80]
+    skip = str(request.query.get("skip") or "")
+    have = katalog3d.mavjud()
+    ids: List[str] = []
+    if query:
+        if api._limited(f"g3dcand:{telegram_id}", 30, 60):
+            return api._error("Too many searches. Please wait a minute.", 429, "rate")
+        ids = [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, query, None, 40)]
+    else:
+        from services import web_decks
+
+        deck = web_decks.load(job["id"]) or {}            # ish tugagach parametrlar tozalanadi — mavzu ish nomida
+        topic = str(params.get("topic") or job.get("title") or deck.get("topic") or "")
+        language = str(params.get("language") or deck.get("language") or "en")
+        result = three_d_gate.cached(topic, language)
+        if result is None and topic and not api._limited(f"g3dcand:{telegram_id}", 30, 60):
+            try:
+                result = await three_d_gate.check(topic, language)
+            except Exception:                                   # noqa: BLE001
+                log.warning("Global 3D: nomzodlar uchun mavzu tekshiruvi ishlamadi (%s)", job["id"])
+                result = None
+        result = result or {}
+        ids = list(params.get("models") or []) + list(result.get("ids") or []) + list(result.get("choices") or [])
+        if len(ids) < 6 and topic:
+            ids += [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, topic, None, 20)]
+    seen, out = set(), []
+    for mid in ids:
+        if mid in seen or mid not in have or mid[:24] == skip[:24]:
+            continue
+        seen.add(mid)
+        out.append(_model_card(mid))
+        if len(out) >= 16:
+            break
+    return web.json_response({"ok": True, "models": out}, headers={"Cache-Control": "no-store"})
+
+
+async def deck_model_swap(request: web.Request) -> web.Response:
+    """Sahifadagi 3D modelni katalogdagi boshqasiga almashtirish (shu model turgan hamma slaydlarda)."""
+    from services import pptx_model_edit, web_decks
+
+    api = _api()
+    telegram_id, job = await _own_new_job(request)
+    if api._limited(f"g3dswap:{telegram_id}", 10, 60):
+        return api._error("Too many changes. Please wait a minute.", 429, "rate")
+    path, error = await _local(job)
+    if error:
+        return error
+    data = await api._json(request)
+    try:
+        number, frame_id = int(request.match_info["n"]), int(data.get("id"))
+        new_key = str(data.get("model") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", new_key):
+            raise ValueError
+        deck = await web_decks.pptx_swap(job["id"], path, number, int(data.get("version") or 0), frame_id, new_key)
+    except (TypeError, ValueError):
+        return api._error("Bad request", 400, "bad_request")
+    except pptx_model_edit.ModelEditError as exc:
+        return api._error(str(exc) or "Could not replace the model.", 409, "edit")
+    except FileNotFoundError:
+        return api._error("This model is not available right now.", 409, "edit")
+    except Exception:                                          # noqa: BLE001
+        log.exception("3D model almashtirilmadi (%s)", job["id"])
+        return api._error("Could not replace the model. Please try again later.", 500, "edit")
+    _schedule_archive(job["id"])
+    return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck)})
+
+
 def _schedule_archive(job_id: str) -> None:
     """Tahrirdan keyin faylni omborga qayta yuklash — bir necha saqlash bitta yuklash bo'ladi."""
     old = _archive_tasks.pop(job_id, None)
@@ -921,5 +1042,8 @@ def setup(app: web.Application) -> None:
     add("POST", "/api/v1/g3d/deck/{id}/texts/{n}", deck_texts_save)
     add("GET", "/api/v1/g3d/deck/{id}/models/{n}", deck_models)
     add("POST", "/api/v1/g3d/deck/{id}/models/{n}", deck_models_save)
+    add("POST", "/api/v1/g3d/deck/{id}/models/{n}/swap", deck_model_swap)
+    add("GET", "/api/v1/g3d/deck/{id}/candidates", deck_candidates)
+    add("GET", "/api/v1/g3d/thumb/{id}.jpg", deck_thumb)
     add("GET", "/api/v1/g3d/deck/{id}/bare/{n}.jpg", deck_bare)
     add("GET", "/api/v1/g3d/deck/{id}/glb/{name}", deck_glb)

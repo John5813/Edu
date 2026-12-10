@@ -11,7 +11,7 @@ Slayd tashqarisida kutib turgan nusxalar (Morph uchun uchib kiradigan/chiqadigan
 import io
 import math
 import zipfile
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from lxml import etree
 
@@ -144,6 +144,39 @@ def _set_xfrm(xfrm: Optional[etree._Element], x: int, y: int, cx: int, cy: int) 
         ext.set("cy", str(cy))
 
 
+_GLOW = ("!!deco_", "!!shadow")          # model ortidagi nur (halo/dog') va ostidagi soya — model bilan birga yuradi
+
+
+def _follow(slide, old: Tuple[int, int, int, int], new: Tuple[int, int, int, int], moved: set) -> None:
+    """Model surilsa yoki kattalashsa, uning ortidagi nur va ostidagi soya ham shunga moslanadi. Ilgari ular eski
+    joyida qolib, model yonida yetim ko'k dog' turardi. Markazi eski model ramkasi ichida (biroz kengroq) bo'lgan
+    shakllargina — boshqa modelning nuri yoki slayd bezagi tegilmaydi."""
+    ox, oy, ocx, ocy = old
+    nx, ny, ncx, ncy = new
+    if (ox, oy, ocx, ocy) == (nx, ny, ncx, ncy) or ocx <= 0 or ocy <= 0:
+        return
+    k = ncx / ocx
+    pad_x, pad_y = ocx * 0.15, ocy * 0.15
+    ocx_c, ocy_c = ox + ocx / 2, oy + ocy / 2
+    ncx_c, ncy_c = nx + ncx / 2, ny + ncy / 2
+    for shape in slide.shapes:
+        name = shape.name or ""
+        if not name.startswith(_GLOW) or shape.shape_id in moved:
+            continue
+        try:
+            sx, sy, sw, sh = int(shape.left), int(shape.top), int(shape.width), int(shape.height)
+        except (TypeError, ValueError):
+            continue
+        cx, cy = sx + sw / 2, sy + sh / 2
+        if not (ox - pad_x <= cx <= ox + ocx + pad_x and oy - pad_y <= cy <= oy + ocy + pad_y):
+            continue
+        w, h = sw * k, sh * k
+        mx, my = ncx_c + (cx - ocx_c) * k, ncy_c + (cy - ocy_c) * k
+        shape.left, shape.top = int(round(mx - w / 2)), int(round(my - h / 2))
+        shape.width, shape.height = int(round(w)), int(round(h))
+        moved.add(shape.shape_id)
+
+
 def _angle(value) -> int:
     v = float(value)
     if not math.isfinite(v):
@@ -161,6 +194,7 @@ def apply(path: str, number: int, changes: List[Dict], pictures: Dict[int, bytes
     W, H = int(prs.slide_width), int(prs.slide_height)
     frames = {int(f.find("p:nvGraphicFramePr/p:cNvPr", NS).get("id")): (alt, f) for alt, f in _frames(slide)}
     done = 0
+    moved: set = set()
     for change in changes or []:
         try:
             sid = int(change.get("id"))
@@ -185,7 +219,10 @@ def apply(path: str, number: int, changes: List[Dict], pictures: Dict[int, bytes
         rot = change.get("rot") or [0, 0, 0]
         if len(rot) != 3:
             raise ModelEditError("Noto'g'ri burchak.")
+        off = frame.find("p:xfrm/a:off", NS)
+        old_box = (int(_num(off, "x")), int(_num(off, "y")), int(old_cx), int(old_cy))
         _set_xfrm(frame.find("p:xfrm", NS), x, y, cx, cy)
+        _follow(slide, old_box, (x, y, cx, cy), moved)
         model = frame.find(".//am3d:model3d", NS)
         _set_xfrm(model.find("am3d:spPr/a:xfrm", NS), 0, 0, cx, cy)
         viewport = model.find("am3d:objViewport", NS)
@@ -233,3 +270,140 @@ def strip_models(src: str, dest: str) -> None:
         for alt, _frame in _frames(slide):
             alt.getparent().remove(alt)
     prs.save(dest)
+
+
+# ───────────────────────────────────────────── modelni almashtirish
+
+def _paragraph_replace(text_frame, old: str, new: str) -> bool:
+    changed = False
+    for para in text_frame.paragraphs:
+        runs = list(para.runs)
+        whole = "".join(r.text for r in runs)
+        if not runs or old not in whole:
+            continue
+        text = whole.replace(old, new)
+        if not text.strip(" •\u2022-—") and len(text_frame.paragraphs) > 1:   # yangi model o'zimizniki — qator olib tashlanadi
+            para._p.getparent().remove(para._p)
+        else:
+            runs[0].text = text
+            for run in runs[1:]:
+                run.text = ""
+        changed = True
+    return changed
+
+
+def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key: str,
+         credits: Sequence[Tuple[str, str]] = ()) -> int:
+    """`number`-sahifadagi `frame_id` modelini boshqa GLB ga almashtiradi — shu model turgan HAMMA slaydlarda
+    (Morph uchun slayd tashqarisidagi nusxalar ham), shunda o'tishlar buzilmaydi. Joy, o'lcham va burilish saqlanadi;
+    kamera va masshtab yangi modelning o'lchamiga qarab qayta hisoblanadi. Eski modelning ko'rsatkich yozuvlari
+    (`lbl_…`) olib tashlanadi — ular endi boshqa qismni ko'rsatardi. Mualliflar slaydi va izohdagi manba qatori
+    (`credits` — [(eski, yangi)], to'liq qator avval) almashtiriladi. Qaytaradi: nechta 3D ob'ekt almashdi."""
+    import numpy as np
+    from pptx.opc.package import Part
+    from services.med3d import glb as glbmod
+    from services.med3d.pptx3d import CT_GLB, RT_MODEL3D, _FOV60K
+
+    if not data or data[:4] != b"glTF":
+        raise ModelEditError("Model fayli noto'g'ri.")
+    prs = _open(path)
+    slide = _slide(prs, number)
+    target = None
+    for _alt, frame in _frames(slide):
+        el = frame.find("p:nvGraphicFramePr/p:cNvPr", NS)
+        if int(el.get("id")) == int(frame_id):
+            target = el.get("name") or ""
+    if target is None:
+        raise ModelEditError("Model topilmadi. Sahifani yangilab, qaytadan urinib ko'ring.")
+    lo, hi = glbmod.bounds(data)
+    lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+    half, center = (hi - lo) / 2, (hi + lo) / 2
+    mpu = 1.0 / (float((hi - lo).max()) or 1.0)
+    radius = float(np.linalg.norm(half)) / (2 * float(half.max()) or 1.0)
+    cam_z = int(radius / math.sin(math.radians(_FOV60K / 60000 / 2)) * UNIT)
+    pre = [int(-c * mpu * UNIT) for c in center]
+    new_name = "!!m_" + new_key[:24]
+    package = prs.part.package
+    part = Part(package.next_partname("/ppt/media/model3d%d.glb"), CT_GLB, package, data)
+    W, H = int(prs.slide_width), int(prs.slide_height)
+    count = 0
+    for sl in prs.slides:
+        rid_model = rid_png = None
+        here = False
+        for alt, frame in _frames(sl):
+            name_el = frame.find("p:nvGraphicFramePr/p:cNvPr", NS)
+            if (name_el.get("name") or "") != target:
+                continue
+            if rid_model is None:
+                rid_model = sl.part.relate_to(part, RT_MODEL3D)
+            model = frame.find(".//am3d:model3d", NS)
+            old_rid = model.get(R_EMBED)
+            model.set(R_EMBED, rid_model)
+            trans = model.find("am3d:trans", NS)
+            if trans is not None:
+                m_el = trans.find("am3d:meterPerModelUnit", NS)
+                if m_el is not None:
+                    m_el.set("n", str(int(mpu * 1000000)))
+                    m_el.set("d", "1000000")
+                p_el = trans.find("am3d:preTrans", NS)
+                if p_el is not None:
+                    for key, value in zip(("dx", "dy", "dz"), pre):
+                        p_el.set(key, str(value))
+            pos = model.find("am3d:camera/am3d:pos", NS)
+            if pos is not None:
+                pos.set("z", str(cam_z))
+            name_el.set("name", new_name)
+            pic = alt.find("mc:Fallback/p:pic", NS)
+            if pic is not None:
+                pic_name = pic.find("p:nvPicPr/p:cNvPr", NS)
+                if pic_name is not None:
+                    pic_name.set("name", new_name)
+            off, ext = frame.find("p:xfrm/a:off", NS), frame.find("p:xfrm/a:ext", NS)
+            x, y, cx, cy = _num(off, "x"), _num(off, "y"), _num(ext, "cx"), _num(ext, "cy")
+            on_slide = cx > 0 and x + cx > 0 and y + cy > 0 and x < W and y < H
+            if on_slide and png:
+                here = True
+                if rid_png is None:
+                    _, rid_png = sl.part.get_or_add_image_part(io.BytesIO(png))
+                for blip in (model.find("am3d:raster/am3d:blip", NS),
+                             pic.find("p:blipFill/a:blip", NS) if pic is not None else None):
+                    if blip is not None:
+                        blip.set(R_EMBED, rid_png)
+            if old_rid and old_rid != rid_model:
+                try:
+                    sl.part.drop_rel(old_rid)
+                except Exception:                              # noqa: BLE001
+                    pass
+            count += 1
+        if here:
+            for shape in list(sl.shapes):
+                if (shape.name or "").startswith("lbl_"):
+                    shape._element.getparent().remove(shape._element)
+    if not count:
+        return 0
+    pairs = [(a, b or "") for a, b in credits if a and a != b]
+    for sl in prs.slides:
+        frames = [shape.text_frame for shape in sl.shapes
+                  if getattr(shape, "has_text_frame", False) and (shape.name or "") == "!!body"]
+        if sl.has_notes_slide:
+            frames.append(sl.notes_slide.notes_text_frame)
+        for frame in frames:
+            for old, new in pairs:
+                if _paragraph_replace(frame, old, new):
+                    break
+    prs.save(path)
+    return count
+
+
+def model_key(name: str) -> str:
+    """«!!m_<katalog id boshi>» → katalog id si (to'liq), topilmasa bo'sh qator."""
+    if not (name or "").startswith("!!m_"):
+        return ""
+    head = name[4:]
+    try:
+        from services import katalog3d
+
+        ids = [mid for mid in katalog3d.katalog() if mid[:24] == head[:24]]
+    except Exception:                                          # noqa: BLE001
+        return ""
+    return ids[0] if len(ids) == 1 else ""

@@ -63,6 +63,8 @@ def _off_slide(shape, width: int, height: int) -> bool:
 
 def _editable(slide) -> List:
     found = []
+    if any((shape.name or "") == "!!credits" for shape in slide.shapes):
+        return found                 # 3D model mualliflari slaydi: litsenziya talabi — o'zgartirilmaydi
     prs = slide.part.package.presentation_part.presentation
     width, height = int(prs.slide_width or 0), int(prs.slide_height or 0)
     for shape in _shapes(slide.shapes):
@@ -74,7 +76,7 @@ def _editable(slide) -> List:
         text = shape.text_frame.text.strip()
         if not text or text.isdigit() or len(text) <= 1:      # bo'sh bloklar va sahifa raqamlari
             continue
-        if (shape.name or "") == "!!page" or re.fullmatch(r"\d+\s*/\s*\d+", text):   # «03 / 08»
+        if (shape.name or "") in ("!!page", "!!num") or re.fullmatch(r"\d+\s*/\s*\d+", text):   # «03 / 08»
             continue
         found.append(shape)
     return found

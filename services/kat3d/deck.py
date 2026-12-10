@@ -184,8 +184,9 @@ def _model(ctx: Ctx, slide, mid: str, cx: float, cy: float, size: float, turn: f
         ctx.spins.setdefault(ctx.cur, []).append(sid)
     ctx.placed.setdefault(ctx.cur, {})[mid] = (cx, cy, size, rot)
     m = katalog3d.katalog()[mid]
-    if m["attribution_full"] not in ctx.credits:
-        ctx.credits.append(m["attribution_full"])
+    line = m["attribution_full"]
+    if line not in ctx.credits and not own_model(line):          # o'zimiz yasagan (CC0) modellar ro'yxatga kirmaydi
+        ctx.credits.append(line)
     x, y = cx - size / 2, cy - size / 2
     return (x + size * 0.12, y + size * 0.12, x + size * 0.88, y + size * 0.88)
 
@@ -286,8 +287,30 @@ SERIF_EM = 0.53               # Georgia matni kengroq
 VALUE_EM = 0.7                # qalin raqamlar (ayniqsa serif) o'rtacha harfdan kengroq
 
 
-def _lines(text: str, w: float, size: float, em: float) -> int:
-    return design.em_lines(text, w, size, em)
+# Joriy taqdimot shriftlari (`build` qo'yadi): qatorlar soni haqiqiy shrift o'lchami bilan ham tekshiriladi.
+_FONTS = {"head": "", "body": ""}
+
+
+# PowerPoint'dagi «bir qator» balandligi shriftning o'zidan (ascent + descent, shrift o'lchamiga nisbatan).
+# Hisoblardagi doimiylar ~1.1 (sarlavha) va ~1.19 (matn) deb olingan — Segoe UI da qator ancha baland (1.33),
+# shuning uchun ko'p qatorli sarlavha PowerPoint'da hisobdagidan pastga tushib, ism yoki matn ustiga chiqardi.
+_NATURAL = {"Segoe UI": 1.33, "Segoe UI Semibold": 1.33, "Bahnschrift": 1.2, "Georgia": 1.14}
+
+
+def _tall(head: bool) -> float:
+    natural = _NATURAL.get(_FONTS["head" if head else "body"], 1.2)
+    return max(1.0, natural * 1.02 / 1.12) if head else max(1.0, natural * 1.15 / (1.12 * 1.22))
+
+
+def _lines(text: str, w: float, size: float, em: float) -> float:
+    """Necha qatorga o'raladi — o'rtacha harf eni taxmini va shrift bilan o'lchash, ikkalasining kattasi.
+    Faqat taxmin kam chiqardi: «HOW A CAR ENGINE WORKS» 54 pt da 2 qator deb hisoblanib, haqiqatda 3 qator bo'lardi
+    va muqovadagi ism sarlavha ustiga tushardi. Natija shriftning qator balandligiga ko'paytirilgan («samarali»
+    qatorlar soni) — hamma balandlik hisoblari PowerPoint'dagi haqiqiy balandlikka mos bo'ladi."""
+    guess = design.em_lines(text, w, size, em)
+    head = em >= HEAD_EM * 0.9
+    measured = design.text_lines(text, w, size, _FONTS["head" if head else "body"], bold=head)
+    return max(guess, measured if measured is not None else guess + 1) * _tall(head)
 
 
 def _fit(text: str, w: float, h: float, start: float, smallest: float, em: float, line: float = 1.08) -> float:
@@ -352,9 +375,9 @@ def _muqova(ctx: Ctx, slide, s: dict, i: int) -> List:
         name, extra = author_mark.split(author)       # ism va «guruh · universitet» (saytdagi ixtiyoriy maydonlar)
         line = "\n".join(x for x in (f"{label}: {name}" if name else "", extra) if x)
         rows = line.count("\n") + 1
-        author_mark.mark(design.textbox(slide, "author", 0.8, bottom + 0.12, 5.9, 0.36 * rows, line, size=17,
+        author_mark.mark(design.textbox(slide, "author", 0.8, bottom + 0.25, 5.9, 0.36 * rows, line, size=17,
                                         smallest=11, color=ctx.st.accent, font=ctx.st.body_font, bold=True))
-        bottom += 0.5 + 0.36 * (rows - 1)
+        bottom += 0.63 + 0.36 * (rows - 1)
     if s["subtitle"]:
         top = max(4.6, bottom + 0.35)
         design.textbox(slide, "sub", 0.8, top, 5.9, 6.75 - top, s["subtitle"], size=19, color=ctx.st.body,
@@ -1095,6 +1118,7 @@ def build(plan: dict, out_path: str, credits: bool = True) -> str:
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     blank = prs.slide_layouts[6]
     ctx = Ctx(prs, st, plan)
+    _FONTS.update(head=st.head_font, body=st.body_font)
     slides = []
     for i, s in enumerate(plan["slides"]):
         slide = prs.slides.add_slide(blank)
@@ -1121,3 +1145,16 @@ def build(plan: dict, out_path: str, credits: bool = True) -> str:
     log.info("3D katalog: %d slayd, %d model, %d kirish/chiqish, uslub %s, %.1f MB", len(plan["slides"]),
              len(ctx.parts), ghosts, st.key, os.path.getsize(out_path) / 1e6)
     return out_path
+
+
+def model_assets(mid: str) -> Tuple[bytes, bytes]:
+    """(GLB, zaxira PNG) — taqdimot yig'ilganidagidek tayyorlangan (rangsiz model boyaladi). Saytda modelni
+    almashtirishda ishlatiladi. Model diskda bo'lmasa — FileNotFoundError."""
+    ctx = Ctx(None, None, {"slides": []})
+    raw, _lo, _hi = ctx.glb(mid)
+    return raw, ctx.picture(mid)
+
+
+def own_model(attribution: str) -> bool:
+    """Kodda o'zimiz yasagan modellar (CC0): mualliflar slaydida ko'rsatilmaydi (brend nomi ham chiqmasin)."""
+    return " — Edufayl (" in (attribution or "")

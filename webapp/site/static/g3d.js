@@ -495,7 +495,7 @@
       tu_min: 'The amount must be at least ${m}.', tu_file: 'Choose the receipt file first.', f_view: 'Open',
       ed_hint: 'Click any text on the slide to edit it. Drag a 3D model to move it, drag its corner to resize, drag ⟳ to rotate.', ed_discard: 'Discard', ed_changes: 'Unsaved changes: {n}',
       ed_pick: 'Click a text or a 3D model right on the slide — or edit the texts here.', ed_texts: 'Texts on this slide', ed_model: '3D model',
-      m3_hint: 'Drag the model to move it, the corner to resize, ⟳ to rotate. Fine-tune here:', m3_done: 'Done'},
+      m3_hint: 'Drag the model to move it, the corner to resize, ⟳ to rotate. Fine-tune here:', m3_done: 'Done', m3_swap: '⇄ Replace model', m3_swap_t: 'Choose another 3D model', m3_swap_q: 'Search models (e.g. piston, engine)', m3_swap_go: 'Search', m3_swap_none: 'No models found. Try another word.', m3_swapping: 'Replacing the model…', m3_swapped: '✓ Model replaced on every slide where it appeared.', m3_swap_no: 'This model cannot be replaced.'},
     ru: {
       f_theme: 'Дизайн', theme_auto: 'Автоматически', f_volume: 'Объём текста', vol_kam: 'Мало', vol_kam_s: 'Несколько коротких пунктов', vol_orta: 'Средне', vol_orta_s: 'Сбалансированно', vol_kop: 'Много', vol_kop_s: 'Подробные слайды', cf_t: 'Создать эту презентацию?', cf_p: '«{topic}» — {n} слайдов, {lang}.', cf_pay: 'С баланса будет списано ${p} (у вас ${b}).',
       cf_free: 'Эта — бесплатно: ваша первая презентация.', cf_need: 'На балансе ${b}. Дальше вы оплатите недостающую сумму переводом на карту.',
@@ -505,7 +505,7 @@
       tu_min: 'Сумма должна быть не меньше ${m}.', tu_file: 'Сначала выберите файл чека.', f_view: 'Открыть',
       ed_hint: 'Нажмите на любой текст на слайде, чтобы изменить его. Тяните 3D-модель, чтобы передвинуть, уголок — чтобы изменить размер, ⟳ — чтобы повернуть.', ed_discard: 'Отменить', ed_changes: 'Несохранённых изменений: {n}',
       ed_pick: 'Нажмите на текст или 3D-модель прямо на слайде — или правьте тексты здесь.', ed_texts: 'Тексты на слайде', ed_model: '3D-модель',
-      m3_hint: 'Тяните модель, чтобы передвинуть, уголок — размер, ⟳ — поворот. Точная настройка:', m3_done: 'Готово'},
+      m3_hint: 'Тяните модель, чтобы передвинуть, уголок — размер, ⟳ — поворот. Точная настройка:', m3_done: 'Готово', m3_swap: '⇄ Заменить модель', m3_swap_t: 'Выберите другую 3D-модель', m3_swap_q: 'Поиск моделей (например, поршень, двигатель)', m3_swap_go: 'Найти', m3_swap_none: 'Модели не найдены. Попробуйте другое слово.', m3_swapping: 'Заменяем модель…', m3_swapped: '✓ Модель заменена на всех слайдах, где она была.', m3_swap_no: 'Эту модель нельзя заменить.'},
     kk: {
       f_theme: 'Дизайн', theme_auto: 'Автоматты', f_volume: 'Мәтін көлемі', vol_kam: 'Аз', vol_kam_s: 'Бірнеше қысқа тармақ', vol_orta: 'Орташа', vol_orta_s: 'Теңгерімді', vol_kop: 'Көп', vol_kop_s: 'Толық слайдтар', cf_t: 'Бұл презентацияны жасаймыз ба?', cf_p: '«{topic}» — {n} слайд, {lang}.', cf_pay: 'Баланстан ${p} алынады (сізде ${b}).',
       cf_free: 'Бұл тегін — алғашқы презентацияңыз.', cf_need: 'Балансыңыз ${b}. Әрі қарай жетпейтін соманы картаға аударып төлейсіз.',
@@ -515,7 +515,7 @@
       tu_min: 'Сома кемінде ${m} болуы керек.', tu_file: 'Алдымен чек файлын таңдаңыз.', f_view: 'Ашу',
       ed_hint: 'Өзгерту үшін слайдтағы кез келген мәтінді басыңыз. Жылжыту үшін 3D модельді, өлшем үшін бұрышын, бұру үшін ⟳ сүйреңіз.', ed_discard: 'Болдырмау', ed_changes: 'Сақталмаған өзгерістер: {n}',
       ed_pick: 'Слайдтағы мәтінді немесе 3D модельді басыңыз — не мәтіндерді осында өзгертіңіз.', ed_texts: 'Слайдтағы мәтіндер', ed_model: '3D модель',
-      m3_hint: 'Жылжыту үшін модельді, өлшем үшін бұрышын, бұру үшін ⟳ сүйреңіз. Дәл баптау:', m3_done: 'Дайын'},
+      m3_hint: 'Жылжыту үшін модельді, өлшем үшін бұрышын, бұру үшін ⟳ сүйреңіз. Дәл баптау:', m3_done: 'Дайын', m3_swap: '⇄ Модельді ауыстыру', m3_swap_t: 'Басқа 3D модельді таңдаңыз', m3_swap_q: 'Модель іздеу (мысалы, поршень, қозғалтқыш)', m3_swap_go: 'Іздеу', m3_swap_none: 'Модель табылмады. Басқа сөзді жазыңыз.', m3_swapping: 'Модель ауыстырылуда…', m3_swapped: '✓ Модель ол болған барлық слайдта ауыстырылды.', m3_swap_no: 'Бұл модельді ауыстыруға болмайды.'},
     uz: {
       f_theme: 'Dizayn', theme_auto: 'Avtomatik', f_volume: 'Matn hajmi', vol_kam: 'Kam', vol_kam_s: 'Bir nechta qisqa band', vol_orta: "O'rtacha", vol_orta_s: 'Muvozanatli', vol_kop: "Ko'p", vol_kop_s: "To'liq, batafsil slaydlar", cf_t: 'Shu taqdimot yaratilsinmi?', cf_p: '«{topic}» — {n} slayd, {lang}.', cf_pay: "Balansingizdan ${p} yechiladi (sizda ${b}).",
       cf_free: 'Bu bepul — birinchi taqdimotingiz.', cf_need: "Balansingiz ${b}. Keyingi qadamda yetmagan summani kartaga o'tkazib to'laysiz.",
@@ -525,7 +525,7 @@
       tu_min: "Summa kamida ${m} bo'lishi kerak.", tu_file: 'Avval chek faylini tanlang.', f_view: 'Ochish',
       ed_hint: "Slayddagi istalgan matnni bosib o'zgartiring. 3D modelni surish uchun torting, o'lchami uchun burchagini, aylantirish uchun ⟳ ni torting.", ed_discard: 'Bekor qilish', ed_changes: "Saqlanmagan o'zgarishlar: {n}",
       ed_pick: "Slayddagi matn yoki 3D modelni bosing — yoki matnlarni shu yerda o'zgartiring.", ed_texts: 'Slayddagi matnlar', ed_model: '3D model',
-      m3_hint: "Surish uchun modelni, o'lcham uchun burchagini, aylantirish uchun ⟳ ni torting. Aniq sozlash:", m3_done: 'Tayyor'}
+      m3_hint: "Surish uchun modelni, o'lcham uchun burchagini, aylantirish uchun ⟳ ni torting. Aniq sozlash:", m3_done: 'Tayyor', m3_swap: '⇄ Modelni almashtirish', m3_swap_t: 'Boshqa 3D modelni tanlang', m3_swap_q: "Model qidirish (masalan, porshen, dvigatel)", m3_swap_go: 'Qidirish', m3_swap_none: "Model topilmadi. Boshqa so'z yozib ko'ring.", m3_swapping: 'Model almashtirilmoqda…', m3_swapped: "✓ Model u turgan hamma slaydlarda almashtirildi.", m3_swap_no: "Bu modelni almashtirib bo'lmaydi."}
   };
   Object.keys(Q).forEach(function (k) { Object.keys(Q[k]).forEach(function (n) { T[k][n] = Q[k][n]; }); });
   var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
@@ -586,6 +586,7 @@
     $('#me-name').textContent = u.name || '';
     $('#me-mail').textContent = u.email || (u.telegram ? 'Telegram' : '');
     $('#top-bal').textContent = $('#side-bal').textContent = '$' + money(u.credit_usd);
+    if (typeof u.files === 'number') { $('#files-n').textContent = u.files; $('#files-n').hidden = !u.files; }
   }
   $('#signin').addEventListener('click', function () { signIn(); });
   $('#signin-m').addEventListener('click', function () { signIn(); });
@@ -1285,6 +1286,7 @@
       if (!state.user || !keys.length || /^#\/(u\/|my$)/.test(location.hash)) return;   // u sahifalar o'zi tekshiradi
       api('/g3d/files').then(function (d) {
         if (!d.ok) return;
+        if (d.user) { state.user = d.user; header(); }      // pul qaytarilgan bo'lsa — balans ham yangilanadi
         d.files.forEach(function (f) {
           if (!f.open || !p[f.open]) return;
           if (f.ready) becameReady(f.open, f.id, f.title); else if (f.status === 'failed') unpend(f.open);
@@ -1589,6 +1591,15 @@
     box.style.width = (c.w * 100) + '%'; box.style.height = (c.h * 100) + '%';
     var v = m3.views[i]; if (v) v.setRot(c.rot);
   }
+  // Model slayd ichida qoladi (2% dan ortiq chiqmaydi): ilgari 80% da o'ng chetdan chiqib ketar va ogohlantirish yo'q edi.
+  var M3_EDGE = 0.02;
+  function m3MaxW(c) { return Math.max(0.08, Math.min(1, 1 / Math.max(c.h / c.w, 1e-3))); }
+  function m3Keep(c) {
+    var w = Math.min(c.w, m3MaxW(c)), r = c.h / c.w;
+    if (w !== c.w) { c.x += (c.w - w) / 2; c.y += (c.h - w * r) / 2; c.w = w; c.h = w * r; }
+    c.x = Math.max(-M3_EDGE, Math.min(1 - c.w + M3_EDGE, c.x));
+    c.y = Math.max(-M3_EDGE, Math.min(1 - c.h + M3_EDGE, c.y));
+  }
   function m3Changed() {
     var m3 = state.ed.m3;
     if (!m3) return [];
@@ -1615,13 +1626,14 @@
       '<label class="g-m3-sl"><span>' + t('m3_size') + ' <b id="m3-vs"></b></span><input type="range" id="m3-size" min="8" max="110" step="1"></label>' +
       rng('x') + rng('y') + rng('z') +
       (m3.labels ? '<label class="g-m3-lbl" id="m3-lbl" hidden><input type="checkbox" id="m3-hide"' + (m3.hide ? ' checked' : '') + '> <span>' + t('m3_labels') + '</span></label>' : '') +
+      (m3.models[i].m.swap ? '<button type="button" class="g-btn g-ghost g-m3-swapbtn" id="m3-swap">' + t('m3_swap') + '</button><div id="m3-swapbox" hidden></div>' : '') +
       '<div class="g-m3-act"><button type="button" class="g-btn g-ghost" id="m3-reset">↺ ' + t('m3_reset') + '</button>' +
       '<button type="button" class="g-btn g-ghost" id="m3-done">' + t('m3_done') + '</button></div>' +
       '<p class="g-note">' + t('m3_note') + '</p>';
     $('#m3-size').addEventListener('input', function () {
-      var c = m3.models[i].cur, w = Math.max(0.08, Math.min(1.1, this.value / 100)), r = c.h / c.w;
+      var c = m3.models[i].cur, w = Math.max(0.08, Math.min(m3MaxW(c), this.value / 100)), r = c.h / c.w;
       c.x += (c.w - w) / 2; c.y += (c.h - w * r) / 2; c.w = w; c.h = w * r;
-      m3Place(i); m3Sync(); barUpdate();
+      m3Keep(c); m3Place(i); m3Sync(); barUpdate();
     });
     ['x', 'y', 'z'].forEach(function (k, j) {
       $('#m3-r' + k).addEventListener('input', function () { m3.models[i].cur.rot[j] = +this.value; m3Place(i); m3Sync(); barUpdate(); });
@@ -1632,8 +1644,45 @@
       m3Place(i); m3Sync(); barUpdate();
     });
     $('#m3-done').addEventListener('click', function () { choose(null); });
+    var sw = $('#m3-swap'); if (sw) sw.addEventListener('click', function () { m3SwapOpen(i); });
     var hide = $('#m3-hide'); if (hide) hide.addEventListener('change', function () { m3.hide = hide.checked; });
     m3Sync();
+  }
+  // Modelni almashtirish: mavzu bo'yicha topilgan modellar (yoki qidiruv) — bosilsa, model shu model turgan hamma
+  // slaydlarda almashadi (Morph saqlanadi), joyi, o'lchami va burilishi qoladi.
+  function m3SwapOpen(i) {
+    var ed = state.ed, m3 = ed.m3, box = $('#m3-swapbox');
+    if (!box) return;
+    box.hidden = false;
+    box.innerHTML = '<p class="g-note"><b>' + t('m3_swap_t') + '</b></p>' +
+      '<form class="g-m3-sq" id="m3-sq"><input type="search" id="m3-q" maxlength="80" placeholder="' + esc(t('m3_swap_q')) + '">' +
+      '<button class="g-btn g-ghost" type="submit">' + t('m3_swap_go') + '</button></form><div class="g-m3-grid" id="m3-grid"><div class="g-skel"></div></div>';
+    var cur = m3.models[i].m;
+    function show(q) {
+      var grid = $('#m3-grid'); grid.innerHTML = '<div class="g-skel"></div>';
+      api('/g3d/deck/' + ed.id + '/candidates?skip=' + encodeURIComponent(cur.name.slice(4)) + (q ? '&q=' + encodeURIComponent(q) : '')).then(function (d) {
+        if (!$('#m3-grid')) return;
+        var list = (d && d.ok && d.models) || [];
+        grid.innerHTML = list.length ? list.map(function (m) {
+          return '<button type="button" class="g-m3-card" data-m="' + esc(m.id) + '" title="' + esc(m.name) + '"><img loading="lazy" alt="' + esc(m.name) + '" src="' + esc(m.cut || m.thumb) + '"><span>' + esc(m.name) + '</span></button>';
+        }).join('') : '<p class="g-note">' + t('m3_swap_none') + '</p>';
+        $$('.g-m3-card', grid).forEach(function (b) { b.addEventListener('click', function () { m3Swap(i, b.getAttribute('data-m')); }); });
+      });
+    }
+    $('#m3-sq').addEventListener('submit', function (e) { e.preventDefault(); show($('#m3-q').value.trim()); });
+    show('');
+  }
+  function m3Swap(i, key) {
+    var ed = state.ed, m3 = ed.m3, n = m3.n, cur = m3.models[i].m;
+    if (ed.dirty && !confirm(t('ed_unsaved'))) return;
+    $('#m3-swapbox').innerHTML = '<p class="g-note">' + t('m3_swapping') + '</p><div class="g-skel"></div>';
+    api('/g3d/deck/' + ed.id + '/models/' + n + '/swap', {method: 'POST', json: {version: ed.deck.version, id: cur.id, model: key}}).then(function (d) {
+      if (!state.ed || state.ed.id !== ed.id) return;
+      if (!d || !d.ok) { $('#m3-swapbox').innerHTML = '<div class="g-alert">' + esc((d && d.error) || t('m3_swap_no')) + '</div>'; return; }
+      ed.deck = d.deck; ed.dirty = false;
+      $$('.g-ed-th img').forEach(function (img, k) { img.src = shot(k + 1); });
+      if (ed.n === n) loadSlide(n, '<div class="g-alert ok">' + t('m3_swapped') + '</div>');
+    }, function () { $('#m3-swapbox').innerHTML = '<div class="g-alert">' + t('m3_swap_no') + '</div>'; });
   }
   // Model ustida sudrash — surish; burchakdagi nuqta — o'lcham; ⟳ tutqich — aylantirish (PowerPoint'dagidek).
   // Nuqta ostidagi model (shaffof bo'lmagan piksel): yuqoridagisi birinchi. Yo'q bo'lsa — -1.
@@ -1669,11 +1718,13 @@
       function move(ev) {
         var dx = ev.clientX - start.px, dy = ev.clientY - start.py;
         if (what === 'resize') {
-          var w = Math.max(0.08, Math.min(1.1, start.w + Math.max(dx / stage.width, dy / stage.height * start.w / start.h)));
+          var w = Math.max(0.08, Math.min(m3MaxW(start), start.w + Math.max(dx / stage.width, dy / stage.height * start.w / start.h)));
           c.w = w; c.h = w * start.h / start.w;
+          m3Keep(c);
         } else if (what === 'move') {
-          c.x = Math.max(-c.w * 0.7, Math.min(1 - c.w * 0.3, start.x + dx / stage.width));
-          c.y = Math.max(-c.h * 0.7, Math.min(1 - c.h * 0.3, start.y + dy / stage.height));
+          c.x = start.x + dx / stage.width;
+          c.y = start.y + dy / stage.height;
+          m3Keep(c);
         } else {
           c.rot[1] = norm(start.rot[1] + dx * 0.5);
           c.rot[0] = norm(start.rot[0] + dy * 0.5);
@@ -1724,7 +1775,6 @@
       if (location.hash !== '#/my') return;
       if (!d.ok) { view.innerHTML = page(t('f_title'), '', '<div class="g-alert bad">' + esc(d.error || t('err_net')) + '</div>'); return; }
       state.user = d.user; header();
-      $('#files-n').textContent = d.files.length; $('#files-n').hidden = !d.files.length;
       var busy = false;
       var cards = d.files.map(function (f) {
         var pill = f.status === 'done' ? '<span class="g-pill ok">' + t('s_done') + '</span>' : f.status === 'failed' ? '<span class="g-pill bad">' + t('s_fail') + '</span>'

@@ -91,7 +91,38 @@ def store_shots(job_id: str, shots: Dict[int, str]) -> int:
             done += 1
         except Exception as exc:
             log.warning("%s: %d-sahifa surati saqlanmadi: %s", job_id, index + 1, exc)
+            continue
+        if index == 0:
+            save_thumb(job_id, path)
     return done
+
+
+def thumb_path(job_id: str) -> str:
+    """Muqova (1-sahifa) kichik surati: sahifa suratlari 1 soatdan keyin o'chsa ham «Fayllarim»da qoladi."""
+    if not _ID.match(str(job_id or "")):
+        raise ValueError("noto'g'ri buyurtma raqami")
+    return os.path.join(_thumbs_dir(), f"{job_id}.jpg")
+
+
+def _thumbs_dir() -> str:
+    from services import web_jobs
+
+    return os.path.join(web_jobs.RESULTS_DIR, "thumbs")
+
+
+def save_thumb(job_id: str, image_path: str) -> None:
+    from PIL import Image
+
+    try:
+        out = thumb_path(job_id)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with Image.open(image_path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((480, 480))
+            im.save(out + ".part", "JPEG", quality=82, optimize=True)
+        os.replace(out + ".part", out)
+    except Exception as exc:                                      # noqa: BLE001
+        log.warning("%s: muqova surati saqlanmadi: %s", job_id, exc)
 
 
 def titles_of(pages: List[str]) -> List[str]:
@@ -497,6 +528,52 @@ async def pptx_models(job_id: str, pptx_path: str, number: int, version: int, ch
         return deck
 
 
+async def pptx_swap(job_id: str, pptx_path: str, number: int, version: int, frame_id: int, new_key: str) -> dict:
+    """3D modelni katalogdagi boshqasiga almashtiradi (shu model turgan hamma slaydlarda), sahifa suratlarini qayta
+    chizadi. Faqat katalog modellari (anatomiya modellarining qismlari va yozuvlari bor — ular almashtirilmaydi)."""
+    from services import katalog3d, pptx_model_edit
+    from services.kat3d.deck import model_assets, own_model
+    from services.med3d import design
+
+    katalog = katalog3d.katalog()
+    if new_key not in katalog or new_key not in katalog3d.mavjud():
+        raise pptx_model_edit.ModelEditError("Bu model hozir mavjud emas.")
+    async with lock(job_id):
+        deck = load(job_id)
+        if not deck or not deck.get("pptx_text"):
+            raise pptx_model_edit.ModelEditError("Bu taqdimotni tahrirlab bo'lmaydi.")
+        if int(version or 0) != int(deck.get("version") or 1):
+            raise pptx_model_edit.ModelEditError("Taqdimot boshqa joyda o'zgargan. Sahifani yangilab, qaytadan urinib ko'ring.")
+        info = await asyncio.to_thread(pptx_model_edit.slide_models, pptx_path, number)
+        current = next((m for m in info["models"] if int(m["id"]) == int(frame_id)), None)
+        if current is None:
+            raise pptx_model_edit.ModelEditError("Model topilmadi. Sahifani yangilab, qaytadan urinib ko'ring.")
+        old_key = pptx_model_edit.model_key(current["name"])
+        if not old_key:
+            raise pptx_model_edit.ModelEditError("Bu modelni almashtirib bo'lmaydi.")
+        if old_key == new_key:
+            return deck
+        data, png = await asyncio.to_thread(model_assets, new_key)
+        old_line, new_line = katalog[old_key].get("attribution_full") or "", katalog[new_key].get("attribution_full") or ""
+        if own_model(new_line):                                 # o'zimiz yasagan model — manba qatori kerak emas
+            new_line = ""
+        credits = [(design.license_line(old_line), design.license_line(new_line) if new_line else ""), (old_line, new_line)]
+        done = await asyncio.to_thread(pptx_model_edit.swap, pptx_path, number, frame_id, data, png, new_key, credits)
+        if not done:
+            return deck
+        work = tempfile.mkdtemp(prefix="deckview_")
+        try:
+            paths = await asyncio.to_thread(pptx_previews, pptx_path, work)
+            await asyncio.to_thread(store_shots, job_id, {index: path for index, path in enumerate(paths)})
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        deck["version"] = int(deck.get("version") or 1) + 1      # yozuvlar olib tashlangan bo'lishi mumkin — fon qayta
+        deck.setdefault("history", []).append({"index": number, "instruction": f"swap {old_key}→{new_key}",
+                                               "manual": True, "at": time.time()})
+        save(job_id, deck)
+        return deck
+
+
 def drop(job_id: str) -> None:
     try:
         shutil.rmtree(_dir(job_id), ignore_errors=True)
@@ -509,6 +586,15 @@ async def purge_orphans() -> int:
     """Buyurtmasi o'chirilgan (muddati o'tgan) taqdimot papkalarini o'chiradi."""
     from database import web_store
 
+    thumbs = _thumbs_dir()
+    if os.path.isdir(thumbs):
+        for name in os.listdir(thumbs):
+            job_id = name[:-4] if name.endswith(".jpg") else ""
+            if _ID.match(job_id) and await web_store.get_job(job_id) is None:
+                try:
+                    os.remove(os.path.join(thumbs, name))
+                except OSError:
+                    pass
     base = root()
     if not os.path.isdir(base):
         return 0

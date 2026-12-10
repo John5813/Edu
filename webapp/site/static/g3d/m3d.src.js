@@ -10,9 +10,10 @@
 //   npx esbuild webapp/site/static/g3d/m3d.src.js --bundle --format=esm --minify --outfile=webapp/site/static/g3d/m3d.js
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, AmbientLight, DirectionalLight, HemisphereLight,
-  SRGBColorSpace, MathUtils,
+  SRGBColorSpace, MathUtils, PMREMGenerator,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const cache = new Map();
 const loader = new GLTFLoader();
@@ -43,6 +44,11 @@ export async function view(host, m) {
   host.appendChild(renderer.domElement);
   const scene = new Scene();
   lights(scene);
+  // Muhit aksi faqat metall materiallarga: usiz metall modellar (dvigatel, asboblar) WebGL'da qop-qora chiqardi, saqlashda
+  // esa shu qora holatning rasmi zaxira rasm bo'lib qolardi. Metall bo'lmagan modellar ilgarigidek (PowerPoint'ga yaqin).
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
   const cam = m.camera || { x: 0, y: 0, z: 2, fov: 45 };
   const camera = new PerspectiveCamera(cam.fov || 45, 1, 0.01, 1000);
   camera.position.set(cam.x || 0, cam.y || 0, cam.z || 2);
@@ -57,6 +63,18 @@ export async function view(host, m) {
   inner.scale.setScalar(m.mpu || 1);
   outer.add(mid); mid.add(inner); scene.add(outer);
   const model = (await load(m.url)).clone(true);
+  // Material keshdagi model bilan umumiy, muhit teksturasi esa shu oynaning WebGL kontekstiga tegishli — nusxasiga beriladi.
+  const metal = (mat) => {
+    if (!mat || !((mat.metalness || 0) > 0.3 || mat.metalnessMap)) return mat;
+    const own = mat.clone();
+    own.envMap = env;
+    own.envMapIntensity = 0.8;
+    return own;
+  };
+  model.traverse((node) => {
+    if (Array.isArray(node.material)) node.material = node.material.map(metal);
+    else if (node.material) node.material = metal(node.material);
+  });
   inner.add(model);
 
   let size = 0;
@@ -81,6 +99,7 @@ export async function view(host, m) {
     }, 'image/png'));
   }
   function dispose() {
+    env.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   }

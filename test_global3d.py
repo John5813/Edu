@@ -247,6 +247,16 @@ def model_edit():
           and info["models"][0]["glb"].endswith(".glb"), info)
     check("slayd tashqarisidagi (Morph) nusxa tahrirlanmaydi", me.slide_models(path, 3)["models"] == [])
     m = info["models"][0]
+    # Model ortidagi nur va chetdagi bezak: nur model bilan yuradi, bezak joyida qoladi.
+    from pptx.enum.shapes import MSO_SHAPE
+    prs0 = Presentation(path)
+    SW, SH = prs0.slide_width, prs0.slide_height
+    mx, my, mw, mh = m["x"] * SW, m["y"] * SH, m["w"] * SW, m["h"] * SH
+    glow = prs0.slides[1].shapes.add_shape(MSO_SHAPE.OVAL, int(mx), int(my), int(mw), int(mh))
+    glow.name = "!!deco_0"
+    far = prs0.slides[1].shapes.add_shape(MSO_SHAPE.OVAL, int(SW * 0.02), int(SH * 0.85), int(SW * 0.05), int(SW * 0.05))
+    far.name = "!!deco_1"
+    prs0.save(path)
     check("GLB fayl o'qiladi", me.glb_bytes(path, m["glb"])[:4] == b"glTF")
     png = open("webapp/site/static/g3d/icon.png", "rb").read()
     me.apply(path, 2, [{"id": m["id"], "x": 0.05, "y": 0.1, "w": 0.3, "h": 0, "rot": [-20, 45, 5]}], {m["id"]: png})
@@ -255,6 +265,12 @@ def model_edit():
           and after["rot"] == [340.0, 45.0, 5.0] and abs(after["h"] / after["w"] - m["h"] / m["w"]) < 1e-3, after)
     check("model nomi (Morph) o'zgarmadi", after["name"] == "!!m_skull" and after["id"] == m["id"])
     prs = Presentation(path)
+    shapes = {sh.name: sh for sh in prs.slides[1].shapes}
+    g, f = shapes["!!deco_0"], shapes["!!deco_1"]
+    check("model ortidagi nur model bilan birga surildi va kattalashdi",
+          abs(g.left / SW - 0.05) < 0.01 and abs(g.top / SH - 0.1) < 0.01 and abs(g.width / SW - 0.3) < 0.01,
+          (g.left / SW, g.top / SH, g.width / SW))
+    check("chetdagi bezak joyida qoldi", abs(f.left / SW - 0.02) < 0.001 and abs(f.top / SH - 0.85) < 0.001, (m, f.left / SW, f.top / SH))
     xml = etree_tostring(prs.slides[1]._element)
     check("zaxira rasm almashdi (3D ko'rsatmaydigan dasturlar uchun)", any(
         r.target_part.blob == png for r in prs.slides[1].part.rels.values() if "image" in r.reltype), xml[:200])
@@ -270,6 +286,50 @@ def model_edit():
     bare = os.path.join(TMP, "bare.pptx")
     me.strip_models(path, bare)
     check("modelsiz nusxa (fon uchun)", "model3d" not in "".join(zip_text(bare)[0]) and "model3d" in "".join(zip_text(path)[0]))
+
+
+def model_swap():
+    from pptx import Presentation
+    from pptx.util import Inches
+    from services import pptx_model_edit as me
+    print("1c) 3D modelni boshqasiga almashtirish (PPTX)")
+    path = os.path.join(TMP, "swap.pptx")
+    with_model(DECK, path)
+    prs = Presentation(path)
+    lbl = prs.slides[1].shapes.add_textbox(Inches(1), Inches(1), Inches(2), Inches(0.5)); lbl.name = "lbl_0"
+    lbl.text_frame.text = "Peshona suyagi"
+    body = prs.slides[3].shapes.add_textbox(Inches(1), Inches(4.5), Inches(10), Inches(1)); body.name = "!!body"
+    body.text_frame.text = "Skull — by Old Author, CC BY 4.0"
+    body.text_frame.add_paragraph().text = "Boshqa manba — o'zgarmaydi"
+    prs.slides[1].notes_slide.notes_text_frame.text = "Model: Skull — by Old Author, CC BY 4.0"
+    prs.save(path)
+    m = me.slide_models(path, 2)["models"][0]
+    old_glb = me.glb_bytes(path, m["glb"])
+    data = open("assets/med3d/digestive/jigar.glb", "rb").read()
+    png = open("webapp/site/static/g3d/icon.png", "rb").read()
+    n = me.swap(path, 2, m["id"], data, png, "liver_catalog_model_long_identifier",
+                credits=[("Skull — by Old Author, CC BY 4.0", "Liver — by New Author, CC BY 4.0")])
+    check("model ikkala slaydda (Morph nusxasi bilan) almashdi", n == 2, n)
+    after = me.slide_models(path, 2)["models"][0]
+    check("yangi nom, joy va burilish saqlandi", after["name"] == "!!m_liver_catalog_model_long"
+          and abs(after["x"] - m["x"]) < 1e-3 and abs(after["w"] - m["w"]) < 1e-3 and after["rot"] == m["rot"], after)
+    check("yangi GLB ichida", me.glb_bytes(path, after["glb"]) == data and me.glb_bytes(path, after["glb"]) != old_glb)
+    prs = Presentation(path)
+    check("3-slayddagi nusxa ham yangi nomda (Morph buzilmaydi)",
+          'name="!!m_liver_catalog_model_long"' in etree_tostring(prs.slides[2]._element))
+    check("eski ko'rsatkich yozuvlari olib tashlandi", not any(s.name.startswith("lbl_") for s in prs.slides[1].shapes))
+    paras = [p.text for s in prs.slides[3].shapes if s.name == "!!body" for p in s.text_frame.paragraphs]
+    check("mualliflar qatori almashdi, boshqasi joyida", paras == ["Liver — by New Author, CC BY 4.0", "Boshqa manba — o'zgarmaydi"], paras)
+    check("izohdagi manba ham almashdi", "Liver — by New Author" in prs.slides[1].notes_slide.notes_text_frame.text)
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        glbs = [x for x in z.namelist() if x.endswith(".glb")]
+    check("eski GLB fayldan chiqib ketdi", len(glbs) == 1, glbs)
+    try:
+        me.swap(path, 2, 9999, data, png, "x"); ok = False
+    except me.ModelEditError:
+        ok = True
+    check("yo'q model rad etiladi", ok)
 
 
 def etree_tostring(el):
@@ -765,6 +825,46 @@ async def only_create(page_for, base, bot):
         await asyncio.sleep(0.1)
     check("tahrirlangan fayl omborga qayta yuklandi", web_archive.current(fresh, path) and fresh["vault_file_id"] != job["vault_file_id"],
           (fresh.get("vault_file_id"), job.get("vault_file_id")))
+    # Modelni almashtirish: katalog modeli (A) → mavzu ro'yxatidagi boshqasi (B), hamma slaydlarda; manba qatori ham.
+    import zipfile as _zf
+    with _zf.ZipFile(path) as z:
+        items = {n: z.read(n) for n in z.namelist()}
+    with _zf.ZipFile(path, "w", _zf.ZIP_DEFLATED) as z:
+        for n, b in items.items():
+            z.writestr(n, b.replace(b'name="!!m_skull"', ('name="!!m_' + A[:24] + '"').encode()) if n.startswith("ppt/slides/slide") else b)
+    from pptx import Presentation as _P
+    from services.med3d import design as _design
+    _prs = _P(path); _tb = _prs.slides[3].shapes.add_textbox(0, 0, 9000000, 900000); _tb.name = "!!body"
+    _tb.text_frame.text = "• " + _design.license_line(CAT[A]["attribution_full"]); _prs.save(path)
+    await page.reload()
+    await page.wait_for_selector(".g-ed-stage.live .g-m3d canvas", timeout=90000)
+    box = await page.locator(".g-m3d").bounding_box()
+    await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    await page.wait_for_selector("#m3-swap", timeout=10000)
+    await page.click("#m3-swap")
+    await page.wait_for_selector("#m3-grid", timeout=10000)
+    await page.wait_for_selector(f'.g-m3-card[data-m="{B}"]', timeout=20000)
+    check("nomzodlar: mavzu bo'yicha, joriy model ro'yxatda yo'q", await page.locator(f'.g-m3-card[data-m="{A}"]').count() == 0)
+    await page.screenshot(path=os.path.join(TMP, "m3d_swap_list.png"))
+    v0 = int(web_decks.load(job["id"])["version"])
+    await page.click(f'.g-m3-card[data-m="{B}"]')
+    await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=120000)
+    await page.wait_for_selector(".g-ed-stage.live .g-m3d canvas", timeout=90000)
+    swapped = pptx_model_edit.slide_models(path, 2)["models"][0]
+    with _zf.ZipFile(path) as z:
+        s3 = z.read("ppt/slides/slide3.xml")
+    check("model almashdi: yangi nom, joy saqlandi, 3-slayddagi nusxa ham (Morph)",
+          swapped["name"] == "!!m_" + B[:24] and abs(swapped["x"] - saved["x"]) < 1e-3
+          and ('name="!!m_' + B[:24] + '"').encode() in s3 and int(web_decks.load(job["id"])["version"]) == v0 + 1, swapped)
+    _txt = [s.text_frame.text for s in _P(path).slides[3].shapes if s.name == "!!body"]
+    check("mualliflar slaydida manba qatori ham almashdi", _txt and "Kelisei Ventura" in _txt[0] and "Yamahata" not in _txt[0], _txt)
+    await page.screenshot(path=os.path.join(TMP, "m3d_swapped.png"))
+    for _ in range(100):
+        fresh = await web_store.get_job(job["id"])
+        if web_archive.current(fresh, path):
+            break
+        await asyncio.sleep(0.1)
+    check("almashtirilgan fayl omborga qayta yuklandi", web_archive.current(fresh, path))
     bad = await page.evaluate("async (id) => (await fetch('/api/v1/g3d/deck/' + id + '/open', {method: 'POST'})).status",
                               [j for j in await web_store.list_jobs(carol, 5)][0]["id"][::-1])
     check("noto'g'ri/begona taqdimot — 404", bad == 404, bad)
@@ -834,6 +934,7 @@ def cover_fields():
 
 async def main():
     engine()
+    model_swap()
     cover_fields()
     from services.premium_presentation import html_render
     if not html_render.available() or not shutil.which("soffice"):
