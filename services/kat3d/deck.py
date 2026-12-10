@@ -1093,7 +1093,7 @@ LAYOUT_FN = {"muqova": _muqova, "chap": lambda c, sl, s, i: _side(c, sl, s, i, T
              "diagramma": _diagramma, "rasm": _rasm}
 
 
-def build(plan: dict, out_path: str) -> str:
+def build(plan: dict, out_path: str, credits: bool = True) -> str:
     st = STYLES.get(plan.get("style") or "") or STYLES["vitrina"]
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
@@ -1116,6 +1116,10 @@ def build(plan: dict, out_path: str) -> str:
         if notes:
             slide.notes_slide.notes_text_frame.text = notes
     ghosts = _choreography(ctx, slides)
+    # CC BY muallifni ko'rsatishni talab qiladi: izohdan tashqari oxirida bitta mualliflar slaydi (raqamlanmaydi).
+    if credits and design.credits_slide(prs, st, [design.license_line(c) for c in ctx.credits], plan.get("language") or "en",
+                            note=False) is not None:
+        add_morph(prs.slides[-1], MORPH_MS)
     prs.save(out_path)
     log.info("3D katalog: %d slayd, %d model, %d kirish/chiqish, uslub %s, %.1f MB", len(plan["slides"]),
              len(ctx.parts), ghosts, st.key, os.path.getsize(out_path) / 1e6)

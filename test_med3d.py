@@ -113,7 +113,7 @@ check("mayda yorliq uchi aniq koordinataga yaqin",
 
 print("4) PPTX")
 out = os.path.join(tempfile.mkdtemp(), "skull.pptx")
-build(DEMO_PLAN, out)
+build(DEMO_PLAN, out, credits=False)
 z = zipfile.ZipFile(out)
 names = z.namelist()
 ct = z.read("[Content_Types].xml").decode()
@@ -193,7 +193,7 @@ print("5) Hazm organlari: 12 slayd, uchta sahna")
 from services.med3d.deck import MAX_FRAME
 from services.med3d.plans import DIGESTIVE_PLAN
 out2 = os.path.join(tempfile.mkdtemp(), "hazm.pptx")
-build(DIGESTIVE_PLAN, out2)
+build(DIGESTIVE_PLAN, out2, credits=False)
 z = zipfile.ZipFile(out2)
 check("12 slayd", sum(1 for n in z.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")) == 12)
 all_frames = {i: frames(i)[1] for i in range(1, 13)}
@@ -234,7 +234,7 @@ print("5) 3D Anatomiya: mijoz ismi birinchi slaydda (kiritilgan bo'lsa)")
 from pptx import Presentation as _Prs
 
 out_named = os.path.join(tempfile.mkdtemp(), "named.pptx")
-build({**DEMO_PLAN, "author": "Ali Valiyev"}, out_named)
+build({**DEMO_PLAN, "author": "Ali Valiyev"}, out_named, credits=False)
 _slides = list(_Prs(out_named).slides)
 _hits = [(i, sh) for i, sl in enumerate(_slides) for sh in sl.shapes if sh.has_text_frame and "Ali Valiyev" in sh.text_frame.text]
 check("ism faqat birinchi slaydda, bir marta", len(_hits) == 1 and _hits[0][0] == 0, [i for i, _ in _hits])

@@ -8,6 +8,7 @@ o'lcham va joylashuv birinchi bo'lak (run) dan saqlanadi; 3D modellar, Morph o't
 Blok slayd ichidagi `shape_id` bilan topiladi (guruh ichidagilar ham) — u faylni saqlagandan keyin o'zgarmaydi.
 """
 import copy
+import re
 from typing import Dict, Iterator, List, Optional, Tuple
 
 MAX_TEXT = 2000
@@ -33,7 +34,11 @@ def _kind(shape, index: int, slide) -> str:
     except Exception:
         pass
     name = (shape.name or "").lower()
-    if "title" in name or "sarlavha" in name:
+    if name.startswith("lbl_"):                  # 3D taqdimot: organ yorlig'i («Ascending aorta») — matn emas
+        return "label"
+    if name in ("!!body", "!!latin"):
+        return "text"
+    if "title" in name or "sarlavha" in name or name == "!!credits":
         return "title"
     size = 0
     for paragraph in shape.text_frame.paragraphs:
@@ -68,6 +73,8 @@ def _editable(slide) -> List:
             continue
         text = shape.text_frame.text.strip()
         if not text or text.isdigit() or len(text) <= 1:      # bo'sh bloklar va sahifa raqamlari
+            continue
+        if (shape.name or "") == "!!page" or re.fullmatch(r"\d+\s*/\s*\d+", text):   # «03 / 08»
             continue
         found.append(shape)
     return found

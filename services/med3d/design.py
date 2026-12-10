@@ -204,7 +204,7 @@ LAYOUTS: Dict[str, Layout] = {lay.key: lay for lay in [
            region=(4.75, 0.9, 4.1, 6.2), wide=(4.4, 0.8, 5.4, 6.5), area=(4.35, 1.35, 99, 99),
            labels_x=(0.25, W - 0.25), labels_y=(1.6, 4.2), title_size=30, body_size=13, accent=(0.65, 0.35)),
     # Katta model (chetidan chiqib turadi), sarlavha tepada, matn yarim shaffof kartada.
-    Layout("qahramon", title=(0.65, 0.6, 4.45, 2.4), body=(0.85, 4.75, 4.1, 2.0),
+    Layout("qahramon", title=(0.65, 1.0, 4.45, 2.3), body=(0.85, 4.75, 4.1, 2.0),
            region=(5.6, 0.1, 7.3, 7.3), wide=(4.8, 0.0, 8.3, 7.5), area=(5.2, 0.0, W - 0.05, H - 0.05),
            labels_x=(5.2, W - 0.2), title_size=40, body_size=14, panel=(0.55, 4.5, 4.7, 2.5), fill=0.97,
            zoom_limit=1.0),
@@ -292,6 +292,85 @@ def _wrapped_lines(text: str, per_line: int) -> int:
     return lines
 
 
+# ───────────────────────────────────────────── matnni o'lchash (haqiqiy shrift eni)
+#
+# Ilgari matn sig'ishi harflar soni × 0.53 em bilan taxmin qilinardi. So'z bo'linmasligi va sayt ko'rinishini
+# chizadigan LibreOffice "Segoe UI" o'rniga kengroq shrift qo'yishi hisobga olinmasdi: oxirgi qatorlar qutidan
+# chiqib, sahifa raqami yoki kasallik rasmi ustiga tushardi. Endi har so'z haqiqiy shriftda o'lchanadi (kengroq
+# DejaVu — u sig'sa, PowerPoint'dagi Segoe UI ham, LibreOffice ham sig'adi).
+
+_MEASURE_FONTS = {
+    (False, False): ("DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Inter-Regular.otf"),
+    (False, True): ("DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "Inter-Bold.otf"),
+    (True, False): ("DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"),
+    (True, True): ("DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"),
+}
+_SERIF = ("georgia", "times", "garamond", "cambria", "serif", "book antiqua", "palatino")
+_font_cache: Dict[Tuple[bool, bool], object] = {}
+
+
+def _measure_font(font: str, bold: bool):
+    """O'lchash shrifti (PIL, 100 pt) yoki None (topilmasa — taxminiy em ishlatiladi)."""
+    serif = any(k in (font or "").lower() for k in _SERIF)
+    key = (serif, bool(bold))
+    if key not in _font_cache:
+        found = None
+        try:
+            from PIL import ImageFont
+
+            for name in _MEASURE_FONTS[key]:
+                for folder in ("", "/usr/share/fonts/truetype/dejavu/", "/usr/share/fonts/truetype/liberation/",
+                               "/usr/share/fonts/opentype/inter/"):
+                    try:
+                        found = ImageFont.truetype(folder + name, 100)
+                        break
+                    except OSError:
+                        continue
+                if found:
+                    break
+        except ImportError:
+            found = None
+        _font_cache[key] = found
+    return _font_cache[key]
+
+
+def text_lines(text: str, w: float, size: float, font: str = "", bold: bool = False) -> Optional[int]:
+    """`w` dyuym enli qutida `size` pt matn necha qatorga o'raladi (so'z bo'linmaydi). Uzun so'z bir qatorga
+    sig'masa — None (bunday o'lchamda so'z bo'linib ketadi)."""
+    f = _measure_font(font, bold)
+    limit = w * 72.0
+    if f is None:
+        width = lambda s: len(s) * size * (0.62 if bold else 0.58)   # noqa: E731
+    else:
+        width = lambda s: f.getlength(s) * size / 100.0              # noqa: E731
+    space = width(" ")
+    lines = 0
+    for para in str(text or "").split("\n") or [""]:
+        used, count = 0.0, 1
+        for word in para.split():
+            wl = width(word)
+            if wl > limit:
+                return None
+            if used and used + space + wl > limit:
+                count, used = count + 1, wl
+            else:
+                used += (space if used else 0.0) + wl
+        lines += count
+    return lines
+
+
+def fit_text(text: str, w: float, h: float, start: float, smallest: float, line: float, font: str = "",
+             bold: bool = False) -> Tuple[float, bool]:
+    """Qutiga sig'adigan eng katta o'lcham (yarim pt qadam bilan). Qaytaradi: (o'lcham, sig'dimi)."""
+    size = float(start)
+    while size >= smallest - 1e-6:
+        n = text_lines(text, w, size, font, bold)
+        if n is not None and n * size * line / 72.0 <= h:
+            return size, True
+        size -= 0.5
+    return float(smallest), False
+
+
 def fit_title(text: str, w: float, h: float, start: float, smallest: float, line: float, wide: bool) -> float:
     """Sarlavha o'lchami: qutiga sig'sin VA eng uzun so'z bir qatorga sig'sin. Ilgari faqat harflar soni
     hisoblanardi: «TAYANCH-HARAKATLANISH» kabi uzun so'z qator oxirida bo'linib, «…HARAKATLANIS / H» chiqardi."""
@@ -315,9 +394,11 @@ def textbox(slide, name: str, x, y, w, h, value: str, *, size: float, color: str
     if caps:
         value = value.upper()
     if smallest and bold:                         # sarlavha: so'z bo'linmasin
-        size = fit_title(value, w, h, size, smallest, line + 0.06, caps)
+        size = min(fit_title(value, w, h, size, smallest, line + 0.06, caps),
+                   fit_text(value, w, h, size, smallest, line + 0.06, font, True)[0])
     elif smallest:
-        size = fit_size(value, w, h, size, smallest, line + 0.06)
+        size = min(fit_size(value, w, h, size, smallest, line + 0.06),
+                   fit_text(value, w, h, size, smallest, line + 0.06, font, bold)[0])
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tb.name = name
     frame = tb.text_frame
@@ -452,3 +533,58 @@ def ground_shadow(slide, st: Style, model_box: Tuple[float, float, float, float]
     h = max(0.18, min(0.5, w * 0.12))
     return shape(slide, "!!shadow", MSO_SHAPE.OVAL, (left + right) / 2 - w / 2, bottom - h * 0.35, w, h,
                  st.shadow, alpha=st.shadow_alpha, soft=h * 0.45)
+
+
+# ───────────────────────────────────────────── mualliflar slaydi (CC BY talabi)
+
+CREDITS_TITLE = {"en": "3D model credits", "ru": "Авторы 3D-моделей", "kk": "3D модельдер авторлары",
+                 "uz": "3D modellar mualliflari", "tr": "3B model kaynakları", "de": "3D-Modell-Nachweise",
+                 "fr": "Crédits des modèles 3D", "es": "Créditos de los modelos 3D", "uk": "Автори 3D-моделей",
+                 "pl": "Autorzy modeli 3D", "it": "Crediti dei modelli 3D", "pt": "Créditos dos modelos 3D"}
+CREDITS_NOTE = {
+    "en": "Models were adapted for this presentation (split into parts, recoloured, repositioned).",
+    "ru": "Модели адаптированы для этой презентации (разделены на части, перекрашены, расположены заново).",
+    "uz": "Modellar ushbu taqdimot uchun moslashtirilgan (qismlarga ajratilgan, bo'yalgan, joylashtirilgan).",
+    "kk": "Модельдер осы презентацияға бейімделген (бөліктерге бөлінген, қайта боялған, орналастырылған).",
+}
+LICENSE_URLS = (("CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
+                ("CC BY-NC 4.0", "creativecommons.org/licenses/by-nc/4.0"),
+                ("CC BY 4.0", "creativecommons.org/licenses/by/4.0"),
+                ("CC0", "creativecommons.org/publicdomain/zero/1.0"))
+
+
+def license_line(source: str) -> str:
+    """«BodyParts3D 4.0 (DBCLS), CC BY 4.0» → manba, litsenziya va uning havolasi (CC BY shuni talab qiladi)."""
+    source = str(source or "").strip()
+    for name, url in LICENSE_URLS:
+        if name in source and url not in source:
+            return f"{source} — {url}"
+    return source
+
+
+def _lang_key(language: str) -> str:
+    lang = (language or "en").lower()
+    return "en" if lang.startswith("x-") else lang[:2]
+
+
+def credits_slide(prs, st: Style, lines: Sequence[str], language: str = "en", note: bool = True):
+    """Taqdimot oxirida mualliflar slaydi: sarlavha va manbalar ro'yxati (raqamlanmaydi, 3D modelsiz).
+    Ro'yxat bo'sh bo'lsa — slayd qo'shilmaydi. Qaytaradi: slayd yoki None."""
+    lines = [str(x).strip() for x in lines if str(x or "").strip()]
+    if not lines:
+        return None
+    lang = _lang_key(language)
+    width = prs.slide_width / 914400
+    height = prs.slide_height / 914400
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    background(slide, st)
+    x, w = 0.9, width - 1.8
+    shape(slide, "!!accent", MSO_SHAPE.ROUNDED_RECTANGLE, x, 0.95, 0.9, 0.07, st.accent, round_=0.5)
+    textbox(slide, "!!credits", x, 1.2, w, 0.8, CREDITS_TITLE.get(lang, CREDITS_TITLE["en"]), size=30,
+            smallest=20, color=st.ink, font=st.head_font, bold=True, caps=st.title_caps)
+    body = "\n".join("• " + line for line in lines)
+    if note:
+        body += "\n\n" + CREDITS_NOTE.get(lang, CREDITS_NOTE["en"])
+    textbox(slide, "!!body", x, 2.25, w, height - 2.25 - 0.7, body, size=16, smallest=8, color=st.body,
+            font=st.body_font, line=1.3)
+    return slide

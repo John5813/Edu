@@ -234,7 +234,7 @@ plan = {"topic": "Qadimgi Misr", "language": "uz", "style": "vitrina", "slides":
     {"layout": "yakun", "kicker": "Xulosa", "title": "Meros", "subtitle": "", "points": ["Yozuv va me'morchilik"],
      "stats": [], "items": [], "models": [NEFERTITI, SKARABEY, SMILODON], "notes": ""}]}
 out = os.path.join(TMP, "kat3d.pptx")
-deck.build(plan, out)
+deck.build(plan, out, credits=False)
 prs = Presentation(out)
 W, H = prs.slide_width, prs.slide_height
 check("6 ta slayd", len(prs.slides) == 6, len(prs.slides))
@@ -244,6 +244,13 @@ check("har model taqdimotda bir marta (GLB)", len(glbs) == 4, glbs)
 xmls = [z.read(f"ppt/slides/slide{i}.xml").decode() for i in range(1, 7)]
 check("har slaydda haqiqiy 3D ob'ekt (am3d:model3d)", all("model3d" in x for x in xmls))
 check("Morph o'tishi (2-slayddan)", all("morph" in x for x in xmls[1:]), [("morph" in x) for x in xmls])
+_cred_out = os.path.join(TMP, "kat3d_credits.pptx")
+deck.build(plan, _cred_out)
+_cprs = Presentation(_cred_out)
+_ctext = " ".join(sh.text_frame.text for sh in _cprs.slides[-1].shapes if sh.has_text_frame)
+check("oxirida mualliflar slaydi (CC BY talabi; sahifa yordamida «mualliflar oxirgi slaydda» deyilgan)",
+      len(_cprs.slides) == 7 and any(sh.name == "!!credits" for sh in _cprs.slides[-1].shapes)
+      and "CC BY" in _ctext, _ctext[:300])
 
 
 def models_on(slide):
@@ -275,7 +282,7 @@ check("kirayotgan model oldingi slaydda sahna tashqarisidan uchib keladi",
 turns = [x.count('presetID="37"') for x in xmls]
 check("sayyora bo'lmagan modellar o'z joyida aylanmaydi", turns == [0] * 6, turns)
 plan_spin = dict(plan, spin=[NEFERTITI])
-deck.build(plan_spin, os.path.join(TMP, "spin.pptx"))
+deck.build(plan_spin, os.path.join(TMP, "spin.pptx"), credits=False)
 zs = zipfile.ZipFile(os.path.join(TMP, "spin.pptx"))
 turns = [zs.read(f"ppt/slides/slide{i}.xml").decode().count('presetID="37"') for i in range(1, 7)]
 nef = ["!!m_" + NEFERTITI[:24] in n for n in names]
@@ -304,7 +311,7 @@ over = dict(p["slides"][1], layout="chap", points=["Juda uzun punkt matni, u to'
             subtitle=S, notes="")
 p["slides"].insert(2, over)
 out2 = os.path.join(TMP, "xil.pptx")
-deck.build(p, out2)
+deck.build(p, out2, credits=False)
 prs2 = Presentation(out2)
 shape_names = [{sh.name for sh in sl.shapes} for sl in prs2.slides]
 def has(prefix):
@@ -356,7 +363,7 @@ for s_ in p["slides"]:
         s_["photo_path"] = photo_path
 p.update(style="tungi", topic="Inflyatsiya", language="uz")
 out3 = os.path.join(TMP, "mix.pptx")
-deck.build(p, out3)
+deck.build(p, out3, credits=False)
 prs3 = Presentation(out3)
 z3 = zipfile.ZipFile(out3)
 check("diagramma — PowerPoint'ning o'z grafigi (tahrirlanadi)", any(n.startswith("ppt/charts/chart") for n in z3.namelist()))
@@ -885,7 +892,7 @@ asyncio.run(partial_flow())
 print("9) Muqovada mijoz ismi (mavzu ostida) va tanlangan slaydlar soni to'liq")
 plan_named = {**plan, "author": "Ali Valiyev"}
 out_named = os.path.join(TMP, "kat3d_named.pptx")
-deck.build(plan_named, out_named)
+deck.build(plan_named, out_named, credits=False)
 first = Presentation(out_named).slides[0]
 texts_ = {sh.name: sh for sh in first.shapes if sh.has_text_frame}
 named = [sh for sh in first.shapes if sh.has_text_frame and "Ali Valiyev" in sh.text_frame.text]

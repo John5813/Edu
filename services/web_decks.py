@@ -143,6 +143,7 @@ def public(job_id: str, deck: dict) -> dict:
     """Brauzerga beriladigan qisqa ko'rinish (sahifalar HTML isiz)."""
     count_ = count(deck)
     titles = list(deck.get("titles") or [])
+    kinds = list(deck.get("kinds") or [])
     shown = [os.path.exists(preview_path(job_id, n + 1)) for n in range(count_)]
     editable = not deck.get("view_only")
     charts = [0] * count_
@@ -154,7 +155,7 @@ def public(job_id: str, deck: dict) -> dict:
             "text_edit": bool(deck.get("pptx_text")), "three_d": bool(deck.get("three_d")),
             "language": deck.get("language") or "uz",
             "slides": [{"n": n + 1, "title": titles[n] if n < len(titles) else "", "image": shown[n],
-                        "charts": charts[n]} for n in range(count_)],
+                        "charts": charts[n], "kind": kinds[n] if n < len(kinds) else ""} for n in range(count_)],
             "history": [h for h in list(deck.get("history") or []) if not h.get("manual")][-30:]}
 
 
@@ -304,6 +305,25 @@ def _pptx_titles(pptx_path: str) -> List[str]:
     return titles
 
 
+_P_NS = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+
+
+def pptx_kinds(pptx_path: str) -> List[str]:
+    """Har slayd turi: "helper" — o'zi o'tadigan matnsiz o'tish slaydi (3D modelni yangi joyga olib o'tadi,
+    raqamlanmaydi), "credits" — mualliflar slaydi, "" — oddiy slayd. Tahrirlash oynasida belgilanadi."""
+    from pptx import Presentation
+
+    kinds = []
+    for slide in Presentation(pptx_path).slides:
+        names = {shape.name for shape in slide.shapes}
+        auto = any(node.get("advClick") == "0" for node in slide._element.iter(_P_NS + "transition"))
+        # Keyingi slaydning yorliqlari (lbl_…) slayd tashqarisida kutib turadi — ular matn hisoblanmaydi.
+        has_text = any(shape.has_text_frame and shape.text_frame.text.strip() and not shape.name.startswith("lbl_")
+                       for shape in slide.shapes)
+        kinds.append("credits" if "!!credits" in names else "helper" if auto and not has_text else "")
+    return kinds
+
+
 def pptx_previews(pptx_path: str, out_dir: str) -> List[str]:
     """PPTX → PDF (LibreOffice) → har sahifa PNG. Qaytaradi: PNG yo'llari (tartib bilan)."""
     import subprocess
@@ -341,15 +361,17 @@ def create_view(job_id: str, params: dict, pptx_path: str, three_d: bool = False
         if not paths:
             return 0
         done = store_shots(job_id, {index: path for index, path in enumerate(paths)})
-        titles = []
+        titles, kinds = [], []
         try:
             titles = _pptx_titles(pptx_path)
+            kinds = pptx_kinds(pptx_path)
         except Exception as exc:
             log.debug("Slayd sarlavhalari olinmadi: %s", exc)
         # pptx_text: matnni PPTX ning o'zida tahrirlash mumkin (3D va Klassik — services/pptx_text_edit.py).
         save(job_id, {"view_only": True, "pptx_text": True, "three_d": bool(three_d),
                       "topic": params.get("topic", ""), "count": len(paths), "pages": [],
-                      "titles": (titles + [""] * len(paths))[:len(paths)], "version": 1, "history": [],
+                      "titles": (titles + [""] * len(paths))[:len(paths)],
+                      "kinds": (kinds + [""] * len(paths))[:len(paths)], "version": 1, "history": [],
                       "created": time.time()})
         return done
     finally:

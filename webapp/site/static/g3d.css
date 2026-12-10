@@ -401,6 +401,8 @@ body{min-height:100vh}
 .g-ed-thumbs{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;margin:6px 0 10px}
 .g-ed-th{position:relative;flex:0 0 132px;border:2px solid var(--line);border-radius:10px;padding:0;background:#fff;overflow:hidden;cursor:pointer}
 .g-ed-th.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.g-ed-th.g-ed-helper{flex-basis:96px;opacity:.72;border-style:dashed}
+.g-ed-th.g-ed-helper span{background:rgba(71,85,105,.85);font-weight:700}
 .g-ed-th img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .g-ed-th span{position:absolute;left:5px;top:5px;background:rgba(11,16,32,.72);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px}
 .g-pages a{display:block}

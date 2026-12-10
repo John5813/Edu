@@ -42,8 +42,6 @@ MODEL_ACADEMIC = os.getenv("MED3D_MODEL_ACADEMIC") or MODEL
 # Tibbiy faktlarni ikkinchi marta tekshiruvchi arzon model; belgilanmasa — umumiy matn zanjiri. MED3D_REVIEW=0 — o'chirish.
 REVIEW_MODEL = os.getenv("MED3D_REVIEW_MODEL") or ""
 REVIEW_ON = os.getenv("MED3D_REVIEW", "1") != "0"
-DISCLAIMERS = {"uz": "Ta'lim maqsadida; tibbiy maslahat emas.", "ru": "Для обучения; не медицинская рекомендация.",
-               "en": "For education only; not medical advice."}
 SLIDE_OPTIONS = (5, 8, 10, 12, 15)
 # Narx: har varog'i 1 500 so'm (10 slayd — 15 000). 3D taqdimot Pro (katalog) ham shu narxda.
 # `MED3D_SLIDE_PRICE` bilan o'zgartiriladi.
@@ -376,15 +374,6 @@ def as_points(plan_: dict) -> None:
         slide["text"] = "\n".join("• " + p for p in parts)
 
 
-def add_disclaimer(plan_: dict, language: str) -> None:
-    """Oxirgi slayd matniga o'quv maqsadi haqida qisqa eslatma (matn chegarasidan oshmasa)."""
-    note = DISCLAIMERS.get(language) or DISCLAIMERS["en"]
-    last = plan_["slides"][-1]
-    text_limit = 345 if last.get("picture") else 570
-    if note not in last["text"] and len(last["text"]) + len(note) + 1 <= text_limit:
-        last["text"] = f"{last['text']} {note}".strip()
-
-
 THINK_TOKENS = 2000     # Claude Sonnet 5 o'ylashga cheklovsiz token sarflaydi va javob bo'sh qaytadi — chegaralanadi
 
 
@@ -618,7 +607,6 @@ def plan(topic: str, count: int, language: str = "uz", level: int = 2, preferenc
                 if off_topic > OFF_TOPIC_RETRIES:
                     raise RuntimeError(f"Taqdimot rejasi tuzilmadi: reja mavzuga mos emas: {feedback}")
                 raise OffTopic(f"reja mavzuga mos emas: {feedback}")
-            add_disclaimer(result, language)
             log.info("3D Anatomiya reja: %.0f s, %d urinish", time.monotonic() - t0, attempt + 1)
             return result
         except (NotAnatomy, llm_client.NoCredits):
@@ -932,6 +920,18 @@ def reveal_focus(cam: Camera, slides: List[dict], dense: Dict[str, list]) -> Non
             hidden = 1.0 - float(cam.visible_mask(target, s.get("rot") or (0, 0, 0), dense[other]).mean())
             if hidden > FOCUS_HIDDEN:
                 drop.append(other)
+        # Birgalikda yopish: har biri oz yopsa ham (to'sh suyagi + qovurg'alar) birga yurakni yashirib qo'yadi.
+        # Eng ko'p yopayotgani olinadi, fokus yetarli ochilguncha.
+        rot = s.get("rot") or (0, 0, 0)
+        rest = [o for o in s["show"] if o not in focus and o in dense and o not in drop
+                and o not in (s.get("support") or ())]
+        while rest and len(drop) + 1 < len(s["show"]):
+            together = [p for o in rest for p in dense[o]]
+            if 1.0 - float(cam.visible_mask(target, rot, together).mean()) <= FOCUS_HIDDEN:
+                break
+            worst = max(rest, key=lambda o: 1.0 - float(cam.visible_mask(target, rot, dense[o]).mean()))
+            drop.append(worst)
+            rest.remove(worst)
         if drop and len(drop) < len(s["show"]):
             s["show"] = [o for o in s["show"] if o not in drop]
             s["labels"] = [o for o in s["labels"] if o not in drop]
@@ -1100,7 +1100,7 @@ def build_scenes(body_key: str, plan_: dict, atlas=None, quality: float = 1.0) -
                 helper(data, data["show"], len(deck_slides) - 1)
         deck_slides.append(data)
     return {"scene": "run0", "slides": deck_slides, "style": plan_.get("style"),
-            "language": plan_.get("language")}, scenes
+            "language": plan_.get("language"), "author": plan_.get("author") or ""}, scenes
 
 
 def _safe(name: str) -> str:

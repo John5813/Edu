@@ -332,6 +332,19 @@ def _draw_marker(slide, st, key: str, item: dict, dx: float = 0.0) -> List:
     return [circle]
 
 
+def _plain(value: str) -> str:
+    return re.sub(r"[^\w]+", "", str(value or "").casefold())
+
+
+def _second_name(name: str, latin: str) -> str:
+    """Yorliqning ikkinchi (lotincha) qatori. Ingliz tilida ko'p nomlar lotinchasi bilan bir xil: «Aorta / Aorta»,
+    «Sternum / Sternum» — bunda ikkinchi qator takror, u chiqmaydi."""
+    a, b = _plain(name), _plain(latin)
+    if not b or a == b or (len(b) >= 4 and b in a):
+        return ""
+    return latin
+
+
 def _draw_label(slide, st, key: str, item: dict, dx: float = 0.0) -> List:
     """Bitta yorliq (nom va lotincha nom). dx — siljitish (oldingi slaydda slayd tashqarisidagi nusxa uchun).
 
@@ -482,7 +495,7 @@ def _labels(cam: Camera, scene: dict, frame: Frame, keys: Sequence[str], visible
                 ax, ay = frame.cx + ox + u * frame.size, frame.cy + oy + v * frame.size
                 name = re.sub(r"\s*\([^)]*\)", "", info["uz"]).strip() or info["uz"]
                 if x_lo <= ax <= x_hi and 0.15 <= ay <= H - 0.15:
-                    items.append((key, name, ax, ay, info.get("la", "")))
+                    items.append((key, name, ax, ay, _second_name(name, info.get("la", ""))))
                     if info.get("alert"):
                         alerts.add(key)
                 continue
@@ -506,7 +519,7 @@ def _labels(cam: Camera, scene: dict, frame: Frame, keys: Sequence[str], visible
         # Yorliqda qavs ichidagi izoh kerak emas: "Yelka bo'g'imi (kapsula va boylamlar)" → "Yelka bo'g'imi" —
         # uzun yorliq tor ustunga sig'may, o'z nuqtasining ustiga chiqib qolardi.
         name = re.sub(r"\s*\([^)]*\)", "", info["uz"]).strip() or info["uz"]
-        items.append((key, name, ax, ay, info.get("la", "")))
+        items.append((key, name, ax, ay, _second_name(name, info.get("la", ""))))
         if info.get("alert"):
             alerts.add(key)
     if not items:
@@ -582,7 +595,64 @@ def _picture_of(data: dict) -> str:
 
 def _has_picture(data: dict, lay) -> bool:
     path = _picture_of(data)
-    return bool(path) and os.path.exists(path) and lay.key in PICTURE_LAYOUTS
+    return bool(path) and os.path.exists(path) and lay.key in PICTURE_LAYOUTS and not data.get("_no_picture")
+
+
+BODY_SMALLEST = 11.0          # matn shu o'lchamdan kichraymaydi (sig'masa — avval rasm olib tashlanadi)
+BODY_LAST_RESORT = 9.5        # rasmsiz ham sig'masa — shu o'lchamgacha
+PAGE_GAP = 0.12               # matn va sahifa raqami orasidagi bo'sh joy
+
+
+def _page_spot(lay) -> Tuple[float, float]:
+    """Sahifa raqami joyi. «pastki» da ilgari tepada (model ustida) edi — endi sarlavha ostida, pastda."""
+    return (0.65, H - 0.45) if lay.key == "pastki" else (0.65, H - 0.62)
+
+
+def _body_room(data: dict, lay, picture: bool) -> Tuple[float, float, float, float]:
+    """Matn qutisi: rasm bo'lsa uning tepasigacha, sahifa raqami ustida tugaydi."""
+    bx, by, bw, bh = lay.body
+    if picture:                                          # rasm matn ostida — matn qisqaroq joyda
+        bh = bh - PIC_H - 0.3
+    if data.get("latin"):
+        by, bh = by + 0.42, bh - 0.42
+    fx, fy = _page_spot(lay)
+    if bx < fx + 1.2 and fx < bx + bw:                   # sahifa raqami matn ustunining ostida
+        bh = min(bh, fy - PAGE_GAP - by)
+    return bx, by, bw, max(bh, 0.4)
+
+
+def _trim_to_fit(text: str, w: float, h: float, size: float, font: str, line: float) -> str:
+    """Eng kichik o'lchamda ham sig'masa — oxirgi gap/band olib tashlanadi (matn sahifa raqami yoki rasm
+    ustiga chiqqandan ko'ra qisqa matn yaxshiroq). Bittadan kam qolmaydi."""
+    parts = [p for p in str(text or "").split("\n") if p.strip()]
+    if len(parts) == 1:
+        parts = re.split(r"(?<=[.!?;])\s+", parts[0])
+        joiner = " "
+    else:
+        joiner = "\n"
+    while len(parts) > 1 and not design.fit_text(joiner.join(parts), w, h, size, size, line, font)[1]:
+        parts.pop()
+    return joiner.join(parts)
+
+
+def plan_body(data: dict, lay, st) -> Tuple[str, Tuple[float, float, float, float], float]:
+    """Matn qayerga va qanday o'lchamda yoziladi. Sig'masa: kasallik rasmi olib tashlanadi, keyin o'lcham
+    kichrayadi, oxiri — matn qisqaradi. Qaytaradi: (matn, quti, o'lcham). `data["_no_picture"]` belgilanadi."""
+    text = data.get("text", "")
+    line = 1.25 + 0.06
+    picture = _has_picture(data, lay)
+    box = _body_room(data, lay, picture)
+    size, ok = design.fit_text(text, box[2], box[3], lay.body_size, BODY_SMALLEST, line, st.body_font)
+    if not ok and picture:
+        data["_no_picture"] = True
+        box = _body_room(data, lay, False)
+        size, ok = design.fit_text(text, box[2], box[3], lay.body_size, BODY_SMALLEST, line, st.body_font)
+    if not ok:
+        size, ok = design.fit_text(text, box[2], box[3], BODY_SMALLEST, BODY_LAST_RESORT, line, st.body_font)
+    if not ok:
+        text = _trim_to_fit(text, box[2], box[3], BODY_LAST_RESORT, st.body_font, line)
+        size = BODY_LAST_RESORT
+    return text, box, size
 
 
 def _picture_box(lay) -> Tuple[float, float, float, float]:
@@ -637,13 +707,10 @@ def _picture(slide, st, lay, path: str, target: Optional[Tuple[float, float]], l
 def _text_column(slide, data: dict, number: int, total: int, source: str, st, lay, lang: str = "uz",
                  author: str = "") -> List:
     tx, ty, tw, th = lay.title
-    bx, by, bw, bh = lay.body
-    if _has_picture(data, lay):                          # rasm matn ostida — matn qisqaroq joyda
-        bh = bh - PIC_H - 0.3
+    text, (bx, by, bw, bh), body_size = plan_body(data, lay, st)
     if data.get("latin"):                                # kasallikning lotincha nomi — matn ustida, kursivda
-        design.textbox(slide, "!!latin", bx, by - 0.05, bw, 0.36, data["latin"], size=lay.body_size + 1,
+        design.textbox(slide, "!!latin", bx, by - 0.47, bw, 0.36, data["latin"], size=lay.body_size + 1,
                        smallest=10, color=st.accent, font=st.head_font, italic=True)
-        by, bh = by + 0.42, bh - 0.42
     if lay.panel:
         px, py, pw, ph = lay.panel
     else:                                     # boshqa kompozitsiyada panel slayd tashqarisida kutib turadi
@@ -659,9 +726,9 @@ def _text_column(slide, data: dict, number: int, total: int, source: str, st, la
                        bold=True, caps=True)
     title = design.textbox(slide, "!!title", tx, ty, tw, th, data.get("title", ""), size=lay.title_size,
                            smallest=20, color=st.ink, font=st.head_font, bold=True, line=1.04, caps=st.title_caps)
-    body = design.textbox(slide, "!!body", bx, by, bw, bh, data.get("text", ""), size=lay.body_size,
-                          smallest=11, color=st.body, font=st.body_font, line=1.25)
-    fx, fy = (W - 6.9, 0.22) if lay.key == "pastki" else (0.65, H - 0.62)
+    body = design.textbox(slide, "!!body", bx, by, bw, bh, text, size=body_size, color=st.body,
+                          font=st.body_font, line=1.25)
+    fx, fy = _page_spot(lay)
     design.textbox(slide, "!!page", fx, fy, 1.2, 0.3, f"{number + 1:02d} / {total:02d}", size=10, color=st.muted,
                    font=st.body_font)
     if number == 0 and author:                           # mijoz ismi: birinchi slaydda, sarlavha ostida (joy bo'lmasa — pastda)
@@ -828,12 +895,13 @@ def _explode_offsets(cam: Camera, groups: dict, show: Sequence[str], frame: Fram
 
 
 def build(plan: dict, out_path: str, *, assets_dir: str = ASSETS_DIR, scenes: Optional[Dict[str, dict]] = None,
-          share: bool = True) -> str:
+          share: bool = True, credits: bool = True) -> str:
     """Reja → PPTX. Slayd o'z sahnasini `scene` bilan tanlashi mumkin (sukut — rejaning `scene`).
 
     scenes — xotirada tayyorlangan sahnalar (avtomatik tizim): {kalit: {bbox_min, bbox_max, source,
     groups: {g: {samples, glb}}, labels}}; berilmasa — `assets_dir` dagi tayyor sahnalar o'qiladi.
     share — bir xil GLB slaydlar orasida bitta faylga yoziladi (taqdimot hajmi bir necha barobar kichik).
+    credits — oxirida 3D model mualliflari slaydi (CC BY talabi).
 
     Rejada `style` (design.STYLES) va har slaydda ixtiyoriy: `layout` (design.LAYOUTS), `deco` (bezak varianti),
     `explode` (organlar ajralishi, 0 — yo'q), `enter`/`exit` (uchib kirish/chiqish tomoni).
@@ -1047,6 +1115,17 @@ def build(plan: dict, out_path: str, *, assets_dir: str = ASSETS_DIR, scenes: Op
 
     sources = sorted({p["scene"]["source"] for p in plans})
     prs.core_properties.comments = "3D: " + "; ".join(sources)
+    # CC BY / CC BY-SA muallifni ko'rsatishni talab qiladi: oxirida bitta toza slayd (raqamlanmaydi).
+    # O'zimiz yasagan (mikro) modellar ro'yxatga kirmaydi.
+    from .lugat import SOURCES as OWN
+
+    lines = []
+    for source in sources:
+        for part in source.split("; "):
+            if part and part != OWN.get("mikro") and design.license_line(part) not in lines:
+                lines.append(design.license_line(part))
+    if credits and design.credits_slide(prs, st, lines, plan.get("language") or "en") is not None:
+        add_morph(prs.slides[-1], HELPER_MS)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     prs.save(out_path)
     LAST_QUALITY[:] = quality_log

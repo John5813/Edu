@@ -384,7 +384,7 @@
       ed_unsaved: 'You have unsaved changes on this slide. Leave without saving?',
       ed_err: 'Could not save. Reload the page and try again.', ed_rate: 'Too many saves. Please wait a minute.',
       ed_big: 'This file is too large to edit on the site. You can still download it and edit it in PowerPoint.',
-      ed_gone: 'This file is no longer available.', ed_3d: '3D models are shown as pictures here — in PowerPoint they rotate.',
+      ed_gone: 'This file is no longer available.', ed_helper: 'Transition', ed_helper_h: 'Transition slide (automatic)', ed_helper_p: 'This slide has no text: in the slide show it passes by itself and smoothly moves the 3D model to its next place (Morph). It is not counted in the slide numbers.', ed_credits: 'Credits', ed_credits_h: '3D model credits', ed_3d: '3D models are shown as pictures here — in PowerPoint they rotate.',
       nt_t: 'Your 3D presentation is ready', nt_b: '“{t}” — open the site to download it.', nt_banner: '🎉 “{t}” is ready!',
       nt_ask: '🔔 Notify me when it’s ready', nt_on: '🔔 We will notify you in this browser when it’s ready.',
       nt_close: 'You can close this page — when it’s ready the file will be waiting in “My files”.'
@@ -415,7 +415,7 @@
       ed_unsaved: 'На этом слайде есть несохранённые изменения. Уйти без сохранения?',
       ed_err: 'Не удалось сохранить. Обновите страницу и попробуйте снова.', ed_rate: 'Слишком часто. Подождите минуту.',
       ed_big: 'Файл слишком большой для правки на сайте. Его можно скачать и изменить в PowerPoint.',
-      ed_gone: 'Этот файл больше недоступен.', ed_3d: 'Здесь 3D-модели показаны картинками — в PowerPoint они вращаются.',
+      ed_gone: 'Этот файл больше недоступен.', ed_helper: 'Переход', ed_helper_h: 'Слайд-переход (автоматический)', ed_helper_p: 'На этом слайде нет текста: при показе он проходит сам и плавно переносит 3D-модель на новое место (Morph). В нумерацию слайдов не входит.', ed_credits: 'Авторы', ed_credits_h: 'Авторы 3D-моделей', ed_3d: 'Здесь 3D-модели показаны картинками — в PowerPoint они вращаются.',
       nt_t: 'Ваша 3D-презентация готова', nt_b: '«{t}» — откройте сайт, чтобы скачать.', nt_banner: '🎉 «{t}» готова!',
       nt_ask: '🔔 Уведомить, когда будет готово', nt_on: '🔔 Мы уведомим вас в этом браузере, когда будет готово.',
       nt_close: 'Страницу можно закрыть — готовый файл будет ждать в «Мои файлы».'
@@ -446,7 +446,7 @@
       ed_unsaved: 'Бұл слайдта сақталмаған өзгерістер бар. Сақтамай шығасыз ба?',
       ed_err: 'Сақтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз.', ed_rate: 'Тым жиі. Бір минут күтіңіз.',
       ed_big: 'Файл сайтта түзету үшін тым үлкен. Оны жүктеп алып, PowerPoint-та өзгертуге болады.',
-      ed_gone: 'Бұл файл енді қолжетімсіз.', ed_3d: 'Мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады.',
+      ed_gone: 'Бұл файл енді қолжетімсіз.', ed_helper: 'Ауысу', ed_helper_h: 'Ауысу слайды (автоматты)', ed_helper_p: 'Бұл слайдта мәтін жоқ: көрсету кезінде ол өзі өтеді және 3D модельді жаңа орнына жайлап апарады (Morph). Слайд нөміріне кірмейді.', ed_credits: 'Авторлар', ed_credits_h: '3D модельдер авторлары', ed_3d: 'Мұнда 3D модельдер сурет болып көрінеді — PowerPoint-та олар айналады.',
       nt_t: '3D презентацияңыз дайын', nt_b: '«{t}» — жүктеу үшін сайтты ашыңыз.', nt_banner: '🎉 «{t}» дайын!',
       nt_ask: '🔔 Дайын болғанда хабарлау', nt_on: '🔔 Дайын болғанда осы браузерде хабарлаймыз.',
       nt_close: 'Бетті жабуға болады — дайын файл «Файлдарым» бөлімінде күтеді.'
@@ -473,11 +473,11 @@
       ed_btn: 'Matnni tahrirlash', ed_t: 'Matnni tahrirlash', ed_sub: "Slaydlardagi istalgan matnni o'zgartiring. 3D modellar, rasmlar va o'tishlar o'z holicha qoladi.",
       ed_open: 'Tahrirlash oynasi ochilmoqda…', ed_slide: '{n}-slayd', ed_save: 'Saqlash', ed_saving: 'Saqlanmoqda…',
       ed_saved: "✓ Saqlandi. Yangilangan faylni olish uchun «Yuklab olish» ni bosing.", ed_none: "Bu slaydda tahrirlanadigan matn yo'q.",
-      ed_k_title: 'Sarlavha', ed_k_text: 'Matn', ed_k_label: 'Yozuv', ed_dl: 'Yangilangan .pptx ni yuklab olish', ed_back: 'Orqaga',
+      ed_k_title: 'Sarlavha', ed_k_text: 'Matn', ed_k_label: 'Yorliq', ed_dl: 'Yangilangan .pptx ni yuklab olish', ed_back: 'Orqaga',
       ed_unsaved: "Bu slaydda saqlanmagan o'zgarishlar bor. Saqlamasdan chiqasizmi?",
       ed_err: "Saqlab bo'lmadi. Sahifani yangilab, qayta urinib ko'ring.", ed_rate: 'Juda tez-tez. Bir daqiqa kuting.',
       ed_big: "Fayl saytda tahrirlash uchun juda katta. Uni yuklab olib, PowerPoint'da o'zgartirishingiz mumkin.",
-      ed_gone: 'Bu fayl endi mavjud emas.', ed_3d: "Bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi.",
+      ed_gone: 'Bu fayl endi mavjud emas.', ed_helper: "O'tish", ed_helper_h: "O'tish slaydi (avtomatik)", ed_helper_p: "Bu slaydda matn yo'q: namoyishda u o'zi o'tadi va 3D modelni yangi joyiga silliq olib boradi (Morph). Slayd raqamiga kirmaydi.", ed_credits: 'Mualliflar', ed_credits_h: '3D modellar mualliflari', ed_3d: "Bu yerda 3D modellar rasm bo'lib ko'rinadi — PowerPoint'da ular aylanadi.",
       nt_t: '3D taqdimotingiz tayyor', nt_b: '«{t}» — yuklab olish uchun saytni oching.', nt_banner: '🎉 «{t}» tayyor!',
       nt_ask: '🔔 Tayyor bo‘lganda xabar berish', nt_on: '🔔 Tayyor bo‘lganda shu brauzerda xabar beramiz.',
       nt_close: "Sahifani yopsangiz bo'ladi — tayyor fayl «Fayllarim»da kutadi."
@@ -1169,7 +1169,14 @@
   function shot(n) { var ed = state.ed; return '/api/v1/jobs/' + ed.id + '/slide/' + n + '?v=' + ed.deck.version; }
   function drawEditor() {
     var ed = state.ed, dk = ed.deck, thumbs = '';
-    for (var i = 1; i <= dk.count; i++) thumbs += '<button type="button" class="g-ed-th" data-n="' + i + '"><img loading="lazy" src="' + shot(i) + '" alt=""><span>' + i + '</span></button>';
+    // O'tish slaydlari (matnsiz, o'zi o'tadi) va mualliflar slaydi raqamlanmaydi: taqdimotdagi «03 / 08» bilan
+    // bir xil raqam ko'rinsin.
+    ed.labels = {};
+    for (var i = 1, num = 0; i <= dk.count; i++) {
+      var kind = slideKind(i), tag = kind === 'helper' ? '↔ ' + t('ed_helper') : kind === 'credits' ? t('ed_credits') : String(++num);
+      ed.labels[i] = kind ? '' : num;
+      thumbs += '<button type="button" class="g-ed-th' + (kind ? ' g-ed-' + kind : '') + '" data-n="' + i + '" title="' + esc(kind === 'helper' ? t('ed_helper_h') : '') + '"><img loading="lazy" src="' + shot(i) + '" alt=""><span>' + esc(tag) + '</span></button>';
+    }
     view.innerHTML = '<div class="g-wrap g-ws g-ed"><div class="g-head"><div><a class="g-ed-back" href="' + ed.back + '" id="ed-back">← ' + t('ed_back') + '</a>' +
       '<h1>' + esc(ed.title || t('ed_t')) + '</h1><div class="g-sub">' + t('ed_sub') + '</div></div>' +
       '<a class="g-btn" href="/api/v1/jobs/' + ed.id + '/file" id="ed-dl">⬇ ' + t('download') + '</a></div>' +
@@ -1187,6 +1194,7 @@
     markTab();
     $('#ed-back').addEventListener('click', function (e) { if (state.ed.dirty && !confirm(t('ed_unsaved'))) e.preventDefault(); else state.ed.dirty = false; });
   }
+  function slideKind(n) { var sl = ((state.ed.deck || {}).slides || [])[n - 1]; return (sl && sl.kind) || ''; }
   function slideTo(n, force) {
     var ed = state.ed;
     if (!force && n === ed.n) return;
@@ -1196,7 +1204,8 @@
     if (!$('#ed-img')) drawEditor();
     m3Teardown();
     $('#ed-img').src = shot(n);
-    $('#ed-h').textContent = t('ed_slide', {n: n});
+    var kind = slideKind(n);
+    $('#ed-h').textContent = kind === 'helper' ? t('ed_helper_h') : kind === 'credits' ? t('ed_credits_h') : t('ed_slide', {n: (ed.labels || {})[n] || n});
     $('#ed-msg').innerHTML = '';
     $$('.g-ed-th').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-n') === n); });
     var on = $('.g-ed-th.on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'center'});
@@ -1402,6 +1411,11 @@
   }
   function loadTexts(n, msg) {
     var ed = state.ed;
+    if (slideKind(n) === 'helper') {           // matnsiz o'tish slaydi: tahrirlanadigan narsa yo'q, nima ekanini aytamiz
+      $('#ed-fields').innerHTML = '<p class="g-note">' + t('ed_helper_p') + '</p>';
+      $('#ed-save').disabled = true;
+      return;
+    }
     $('#ed-fields').innerHTML = '<div class="g-skel"></div>';
     $('#ed-save').disabled = true;
     api('/jobs/' + ed.id + '/texts/' + n).then(function (d) {

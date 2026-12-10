@@ -283,7 +283,15 @@ z = zipfile.ZipFile(path)
 names = z.namelist()
 slide_files = sum(1 for n in names if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
 autos = ["advTm" in z.read(f"ppt/slides/slide{i}.xml").decode() for i in range(1, slide_files + 1)]
-check("4 ta asosiy slayd (+ o'zi o'tadigan yordamchilar)", autos.count(False) == 4 and not autos[0], autos)
+check("4 ta asosiy slayd (+ o'zi o'tadigan yordamchilar) + oxirida mualliflar slaydi",
+      autos.count(False) == 5 and not autos[0] and not autos[-1], autos)
+_last = __import__("pptx").Presentation(path).slides[-1]
+from services.med3d import design as _design_mod
+_credit_text = " ".join(sh.text_frame.text for sh in _last.shapes if sh.has_text_frame)
+check("mualliflar slaydi: manba, CC BY litsenziyasi va havolasi, o'zgartirilgani (CC BY talabi)",
+      any(sh.name == "!!credits" for sh in _last.shapes) and "BodyParts3D" in _credit_text
+      and "CC BY 4.0" in _credit_text and "creativecommons.org/licenses/by/4.0" in _credit_text
+      and any(note in _credit_text for note in _design_mod.CREDITS_NOTE.values()) and "!!page" not in {sh.name for sh in _last.shapes}, _credit_text)
 check("organlar to'plami o'zgarganda yordamchi slayd bor", any(autos), autos)
 from pptx import Presentation
 prs = Presentation(path)
@@ -333,7 +341,13 @@ texts = [[sh.name for sh in s.shapes if sh.has_text_frame and sh.text_frame.text
           and not sh.name.startswith("lbl_")] for s in Presentation(p2).slides]
 check("yordamchi slayd avtomatik o'tadi (advTm), boshqalari yo'q", 'advTm="0"' in xml[1]
       and "advTm" not in xml[2], [("advTm" in x) for x in xml])
-check("yordamchi raqamga kirmaydi", pages == ["01 / 02", "", "02 / 02"], pages)
+check("yordamchi va mualliflar slaydi raqamga kirmaydi", pages == ["01 / 02", "", "02 / 02", ""], pages)
+from services import web_decks as _wd
+check("tahrirlash oynasi uchun slayd turlari: o'tish va mualliflar slaydi belgilanadi",
+      _wd.pptx_kinds(p2) == ["", "helper", "", "credits"], _wd.pptx_kinds(p2))
+p3 = med3d_deck.build({"scene": deck_plan["scene"], "slides": two}, os.path.join(out_dir, "nocred.pptx"),
+                      scenes=scenes, credits=False)
+check("credits=False — mualliflar slaydi qo'shilmaydi", len(Presentation(p3).slides) == 3)
 # Telefon, WPS va oddiy ko'rishda yordamchi o'z-o'zidan o'tmaydi: unda keyingi slayd matni bo'lsa, mijoz bir xil
 # matnni ketma-ket 2-3 marta ko'rardi («mantiq uzilishi»). Yordamchi — faqat model harakati, matnsiz.
 check("yordamchi slaydda matn yo'q (sarlavha, matn, raqam takrorlanmaydi)", not texts[1] and texts[2], texts)
@@ -670,10 +684,8 @@ check("tibbiy tekshiruv matnni tuzatadi, haddan uzunini rad qiladi",
 auto._call_json = lambda s, u, answer_tokens: (_ for _ in ()).throw(RuntimeError("tarmoq"))
 check("tibbiy tekshiruv xato bersa reja buzilmaydi", auto.review_plan(_plan, "uz") == 0)
 auto._call_json = _orig_call
-auto.add_disclaimer(_plan, "uz")
-auto.add_disclaimer(_plan, "uz")
-check("o'quv maqsadi eslatmasi oxirgi slaydga bir marta qo'shiladi",
-      _plan["slides"][-1]["text"].count("tibbiy maslahat emas") == 1, _plan["slides"][-1])
+check("o'quv maqsadi eslatmasi endi slayd matniga qo'shilmaydi (sinovchi: keraksiz qator)",
+      not hasattr(auto, "add_disclaimer") and "tibbiy maslahat" not in _plan["slides"][-1]["text"])
 
 
 print("Reja hajmi: qisqa javob qayta so'raladi")
@@ -782,6 +794,43 @@ check("qisqa sarlavha kichraytirilmaydi", _design.fit_title("Yurak", 4.45, 2.4, 
 import inspect as _inspect
 check("slayd rasmida «AI tasvir» yozuvi chizilmaydi", "pic_tag" not in _inspect.getsource(_deck)
       and not hasattr(_deck, "AI_CAPTION"))
+
+
+
+print("Sinovchi xatolari: matn sig'ishi, sahifa raqami, takror yorliq")
+from services.med3d import design as _design
+from services.med3d import deck as _deck
+
+_st = _design.style(None)
+_long = "\n".join(["• The superior vena cava returns deoxygenated blood from the upper body to the right atrium."] * 9)
+_lay = _design.layout("chap_matn")
+_pic = tempfile.mkstemp(suffix=".png")[1]
+from PIL import Image as _Image
+_Image.new("RGB", (16, 9)).save(_pic)
+_data = {"text": _long, "picture_path": _pic}
+_text, _box, _size = _deck.plan_body(_data, _lay, _st)
+_lines = _design.text_lines(_text, _box[2], _size, _st.body_font)
+check("uzun matn: rasm olib tashlanadi, matn qutidan chiqmaydi (haqiqiy shrift eni bilan)",
+      _data.get("_no_picture") and _lines * _size * 1.31 / 72 <= _box[3] + 1e-6, (_size, _lines, _box))
+_fx, _fy = _deck._page_spot(_lay)
+check("matn sahifa raqamidan oldin tugaydi", _box[1] + _box[3] <= _fy - _deck.PAGE_GAP + 1e-6, (_box, _fy))
+_short = {"text": "• Valves prevent backflow.", "picture_path": _pic}
+_t2, _b2, _s2 = _deck.plan_body(_short, _lay, _st)
+check("qisqa matn: rasm qoladi, matn rasm ustida tugaydi",
+      not _short.get("_no_picture") and _b2[1] + _b2[3] <= _deck._picture_box(_lay)[1] + 1e-6, _b2)
+_huge = {"text": "\n".join(f"• Sentence number {i} about the heart and its many vessels and chambers." for i in range(40))}
+_t3, _b3, _s3 = _deck.plan_body(_huge, _lay, _st)
+check("haddan uzun matn qisqartiriladi (rasm/sahifa raqami ustiga chiqmaydi)",
+      _s3 == _deck.BODY_LAST_RESORT and _t3.count("\n") < 39
+      and _design.text_lines(_t3, _b3[2], _s3, _st.body_font) * _s3 * 1.31 / 72 <= _b3[3] + 1e-6)
+_px, _py = _deck._page_spot(_design.layout("pastki"))
+check("«pastki» da sahifa raqami pastda (ilgari tepada — model ustiga tushardi)", _py > 6.5, (_px, _py))
+_q = _design.layout("qahramon")
+check("«qahramon» sarlavhasi urg'u chizig'i ostida boshlanadi", _q.title[1] > _q.accent[1] + 0.07, _q)
+check("takror lotincha nom chiqmaydi: Aorta / Aorta, Venae cavae, Sternum",
+      _deck._second_name("Aorta", "Aorta") == "" and _deck._second_name("Venae cavae", "Venae cavae") == ""
+      and _deck._second_name("Sternum", "sternum") == "" and _deck._second_name("Heart", "Cor") == "Cor")
+check("litsenziya havolasi", "creativecommons.org/licenses/by-sa/4.0" in _design.license_line("Z-Anatomy, CC BY-SA 4.0"))
 
 print()
 print("HAMMASI O'TDI" if not FAILS else f"XATOLAR: {len(FAILS)} — {FAILS}")
