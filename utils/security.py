@@ -149,5 +149,5 @@ def strip_text_requests(prompt: str) -> str:
     cleaned = _TEXT_REQUEST.sub("", cleaned)
     cleaned = re.sub(r"\s+([,;.])", r"\1", cleaned)
     cleaned = re.sub(r"([,;])\s*[,;]+", r"\1", cleaned)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,;")
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,;.")
     return f"{cleaned}{_NO_TEXT_SUFFIX}"

@@ -81,10 +81,11 @@ _ANATOMY_GUARD = (
 
 
 _MEDICAL_PROMPT_RULE = (
-    "7. Medical topic: AI image models fuse bodies together, so NEVER show a doctor touching, holding or "
-    "examining a patient's limb. Prefer: one doctor alone, medical equipment, a hospital room, a doctor "
-    "pointing at a monitor, or a doctor and patient sitting apart across a desk. At most two people, "
-    "each with clearly separate body, hands visible and natural.\n"
+    "7. Medical topic: never show screens, monitors, tablets or documents — they come out with fake text. For a "
+    "disease or organ topic prefer the affected organ itself as an anatomy illustration, or a concrete patient scene "
+    "that shows the symptom (e.g. a man holding his upper abdomen in pain while sitting on a sofa). NEVER show a "
+    "doctor touching, holding or examining a patient's limb. At most two people, each with a clearly separate body, "
+    "hands visible and natural.\n"
 )
 
 
