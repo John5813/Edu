@@ -118,6 +118,13 @@ check("o'zbek sayti: uslublar va hajmlar", len(opts["themes"]) == len(uslub.ORDE
 check("uslub rasmlari diskda", all(os.path.isfile(os.path.join(ROOT, "webapp", "site", t["img"].lstrip("/")))
                                    for t in opts["themes"]), [t["img"] for t in opts["themes"]])
 
+print("5) Bo'sh joysiz yozuvlar (xitoy, yapon): matn balandligi to'g'ri hisoblanadi")
+zh = "水分子由两个氢原子和一个氧原子组成，化学式为H₂O。每个氢原子通过共价键与氧原子相连，形成稳定的分子结构。"
+check("xitoycha gap bir qator emas (kat3d taxmini)", deck._lines(zh, 5.98, 19.95, 0.5) >= 3, deck._lines(zh, 5.98, 19.95, 0.5))
+check("xitoycha gap bir qator emas (shrift bilan o'lchash)", (design.text_lines(zh, 4.0, 18) or 0) >= 3,
+      design.text_lines(zh, 4.0, 18))
+check("lotin matni o'zgarmadi", design.em_lines("hello world this is a test of the line count", 2, 18, 0.5) == 3)
+
 print()
 print("HAMMASI OK" if not FAILS else f"XATOLAR: {len(FAILS)} — {FAILS}")
 sys.exit(1 if FAILS else 0)

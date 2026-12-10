@@ -822,7 +822,7 @@ def build_all(only: Sequence[str] = (), glb_only: bool = False) -> list:
         out.append({"id": mid, "nom_uz": nom_uz, "nom": nom, "fan": "matematika", "kalit": kalit,
                     "manba": "edufayl", "litsenziya": "CC0", "muallif": "Edufayl", "muallif_url": "",
                     "sahifa": "", "attribution": "3D: Edufayl · CC0",
-                    "attribution_full": f"\"{nom}\" — Edufayl (dasturda yasalgan geometrik model), CC0",
+                    "attribution_full": f"\"{nom}\" — Edufayl (geometry model built in code), CC0",
                     "fayl": rel, "uchburchak": tris, "hajm": len(data),
                     "bbox": [lo.round(4).tolist(), hi.round(4).tolist()], "animatsiya": 0, "pishirilgan": True,
                     "sifat": 4, "kategoriya": kat, "tur": "real"})

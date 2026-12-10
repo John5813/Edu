@@ -14,7 +14,7 @@ from .asos import (C, HEIGHT, SLANT, TUBE, WIRE, ball, circle_pts, cuboid, cylin
                    moved, prim, rot_x, rot_y, shade, sphere, tube, tube_path)
 
 FAN = "geografiya"
-SOURCE = "Yer tasviri: NASA Blue Marble (jamoat mulki); relyef: AWS Terrain Tiles / NASA SRTM"
+SOURCE = "Earth image: NASA Blue Marble (public domain); terrain: AWS Terrain Tiles / NASA SRTM"
 DEM_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
                        "data", "katalog3d", "dem")
 OCEAN = (0.18, 0.48, 0.85, 1)

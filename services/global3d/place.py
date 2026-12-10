@@ -173,17 +173,9 @@ def place_model(ctx: Ctx, slide, mid: str, x: float, y: float, size: float, rot:
 # ─────────────────────────────────────────────────────────────── ko'rsatkichlar
 
 def _text_h(text: str, w: float, pt: float) -> Tuple[float, int]:
-    per_line = max(4, int((w - 0.22) / (pt * 0.53 / 72)))
-    lines = 0
-    for word_line in [text]:
-        words, cur = word_line.split(), 0
-        lines += 1
-        for word in words:
-            if cur and cur + 1 + len(word) > per_line:
-                lines += 1
-                cur = len(word)
-            else:
-                cur += (1 if cur else 0) + len(word)
+    from services.med3d import design
+
+    lines = design.em_lines(text, max(w - 0.22, 4 * pt * 0.53 / 72), pt, 0.53)
     return lines * pt * 1.22 / 72 + 0.16, lines
 
 

@@ -1,8 +1,8 @@
 """Astronomiya: haqiqiy tasvirli Quyosh, Oy va sayyoralar (o'qining haqiqiy og'ishi bilan), Quyosh tizimi, Oy fazalari,
 Quyosh va Oy tutilishlari, Keplerning 2-qonuni (teng vaqtda teng yuzalar — Kepler tenglamasidan), osmon sferasi.
 
-Teksturalar: Solar System Scope (NASA ma'lumotlari asosida), CC BY 4.0 — muallif katalog yozuvida va slaydda;
-Yer — NASA Blue Marble (jamoat mulki).
+Teksturalar: Solar System Scope (based on NASA data), CC BY 4.0 — muallif katalog yozuvida va slaydda;
+Yer — NASA Blue Marble (public domain).
 """
 import numpy as np
 
@@ -10,8 +10,8 @@ from .asos import (HEIGHT, SLANT, TUBE, WIRE, arrow, ball, circle_pts, dashed, l
                    rot_y, shade, sphere, tex_prim, texture, tube, tube_path)
 
 FAN = "astronomiya"
-SSS = ("CC BY 4.0", "teksturalar: Solar System Scope · CC BY 4.0",
-       "sayyora teksturalari: Solar System Scope (solarsystemscope.com), NASA ma'lumotlari asosida")
+SSS = ("CC BY 4.0", "textures: Solar System Scope · CC BY 4.0",
+       "planet textures: Solar System Scope (solarsystemscope.com), based on NASA data")
 TILT = {"merkuriy": 0.03, "venera": 2.6, "yer": 23.4, "mars": 25.2, "yupiter": 3.1, "saturn": 26.7, "uran": 97.8, "neptun": 28.3}
 
 

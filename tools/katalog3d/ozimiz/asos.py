@@ -522,11 +522,11 @@ def build(entries: Iterable[Entry], json_name: str, only: Sequence[str] = (), so
             Image.alpha_composite(bg, img).convert("RGB").save(os.path.join(katalog3d.PREVIEW_DIR, mid + ".jpg"), quality=90)
             img.getchannel("A").save(os.path.join(katalog3d.MASK_DIR, mid + ".png"))
         tris = int(sum(len(p.indices) for p in prims) // 3)
-        lic, attr, full = "CC0", "3D: Edufayl · CC0", f"\"{nom}\" — Edufayl (dasturda yasalgan o'quv modeli{', ' + source if source else ''}), CC0"
+        lic, attr, full = "CC0", "3D: Edufayl · CC0", f"\"{nom}\" — Edufayl (educational model built in code{', ' + source if source else ''}), CC0"
         if licenses and mid in licenses:
             lic, short, extra = licenses[mid]
             attr = f"3D: Edufayl · {short}"
-            full = f"\"{nom}\" — Edufayl (dasturda yasalgan o'quv modeli; {extra}), {lic}"
+            full = f"\"{nom}\" — Edufayl (educational model built in code; {extra}), {lic}"
         out.append({"id": mid, "nom_uz": nom_uz, "nom": nom, "fan": fan, "kalit": kalit,
                     "manba": "edufayl", "litsenziya": lic, "muallif": "Edufayl", "muallif_url": "",
                     "sahifa": "", "attribution": attr, "attribution_full": full,

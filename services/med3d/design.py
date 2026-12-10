@@ -9,6 +9,8 @@ Kompozitsiya (`Layout`) — matn va model qayerda turishi (dyuymda, slayd 13.333
 """
 import math
 import random
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -437,27 +439,81 @@ def _measure_font(font: str, bold: bool):
     return _font_cache[key]
 
 
+# So'zlar orasida bo'sh joy qo'yilmaydigan yozuvlar (xitoy, yapon, koreys bo'g'inlari ham qatorda istalgan belgida
+# bo'linadi; tay, lao, kxmer, birma — so'z chegarasida, lekin bo'sh joysiz): har belgi alohida «so'z» deb o'lchanadi.
+# Aks holda butun gap bitta uzun so'z bo'lib qolardi va matn eng kichik o'lchamga tushardi.
+_NO_SPACE = re.compile(r"[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u2E80-\u2FFF\u3000-\u30FF\u3100-\u31FF"
+                       r"\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]")
+
+
+def _pieces(word: str) -> List[Tuple[str, bool]]:
+    """So'z bo'laklari: (matn, oldidan bo'sh joy kerakmi). Bo'sh joysiz yozuv belgilari — alohida bo'lak."""
+    if not _NO_SPACE.search(word):
+        return [(word, True)]
+    out: List[Tuple[str, bool]] = []
+    buf = ""
+    for ch in word:
+        if _NO_SPACE.match(ch):
+            if buf:
+                out.append((buf, not out))
+                buf = ""
+            out.append((ch, not out))
+        else:
+            buf += ch
+    if buf:
+        out.append((buf, not out))
+    return out
+
+
+def em_lines(text: str, w: float, size: float, em: float) -> int:
+    """Shriftsiz taxmin: o'rtacha harf eni `em` (em ulushida) bilan necha qator. Xitoy/yapon/koreys belgilari —
+    to'liq em va istalgan belgida bo'linadi (ilgari bo'sh joysiz gap bitta so'z sanalib, bir qator chiqardi)."""
+    limit = max(em, w * 72.0 / size)
+    lines = 0
+    for para in str(text or "").split("\n"):
+        used, count = 0.0, 1
+        for word in para.split():
+            for piece, spaced in _pieces(word):
+                pw = sum(1.0 if unicodedata.east_asian_width(c) in ("W", "F") else em for c in piece)
+                gap = em if (used and spaced) else 0.0
+                if used and used + gap + pw > limit:
+                    count, used = count + 1, pw
+                else:
+                    used += gap + pw
+        lines += count
+    return max(1, lines)
+
+
 def text_lines(text: str, w: float, size: float, font: str = "", bold: bool = False) -> Optional[int]:
     """`w` dyuym enli qutida `size` pt matn necha qatorga o'raladi (so'z bo'linmaydi). Uzun so'z bir qatorga
-    sig'masa — None (bunday o'lchamda so'z bo'linib ketadi)."""
+    sig'masa — None (bunday o'lchamda so'z bo'linib ketadi). Xitoy/yapon/koreys belgilari to'liq em kengligida
+    (o'lchash shriftida ular yo'q — taxmin kam chiqardi) va istalgan belgida bo'linadi."""
     f = _measure_font(font, bold)
     limit = w * 72.0
     if f is None:
-        width = lambda s: len(s) * size * (0.62 if bold else 0.58)   # noqa: E731
+        base = lambda s: len(s) * size * (0.62 if bold else 0.58)   # noqa: E731
     else:
-        width = lambda s: f.getlength(s) * size / 100.0              # noqa: E731
+        base = lambda s: f.getlength(s) * size / 100.0              # noqa: E731
+
+    def width(s: str) -> float:
+        wide = [c for c in s if unicodedata.east_asian_width(c) in ("W", "F")]     # koreys bo'g'inlari ham
+        rest = "".join(c for c in s if unicodedata.east_asian_width(c) not in ("W", "F"))
+        return size * len(wide) + (base(rest) if rest else 0.0)
+
     space = width(" ")
     lines = 0
     for para in str(text or "").split("\n") or [""]:
         used, count = 0.0, 1
         for word in para.split():
-            wl = width(word)
-            if wl > limit:
-                return None
-            if used and used + space + wl > limit:
-                count, used = count + 1, wl
-            else:
-                used += (space if used else 0.0) + wl
+            for piece, spaced in _pieces(word):
+                wl = width(piece)
+                if wl > limit:
+                    return None
+                gap = space if (used and spaced) else 0.0
+                if used and used + gap + wl > limit:
+                    count, used = count + 1, wl
+                else:
+                    used += gap + wl
         lines += count
     return lines
 

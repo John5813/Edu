@@ -366,5 +366,5 @@ def entries():
     ]
 
 
-LICENSES = {"bio_dnk_atomlar": ("CC0", "ma'lumot: PDB 1BNA", "atom koordinatalari: Protein Data Bank 1BNA (wwPDB, CC0)"),
-            "bio_gemoglobin": ("CC0", "ma'lumot: PDB 2HHB", "atom koordinatalari: Protein Data Bank 2HHB (wwPDB, CC0)")}
+LICENSES = {"bio_dnk_atomlar": ("CC0", "data: PDB 1BNA", "atom coordinates: Protein Data Bank 1BNA (wwPDB, CC0)"),
+            "bio_gemoglobin": ("CC0", "data: PDB 2HHB", "atom coordinates: Protein Data Bank 2HHB (wwPDB, CC0)")}

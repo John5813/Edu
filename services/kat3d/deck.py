@@ -287,15 +287,7 @@ VALUE_EM = 0.7                # qalin raqamlar (ayniqsa serif) o'rtacha harfdan 
 
 
 def _lines(text: str, w: float, size: float, em: float) -> int:
-    per_line = max(1, int(w * 72 / (size * em)))
-    words, lines, cur = str(text or "").split(), 1, 0
-    for word in words:
-        add = len(word) + (1 if cur else 0)
-        if cur and cur + add > per_line:
-            lines, cur = lines + 1, len(word)
-        else:
-            cur += add
-    return lines
+    return design.em_lines(text, w, size, em)
 
 
 def _fit(text: str, w: float, h: float, start: float, smallest: float, em: float, line: float = 1.08) -> float:

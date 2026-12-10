@@ -57,6 +57,14 @@ systemctl enable -q earlyoom
 systemctl restart earlyoom
 systemctl --no-pager --lines=0 status earlyoom 2>/dev/null | head -3 || true
 
+# Chet el tillaridagi taqdimotlar (xitoy, yapon, koreys, hind, amxar, gruzin...) sayt ko'rinishida (LibreOffice)
+# kvadratchalar bo'lib chiqmasin — shu yozuvlarning shriftlari.
+if ! fc-list 2>/dev/null | grep -qi "Noto Sans CJK"; then
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk fonts-noto-core || true
+  fc-cache -f >/dev/null 2>&1 || true
+fi
+
 echo
 echo "== 3/3  systemd xizmati: edufayl-bot (o'chsa 5 soniyada o'zi qaytadi)"
 sed -e "s#__USER__#${RUN_USER}#g" -e "s#__DIR__#${DIR}#g" -e "s#__PYTHON__#${PYTHON}#g" \

@@ -657,6 +657,41 @@
       '<div class="g-how-export">' + t('export_hint') + '</div>';
   }
 
+  // Taqdimot tili o'zi tanlanadi: mavzu yozilgan alifbodan (xitoy, yapon, koreys, hind, gruzin...), bo'lmasa brauzer
+  // tilidan. Mijoz tilni o'zi o'zgartirsa — boshqa tegilmaydi. Aks holda xitoycha mavzu inglizcha taqdimot bo'lardi.
+  var BROWSER_LANG = {en: 'English', ru: 'Russian', kk: 'Kazakh', uz: 'Uzbek', es: 'Spanish', fr: 'French', de: 'German',
+    it: 'Italian', pt: 'Portuguese', pl: 'Polish', uk: 'Ukrainian', tr: 'Turkish', az: 'Azerbaijani', ky: 'Kyrgyz',
+    tg: 'Tajik', tk: 'Turkmen', ka: 'Georgian', hy: 'Armenian', ro: 'Romanian', cs: 'Czech', nl: 'Dutch', sv: 'Swedish',
+    el: 'Greek', hu: 'Hungarian', id: 'Indonesian', ms: 'Malay', vi: 'Vietnamese', hi: 'Hindi', zh: 'Chinese (Simplified)',
+    ja: 'Japanese', ko: 'Korean', yo: '=Yoruba', ha: '=Hausa', ig: '=Igbo', sw: '=Swahili', am: '=Amharic',
+    bn: '=Bengali', th: '=Thai', fil: '=Filipino', tl: '=Tagalog', ne: '=Nepali', mn: '=Mongolian', fi: '=Finnish',
+    da: '=Danish', no: '=Norwegian', nb: '=Norwegian', bg: '=Bulgarian', sr: '=Serbian', hr: '=Croatian', sk: '=Slovak',
+    lt: '=Lithuanian', lv: '=Latvian', et: '=Estonian', ta: '=Tamil', te: '=Telugu', mr: '=Marathi', so: '=Somali'};
+  var SCRIPT_LANG = [[/[぀-ヿ]/, 'Japanese'], [/[가-힯]/, 'Korean'], [/[一-鿿]/, 'Chinese (Simplified)'],
+    [/[ऀ-ॿ]/, 'Hindi'], [/[Ⴀ-ჿ]/, 'Georgian'], [/[԰-֏]/, 'Armenian'], [/[Ͱ-Ͽ]/, 'Greek'],
+    [/[ሀ-፿]/, '=Amharic'], [/[฀-๿]/, '=Thai'], [/[ঀ-৿]/, '=Bengali'], [/[஀-௿]/, '=Tamil'],
+    [/[ఀ-౿]/, '=Telugu'], [/[က-႟]/, '=Burmese'], [/[ក-៿]/, '=Khmer'], [/[຀-໿]/, '=Lao'],
+    [/[ẹọṣẸỌṢ]/, '=Yoruba'], [/[ɓɗƙƁƊƘ]/, '=Hausa'], [/[ụịṅỤỊṄ]/, '=Igbo']];
+  function guessLang(topic) {
+    for (var i = 0; i < SCRIPT_LANG.length; i++) if (SCRIPT_LANG[i][0].test(topic || '')) return SCRIPT_LANG[i][1];
+    return '';
+  }
+  function browserLang() {
+    var code = (navigator.language || 'en').toLowerCase();
+    return BROWSER_LANG[code.split('-')[0]] || 'English';
+  }
+  function applyLang(name) {             // 'French' — ro'yxatdagi til; '=Yoruba' — «Boshqa til» maydoniga
+    var sel = $('#n-lang');
+    if (!sel || !name) return;
+    var other = name.charAt(0) === '=';
+    var val = other ? '__other' : name;
+    if (!other && !$$('#n-lang option').some(function (o) { return o.value === name; })) return;
+    sel.value = val;
+    $('#n-other-box').hidden = !other;
+    if (other) $('#n-other').value = name.slice(1);
+    state.form.language = val; state.form.other = other ? name.slice(1) : '';
+  }
+
   function newPanel(cfg) {
     var f = state.form, pr = cfg.prices || {};
     var langs = (cfg.languages || []).map(function (l) {
@@ -823,7 +858,15 @@
       });
     });
     if (state.mode === 'new') {
-      $('#n-lang').addEventListener('change', function () { $('#n-other-box').hidden = this.value !== '__other'; if (this.value === '__other') $('#n-other').focus(); });
+      $('#n-lang').addEventListener('change', function () { state.form.langTouched = true; $('#n-other-box').hidden = this.value !== '__other'; if (this.value === '__other') $('#n-other').focus(); });
+      if (!state.form.langTouched) {
+        if (!state.form.language) applyLang(browserLang());
+        $('#n-topic').addEventListener('input', function () {
+          var g = !state.form.langTouched && guessLang(this.value);
+          if (g) applyLang(g);
+        });
+      }
+      $('#n-other').addEventListener('input', function () { state.form.langTouched = true; });
       $('#n-check-btn').addEventListener('click', function () { checkTopic(); });
       $$('#n-volume button').forEach(function (b) {
         b.addEventListener('click', function () {
