@@ -9,7 +9,7 @@ import re
 from typing import Dict, List, Optional, Sequence
 
 from . import ai
-from .uslub import LAYOUTS, STYLES, style_guide
+from .uslub import AUTO, LAYOUTS, STYLES, style_guide
 
 log = logging.getLogger(__name__)
 
@@ -503,7 +503,7 @@ def normalize(data: dict, count: int, ids: Sequence[str], codes: Dict[str, str],
         if len(s["points"]) > limit:
             s["points"] = s["points"][:limit]
     style = str(data.get("style") or "").strip()
-    return {"style": style if style in STYLES else "", "slides": slides}
+    return {"style": style if style in AUTO else "", "slides": slides}
 
 
 def _vary(slides: List[dict]) -> None:
@@ -674,4 +674,4 @@ def _style_for(ids: Sequence[str]) -> str:
     from .uslub import BY_FAN
 
     fan = katalog3d.katalog()[ids[0]].get("fan", "") if ids else ""
-    return BY_FAN.get(fan, "vitrina")
+    return BY_FAN.get(fan, "osmon")

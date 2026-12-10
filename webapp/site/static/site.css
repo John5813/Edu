@@ -901,3 +901,10 @@ body.noscroll{overflow:hidden}
   .pt-lab{font-size:14px;margin-bottom:7px}
   .pt-soon{top:6px;left:6px;font-size:9.5px;padding:2px 5px}
 }
+
+/* 3D taqdimot: dizayn uslublari (namuna muqova) */
+.st-3dth{grid-template-columns:repeat(4,minmax(0,1fr));max-height:330px;overflow:auto}
+.st-3dth .st-tpl small{display:block;font-size:11.5px;padding:3px 2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-3dauto span{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:16/9;border-radius:7px;font-size:22px;background:linear-gradient(135deg,#e0e7ff,#fce7f3 50%,#dcfce7)}
+.st-3dauto b{font-size:11.5px}
+@media (max-width:560px){.st-3dth{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -1022,9 +1022,9 @@ async def _after_prefs(message: Message, state: FSMContext, lang: str, db: Datab
     if kind == KIND_MED3D:
         await state.update_data(source_text="", source_label="")
         await _step_m3d_style(message, state, lang)
-    elif kind == KIND_KAT3D:                      # modellar topilgan, uslubni AI mavzuga qarab tanlaydi
+    elif kind == KIND_KAT3D:                      # modellar topilgan — mijoz uslub tanlaydi (yoki avtomatik)
         await state.update_data(source_text="", source_label="")
-        await _step_count(message, state, lang, db)
+        await _step_m3d_style(message, state, lang)
     else:
         await _step_source(message, state, lang)
 
@@ -1281,14 +1281,14 @@ MED3D_NOT_FOR_YOU = {
 
 # 3D Anatomiya: dizayn uslubi (namuna rasmi bilan). «Avtomatik» — mavzuga qarab tizim tanlaydi.
 _M3D_STYLE_ASK = {
-    "uz": "🎨 <b>Dizayn uslubini tanlang</b>\nRasmda 12 uslubning namunasi. «🎲 Avtomatik» — mavzuga mos uslubni "
-          "tizim o'zi tanlaydi.",
-    "ru": "🎨 <b>Выберите стиль оформления</b>\nНа картинке — 12 стилей. «🎲 Автоматически» — стиль под тему "
-          "подберёт система.",
-    "en": "🎨 <b>Choose a design style</b>\nThe picture shows all 12 styles. «🎲 Automatic» lets the system pick a "
-          "style for the topic.",
-    "kk": "🎨 <b>Дизайн стилін таңдаңыз</b>\nСуретте 12 стиль үлгісі. «🎲 Автоматты» — тақырыпқа сай стильді жүйе "
-          "өзі таңдайды.",
+    "uz": "🎨 <b>Dizayn uslubini tanlang</b>\nRasmda uslublarning namunasi (ko'k, yashil, sariq, qizil, pushti, "
+          "binafsha, klassik va boshqalar). «🎲 Avtomatik» — mavzuga mos yorqin uslubni tizim o'zi tanlaydi.",
+    "ru": "🎨 <b>Выберите стиль оформления</b>\nНа картинке — образцы стилей (синий, зелёный, жёлтый, красный, "
+          "розовый, фиолетовый, классика и др.). «🎲 Автоматически» — яркий стиль под тему подберёт система.",
+    "en": "🎨 <b>Choose a design style</b>\nThe picture shows the styles (blue, green, yellow, red, pink, violet, "
+          "classic and more). «🎲 Automatic» lets the system pick a bright style for the topic.",
+    "kk": "🎨 <b>Дизайн стилін таңдаңыз</b>\nСуретте стиль үлгілері (көк, жасыл, сары, қызыл, қызғылт, күлгін, "
+          "классика т.б.). «🎲 Автоматты» — тақырыпқа сай жарқын стильді жүйе өзі таңдайды.",
 }
 _M3D_AUTO = {"uz": "🎲 Avtomatik", "ru": "🎲 Автоматически", "en": "🎲 Automatic", "kk": "🎲 Автоматты"}
 M3D_STYLES_PREVIEW = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -1300,7 +1300,12 @@ async def _step_m3d_style(message: Message, state: FSMContext, lang: str) -> Non
     from services.med3d import design
 
     rows, row = [], []
-    for key in design.STYLE_ORDER:
+    keys = design.STYLE_ORDER
+    if _kind_of(await state.get_data()) == KIND_KAT3D:      # katalog 3D: tibbiyotga xos uslublarsiz
+        from services.kat3d import uslub
+
+        keys = uslub.ORDER
+    for key in keys:
         row.append(InlineKeyboardButton(text=f"{design.STYLE_EMOJI.get(key, '')} {design.style_name(key, lang)}",
                                         callback_data=f"prem_m3d_style:{key}"))
         if len(row) == 2:
@@ -1418,7 +1423,7 @@ async def premium_m3d_style(callback: CallbackQuery, state: FSMContext, db: Data
 
     await callback.answer()
     key = callback.data.split(":", 1)[1]
-    await state.update_data(m3d_style=key if key in design.STYLES else "")
+    await state.update_data(m3d_style=key if key in design.STYLE_ORDER else "")       # qora fonlilar yo'q
     await _step_count(callback.message, state, await _lang_of(callback.from_user.id, db), db)
 
 
@@ -2195,6 +2200,7 @@ def _summary(data: dict, lang: str):
         lines.append(f"🖌 {style_l}: <b>{esc(_m3d_style_label(data, lang))}</b>")
         lines.append(f"<i>{esc(med3d_note(lang), 400)}</i>")
     if kind == KIND_KAT3D:
+        lines.append(f"🖌 {style_l}: <b>{esc(_m3d_style_label(data, lang))}</b>")
         models_l = {"uz": "3D modellar", "ru": "3D-модели", "en": "3D models", "kk": "3D модельдер"}.get(lang, "3D modellar")
         lines.append(f"🧊 {models_l}: <b>{len(data.get('kat3d_ids') or [])}</b>")
         if data.get("kat3d_mode") == "mix":
@@ -2777,7 +2783,7 @@ async def premium_ppt_confirm(callback: CallbackQuery, state: FSMContext, db: Da
             final_path, ready_slides = await kat3d.build_deck(
                 topic, slide_count, list(data.get("kat3d_ids") or []), language=build_language, level=level,
                 preferences=preferences, stage_cb=on_kat_stage, mode=data.get("kat3d_mode") or "full",
-                author=client_name)
+                author=client_name, style=data.get("m3d_style") or None)
             await to_new_alphabet(final_path)
             html_pages = [None] * ready_slides
         elif _kind_of(data) == KIND_MED3D:

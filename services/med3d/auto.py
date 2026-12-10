@@ -255,7 +255,7 @@ def _plan_ai(topic: str, count: int, language: str, level: int, preferences: str
              feedback: str = "") -> dict:
     from services.premium_presentation import llm_client, prompts
 
-    extra = f"Client's wishes: {preferences[:500]}\n" if preferences else ""
+    extra = f"Client's wishes: {preferences[:1400]}\n" if preferences else ""
     if feedback:                                  # oldingi reja mavzudan chetga chiqqan — sababi bilan qayta
         extra += (f"Your previous plan was REJECTED as off-topic: {feedback[:300]}\n"
                   "Make every slide about the Topic above.\n")
@@ -1120,9 +1120,9 @@ def models_size(scenes: Dict[str, dict]) -> int:
 
 def pick_style(topic: str) -> str:
     """Mijoz uslub tanlamagan bo'lsa: mavzuga qarab (har mavzu o'z uslubida, lekin bir xil mavzu — bir xil)."""
-    from .design import STYLES
+    from .design import AUTO_STYLES
 
-    keys = sorted(STYLES)
+    keys = list(AUTO_STYLES)              # faqat yorqin/ochiq uslublar — qora fon o'zi tanlanmaydi
     return keys[int(hashlib.md5(topic.encode("utf-8")).hexdigest()[:6], 16) % len(keys)]
 
 

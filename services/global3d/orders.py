@@ -97,6 +97,9 @@ def _new_normalize(raw: Dict) -> Dict:
            "author": author_mark.compose(meta.get("author"), meta.get("group"), meta.get("university")), "title": meta["topic"], "slides": int(meta.get("slides") or 8)}
     if meta.get("models"):
         out["models"] = list(meta["models"])
+    from services import web_kinds
+
+    out.update(web_kinds.three_d_look(meta))
     return out
 
 

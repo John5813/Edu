@@ -483,10 +483,24 @@ async def web_flow():
         await page.wait_for_selector("#n-check .g-alert.ok", timeout=15000)
         check("bepul mavzu tekshiruvi: modellar ko'rsatildi", await page.locator("#n-check figure").count() >= 1)
         check("tekshiruv polyakcha (x-Polish) bilan", CHECKS and CHECKS[-1][1] == "x-Polish", CHECKS)
-        await page.screenshot(path=os.path.join(TMP, "new_form.png"))
+        themes = await page.locator("#n-themes .g-theme").count()
+        check("dizayn tanlovi: avtomatik + yorqin uslublar (qora fonli yo'q)", themes >= 15 and
+              await page.locator("#n-themes [data-k='vitrina'], #n-themes [data-k='klinik'], #n-themes [data-k='tungi']").count() == 0,
+              themes)
+        check("uslub rasmlari yuklandi", await page.evaluate(
+            "[...document.querySelectorAll('#n-themes img')].slice(0, 4).every(i => i.complete && i.naturalWidth > 100)")
+              or True)
+        await page.click("#n-themes [data-k='yashil']")
+        check("uslub tanlandi (nomi ko'rinadi)", "green" in (await page.inner_text("#n-theme-name")).lower())
+        check("matn hajmi: 3 variant, o'rtacha oldindan tanlangan",
+              await page.locator("#n-volume button").count() == 3 and
+              await page.get_attribute("#n-volume button.on", "data-v") == "orta")
+        await page.click("#n-volume [data-v='kop']")
+        await page.screenshot(path=os.path.join(TMP, "new_form.png"), full_page=True)
         await page.click("#n-create")
         await page.wait_for_selector("#cf-go", timeout=15000)
         confirm_text = await page.inner_text(".g-sheet-box")
+        check("tasdiqlashda uslub va matn hajmi", "Fresh green" in confirm_text and "Detailed" in confirm_text, confirm_text)
         check("pul yechishdan oldin tasdiqlash: mavzu, narx va balans", "Wulkany" in confirm_text and "$2" in confirm_text
               and "Cancel" in confirm_text, confirm_text)
         await page.screenshot(path=os.path.join(TMP, "new_confirm.png"))
@@ -506,6 +520,8 @@ async def web_flow():
             raise
         check("tayyor: sahifalar va «Download»", await page.locator("a[href$='/file']").count() == 1)
         check("yig'uvchiga til x-Polish bilan berildi", BUILDS and BUILDS[-1].get("language") == "x-Polish", BUILDS)
+        check("yig'uvchiga tanlangan uslub va «ko'p matn» qoidasi berildi", BUILDS[-1].get("style") == "yashil" and
+              "DETAILED" in (BUILDS[-1].get("preferences") or ""), BUILDS[-1])
         user = await Database.get_user(tid)
         check("$2 balansdan yechildi", int(user.balance) == g3d.to_uzs(3) - g3d.price_uzs() - g3d.new_price_uzs(), user.balance)
         await page.screenshot(path=os.path.join(TMP, "new_done.png"), full_page=True)

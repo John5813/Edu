@@ -177,7 +177,7 @@ check("noma'lum uslub — bo'sh (keyin fan bo'yicha)", p["style"] == "")
 limit = (CAT[NEFERTITI]["hajm"] + CAT[SMILODON]["hajm"]) / 1e6 + 0.05     # skarabeylar sig'maydi
 check("umumiy hajm chegarasi: muhimlari qoladi", reja._fit_size(IDS, limit) == [NEFERTITI, SMILODON],
       reja._fit_size(IDS, limit))
-check("fan bo'yicha uslub: tarix — muzey vitrinasi", reja._style_for([NEFERTITI]) == "vitrina")
+check("fan bo'yicha uslub: tarix — klassik (qora fon emas)", reja._style_for([NEFERTITI]) == "klassik")
 
 print("3b) Har varoq har xil: yangi kompozitsiyalar")
 S = "Bu to'liq ma'lumotli gap bo'lib, mavzuning muhim jihatini tushuntiradi."
@@ -805,8 +805,15 @@ async def bot_flow():
           await state.get_state())
     await pp.premium_ppt_skip_name(callback(chat, "prem_ppt_skip_name"), state, db)
     await pp.premium_ppt_skip_preferences(callback(chat, "prem_ppt_skip_preferences"), state, db)
-    check("manba va uslub so'ralmaydi — darhol slaydlar soni", await state.get_state() == PS.waiting_for_count.state,
+    check("manba so'ralmaydi — dizayn uslubi so'raladi", await state.get_state() == PS.waiting_for_style.state,
           await state.get_state())
+    from services.kat3d import uslub as _us
+    style_cbs = [b.callback_data for b in buttons(chat.sent[-1][2]) if (b.callback_data or "").startswith("prem_m3d_style:")]
+    check("uslublar: faqat yorqin (qora fonli yo'q) + «Avtomatik»", len(style_cbs) == len(_us.ORDER) + 1 and
+          not any(cb.split(":")[1] in _us.DARK for cb in style_cbs), style_cbs)
+    await pp.premium_m3d_style(callback(chat, "prem_m3d_style:gul"), state, db)
+    check("uslub tanlandi — keyin slaydlar soni", await state.get_state() == PS.waiting_for_count.state and
+          (await state.get_data()).get("m3d_style") == "gul", await state.get_state())
     counts = [b.callback_data for b in buttons(chat.sent[-1][2]) if b.callback_data.startswith("prem_ppt_count:")]
     check("3D taqdimot slaydlar soni varianti", counts == [f"prem_ppt_count:{n}" for n in kat3d.SLIDE_OPTIONS], counts)
     await pp.premium_ppt_got_count(callback(chat, "prem_ppt_count:8"), state, db)
@@ -854,6 +861,8 @@ async def partial_flow():
     check("aralash — ism so'raladi", await state.get_state() == PS.waiting_for_client_name.state)
     await pp.premium_ppt_skip_name(callback(chat, "prem_ppt_skip_name"), state, db)
     await pp.premium_ppt_skip_preferences(callback(chat, "prem_ppt_skip_preferences"), state, db)
+    check("aralashda ham uslub so'raladi", await state.get_state() == PS.waiting_for_style.state)
+    await pp.premium_m3d_style(callback(chat, "prem_m3d_style:auto"), state, db)
     labels = [b.text for b in buttons(chat.sent[-1][2]) if b.callback_data.startswith("prem_ppt_count:")]
     check("slaydlar soni narxlari 40% arzon", f"{kat3d.price_for(5, 'mix'):,}" in labels[0], labels[:2])
     photos = len(chat.photos)

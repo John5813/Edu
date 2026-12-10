@@ -730,7 +730,7 @@ def _text_column(slide, data: dict, number: int, total: int, source: str, st, la
     else:                                     # boshqa kompozitsiyada panel slayd tashqarisida kutib turadi
         px, py, pw, ph = -6.0, 0.45, 5.05, 6.6
     design.shape(slide, "!!panel", MSO_SHAPE.ROUNDED_RECTANGLE, px, py, pw, ph, st.panel, alpha=st.panel_alpha,
-                 round_=0.06)
+                 round_=0.06, shadow=(st.shadow, st.panel_shadow) if st.panel_shadow else None)
     ax, ay = lay.accent
     design.shape(slide, "!!accent", MSO_SHAPE.ROUNDED_RECTANGLE, ax, ay, 0.9, 0.07, st.accent, round_=0.5)
     if data.get("stage"):                                # kasallik taqdimoti: bo'lim nomi (anatomiya → davolash)
@@ -1109,6 +1109,7 @@ def build(plan: dict, out_path: str, *, assets_dir: str = ASSETS_DIR, scenes: Op
         if steps:
             add_entrances(slide, steps)
         _send_back(slide)
+        design.clear_text(slide)
         if index:
             # Yordamchi (joyida almashish, yig'ilish) o'tishlar qisqaroq — ketma-ket kelganda harakat sust tuyulmasin.
             add_morph(slide, HELPER_MS if data.get("auto") else MORPH_MS)

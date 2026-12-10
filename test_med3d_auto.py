@@ -600,7 +600,10 @@ async def bot_flow():
     check("istaklardan keyin manba so'ralmaydi — dizayn uslubi so'raladi",
           await state.get_state() == PS.waiting_for_style.state, await state.get_state())
     style_cbs = [b.callback_data for b in buttons(chat.sent[-1][2]) if (b.callback_data or "").startswith("prem_m3d_style:")]
-    check("12 ta uslub va «Avtomatik» tugmasi", len(style_cbs) == 13 and "prem_m3d_style:auto" in style_cbs, style_cbs)
+    from services.med3d import design as _dz
+    check("yorqin uslublar va «Avtomatik» tugmasi (qora fonli yo'q)",
+          len(style_cbs) == len(_dz.STYLE_ORDER) + 1 and "prem_m3d_style:auto" in style_cbs
+          and not any(cb.split(":")[1] in _dz.DARK_STYLES for cb in style_cbs), style_cbs)
     await pp.premium_ppt_previous(callback(chat, "prem_ppt_prev"), state, db)
     check("uslubdan orqaga — istaklar", await state.get_state() == PS.waiting_for_preferences.state,
           await state.get_state())

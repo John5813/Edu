@@ -617,6 +617,20 @@ def _three_d_normalize(raw: Dict) -> Dict:
     models = tanlov.toza(raw.get("models"))       # mijoz saytda qo'li bilan tanlagan modellar (2-12 ta)
     if models:
         out["models"] = models
+    out.update(three_d_look(raw))
+    return out
+
+
+def three_d_look(raw: Dict) -> Dict:
+    """Mijoz tanlagan dizayn uslubi va matn hajmi. Uslub «" "» yoki noma'lum — avtomatik (faqat yorqin uslublar)."""
+    from services import text_volume
+    from services.kat3d import uslub
+    from services.med3d import design
+
+    style = str(raw.get("style") or "").strip()
+    out = {"volume": text_volume.clean(raw.get("volume"))}
+    if style in uslub.ORDER or style in design.STYLE_ORDER:          # qora fonlilar tanlanmaydi
+        out["style"] = style
     return out
 
 
@@ -657,14 +671,22 @@ async def _three_d_run(params: Dict, report: Report) -> Tuple[str, str]:
         report(name if name in ("images", "render") else "writing",
                {"images": 60, "render": 85}.get(name, 20))
 
+    from services import text_volume
+    from services.med3d import design as med3d_design
+
+    style = params.get("style") or None
+    wishes = text_volume.with_rule(params.get("volume"), params["preferences"])
     if decision["mode"] == "anatomy":
-        path, _slides = await med3d_auto.build_deck(topic, count, language=language, preferences=params["preferences"],
-                                                    stage_cb=stage, author=params["author"])
+        path, _slides = await med3d_auto.build_deck(topic, count, language=language, preferences=wishes,
+                                                    stage_cb=stage, author=params["author"],
+                                                    style=style if style in med3d_design.STYLES else None)
     elif decision["mode"] == "catalog":
         import services.kat3d as kat3d
+        from services.kat3d import uslub
         path, _slides = await kat3d.build_deck(topic, count, list(decision["ids"]), language=language,
-                                               preferences=params["preferences"], stage_cb=stage, mode="full",
-                                               author=params["author"], chosen=bool(chosen))
+                                               preferences=wishes, stage_cb=stage, mode="full",
+                                               author=params["author"], chosen=bool(chosen),
+                                               style=style if style in uslub.STYLES else None)
     else:
         raise JobError(three_d_gate.NO_3D, "no_3d")
     if job_id:
@@ -683,8 +705,16 @@ def _three_d_options() -> Dict:
     # Oldindan 8 slayd tanlangan (botdagi kabi): ilgari ro'yxat boshidagi 4 tasi tanlanib turardi — mijoz
     # o'zgartirmasa 4 slaydli taqdimot chiqardi.
     from services import three_d_gate
+    from services import text_volume
+    from services.kat3d import uslub
+    from services.med3d import design
+
+    notes = {"kam": "qisqa bandlar", "orta": "muvozanatli", "kop": "batafsil"}
     return {"form": "3d", "languages": list(THREE_D_LANGUAGES), "eta_minutes": 10, "default_size": "8",
             "examples": list(three_d_gate.EXAMPLES),
+            "volumes": [{"key": k, "label": text_volume.NAMES["uz"][k], "note": notes[k]} for k in text_volume.LEVELS],
+            "themes": [{"key": k, "label": design.style_name(k, "uz"), "img": f"/static/g3d/themes/{k}.jpg"}
+                       for k in uslub.ORDER],
             "sizes": [{"key": str(n), "label": f"{n} slayd", "price": int(med3d_auto.price_for(n))}
                       for n in (4, 5, 6, 8, 10, 12, 15)]}
 

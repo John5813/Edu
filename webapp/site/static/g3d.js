@@ -486,7 +486,8 @@
   Object.keys(Z).forEach(function (k) { Object.keys(Z[k]).forEach(function (n) { T[k][n] = Z[k][n]; }); });
   // Pul yechishdan oldin tasdiqlash, balansni to'ldirish (buyurtmasiz), fayl kartasini ochish.
   var Q = {
-    en: {cf_t: 'Create this presentation?', cf_p: '«{topic}» — {n} slides, {lang}.', cf_pay: '${p} will be taken from your balance (you have ${b}).',
+    en: {
+      f_theme: 'Design', theme_auto: 'Automatic', f_volume: 'Amount of text', vol_kam: 'Brief', vol_kam_s: 'A few short points', vol_orta: 'Medium', vol_orta_s: 'Balanced', vol_kop: 'Detailed', vol_kop_s: 'Rich, full slides', cf_t: 'Create this presentation?', cf_p: '«{topic}» — {n} slides, {lang}.', cf_pay: '${p} will be taken from your balance (you have ${b}).',
       cf_free: 'This one is free — your first presentation.', cf_need: 'Your balance is ${b}. Next you will pay the missing amount by card transfer.',
       cf_go: 'Yes, create — ${p}', cf_go_free: 'Yes, create', cf_no: 'Cancel',
       tu_btn: 'Top up balance', tu_t: 'Top up your balance', tu_p: 'Transfer any amount from ${m} to one of the cards below, then enter the amount and upload the receipt. We check it and add it to your balance.',
@@ -495,7 +496,8 @@
       ed_hint: 'Click any text on the slide to edit it. Drag a 3D model to move it, drag its corner to resize, drag ⟳ to rotate.', ed_discard: 'Discard', ed_changes: 'Unsaved changes: {n}',
       ed_pick: 'Click a text or a 3D model right on the slide — or edit the texts here.', ed_texts: 'Texts on this slide', ed_model: '3D model',
       m3_hint: 'Drag the model to move it, the corner to resize, ⟳ to rotate. Fine-tune here:', m3_done: 'Done'},
-    ru: {cf_t: 'Создать эту презентацию?', cf_p: '«{topic}» — {n} слайдов, {lang}.', cf_pay: 'С баланса будет списано ${p} (у вас ${b}).',
+    ru: {
+      f_theme: 'Дизайн', theme_auto: 'Автоматически', f_volume: 'Объём текста', vol_kam: 'Мало', vol_kam_s: 'Несколько коротких пунктов', vol_orta: 'Средне', vol_orta_s: 'Сбалансированно', vol_kop: 'Много', vol_kop_s: 'Подробные слайды', cf_t: 'Создать эту презентацию?', cf_p: '«{topic}» — {n} слайдов, {lang}.', cf_pay: 'С баланса будет списано ${p} (у вас ${b}).',
       cf_free: 'Эта — бесплатно: ваша первая презентация.', cf_need: 'На балансе ${b}. Дальше вы оплатите недостающую сумму переводом на карту.',
       cf_go: 'Да, создать — ${p}', cf_go_free: 'Да, создать', cf_no: 'Отмена',
       tu_btn: 'Пополнить баланс', tu_t: 'Пополнение баланса', tu_p: 'Переведите любую сумму от ${m} на одну из карт ниже, затем укажите сумму и загрузите чек. Мы проверим его и зачислим на баланс.',
@@ -504,7 +506,8 @@
       ed_hint: 'Нажмите на любой текст на слайде, чтобы изменить его. Тяните 3D-модель, чтобы передвинуть, уголок — чтобы изменить размер, ⟳ — чтобы повернуть.', ed_discard: 'Отменить', ed_changes: 'Несохранённых изменений: {n}',
       ed_pick: 'Нажмите на текст или 3D-модель прямо на слайде — или правьте тексты здесь.', ed_texts: 'Тексты на слайде', ed_model: '3D-модель',
       m3_hint: 'Тяните модель, чтобы передвинуть, уголок — размер, ⟳ — поворот. Точная настройка:', m3_done: 'Готово'},
-    kk: {cf_t: 'Бұл презентацияны жасаймыз ба?', cf_p: '«{topic}» — {n} слайд, {lang}.', cf_pay: 'Баланстан ${p} алынады (сізде ${b}).',
+    kk: {
+      f_theme: 'Дизайн', theme_auto: 'Автоматты', f_volume: 'Мәтін көлемі', vol_kam: 'Аз', vol_kam_s: 'Бірнеше қысқа тармақ', vol_orta: 'Орташа', vol_orta_s: 'Теңгерімді', vol_kop: 'Көп', vol_kop_s: 'Толық слайдтар', cf_t: 'Бұл презентацияны жасаймыз ба?', cf_p: '«{topic}» — {n} слайд, {lang}.', cf_pay: 'Баланстан ${p} алынады (сізде ${b}).',
       cf_free: 'Бұл тегін — алғашқы презентацияңыз.', cf_need: 'Балансыңыз ${b}. Әрі қарай жетпейтін соманы картаға аударып төлейсіз.',
       cf_go: 'Иә, жасау — ${p}', cf_go_free: 'Иә, жасау', cf_no: 'Болдырмау',
       tu_btn: 'Балансты толтыру', tu_t: 'Балансты толтыру', tu_p: '${m} бастап кез келген соманы төмендегі карталардың біріне аударыңыз, содан кейін соманы жазып, чекті жүктеңіз. Тексергеннен кейін балансқа түседі.',
@@ -513,7 +516,8 @@
       ed_hint: 'Өзгерту үшін слайдтағы кез келген мәтінді басыңыз. Жылжыту үшін 3D модельді, өлшем үшін бұрышын, бұру үшін ⟳ сүйреңіз.', ed_discard: 'Болдырмау', ed_changes: 'Сақталмаған өзгерістер: {n}',
       ed_pick: 'Слайдтағы мәтінді немесе 3D модельді басыңыз — не мәтіндерді осында өзгертіңіз.', ed_texts: 'Слайдтағы мәтіндер', ed_model: '3D модель',
       m3_hint: 'Жылжыту үшін модельді, өлшем үшін бұрышын, бұру үшін ⟳ сүйреңіз. Дәл баптау:', m3_done: 'Дайын'},
-    uz: {cf_t: 'Shu taqdimot yaratilsinmi?', cf_p: '«{topic}» — {n} slayd, {lang}.', cf_pay: "Balansingizdan ${p} yechiladi (sizda ${b}).",
+    uz: {
+      f_theme: 'Dizayn', theme_auto: 'Avtomatik', f_volume: 'Matn hajmi', vol_kam: 'Kam', vol_kam_s: 'Bir nechta qisqa band', vol_orta: "O'rtacha", vol_orta_s: 'Muvozanatli', vol_kop: "Ko'p", vol_kop_s: "To'liq, batafsil slaydlar", cf_t: 'Shu taqdimot yaratilsinmi?', cf_p: '«{topic}» — {n} slayd, {lang}.', cf_pay: "Balansingizdan ${p} yechiladi (sizda ${b}).",
       cf_free: 'Bu bepul — birinchi taqdimotingiz.', cf_need: "Balansingiz ${b}. Keyingi qadamda yetmagan summani kartaga o'tkazib to'laysiz.",
       cf_go: 'Ha, yaratish — ${p}', cf_go_free: 'Ha, yaratish', cf_no: 'Bekor qilish',
       tu_btn: "Balansni to'ldirish", tu_t: "Balansni to'ldirish", tu_p: "${m} dan boshlab istalgan summani quyidagi kartalardan biriga o'tkazing, so'ng summani yozib chekni yuklang. Tekshirib, balansingizga qo'shamiz.",
@@ -670,11 +674,31 @@
       '<label class="g-field"><span>' + t('f_group') + '</span><input id="n-group" maxlength="60" value="' + esc(f.group || '') + '"></label>' +
       '<label class="g-field"><span>' + t('f_univ') + '</span><input id="n-univ" maxlength="120" autocomplete="organization" value="' + esc(f.university || '') + '"></label>' +
       '</div><div class="g-note">' + t('f_cover_note') + '</div></fieldset>' +
+      // Matn hajmi (Gamma'dagidek) va dizayn uslubi — mijoz o'zi tanlaydi.
+      '<div class="g-field"><span>' + t('f_volume') + '</span><div class="g-seg" id="n-volume" role="radiogroup">' +
+      ['kam', 'orta', 'kop'].map(function (v) {
+        var on = (f.volume || 'orta') === v;
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + v + '"><b>' + t('vol_' + v) + '</b><small>' + t('vol_' + v + '_s') + '</small></button>';
+      }).join('') + '</div></div>' +
+      '<div class="g-field"><span>' + t('f_theme') + ' <small class="g-muted" id="n-theme-name">' + esc(themeName(f.style)) + '</small></span>' +
+      '<div class="g-themes" id="n-themes" role="radiogroup">' +
+      '<button type="button" role="radio" aria-checked="' + !f.style + '" class="g-theme g-theme-auto' + (!f.style ? ' on' : '') + '" data-k=""><span class="g-theme-auto-ico">✨</span><b>' + t('theme_auto') + '</b></button>' +
+      (cfg.themes || []).map(function (th) {
+        var on = f.style === th.key;
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="g-theme' + (on ? ' on' : '') + '" data-k="' + esc(th.key) + '" title="' + esc(themeName(th.key)) + '">' +
+          '<img loading="lazy" src="' + esc(th.img) + '" alt="" width="160" height="90" style="background:linear-gradient(135deg,#' + esc(th.bg) + ',#' + esc(th.bg2) + ')"><b>' + esc(themeName(th.key)) + '</b></button>';
+      }).join('') + '</div></div>' +
       '<details class="g-more"' + (f.preferences ? ' open' : '') + '><summary>' + t('f_wish') + '</summary>' +
       '<label class="g-field"><textarea id="n-wish" rows="2" maxlength="1000" placeholder="' + esc(t('f_wish_ph')) + '">' + esc(f.preferences || '') + '</textarea></label></details>' +
       '<div id="n-check"></div>' +
       '<div class="g-new-go"><button type="button" class="g-btn g-ghost" id="n-check-btn">' + t('check_btn') + '</button>' +
       '<button type="submit" class="g-btn" id="n-create">' + t('create_btn', {p: pr['new']}) + '</button></div></form>';
+  }
+
+  function themeName(key) {
+    if (!key) return t('theme_auto');
+    var th = ((state.cfg || {}).themes || []).filter(function (x) { return x.key === key; })[0];
+    return th ? (th.name[lang] || th.name.en) : key;
   }
 
   function readForm() {
@@ -688,7 +712,8 @@
     f.group = ($('#n-group') || {}).value || '';
     f.university = ($('#n-univ') || {}).value || '';
     return {topic: f.topic.trim(), language: f.language === '__other' ? f.other.trim() : f.language, slides: f.slides,
-            preferences: f.preferences, author: f.author.trim(), group: f.group.trim(), university: f.university.trim()};
+            preferences: f.preferences, author: f.author.trim(), group: f.group.trim(), university: f.university.trim(),
+            style: f.style || '', volume: f.volume || 'orta'};
   }
 
   function showCheck(c) {
@@ -750,6 +775,7 @@
       var done = false;
       var finish = function (v) { if (done) return; done = true; closeSheet(); ok(v); };
       var body = sheet('<h2>' + t('cf_t') + '</h2><p>' + esc(t('cf_p', {topic: data.topic, n: data.slides, lang: langName})) + '</p>' +
+        '<p class="g-muted">' + esc(t('f_theme')) + ': <b>' + esc(themeName(data.style)) + '</b> · ' + esc(t('f_volume')) + ': <b>' + esc(t('vol_' + (data.volume || 'orta'))) + '</b></p>' +
         '<div class="g-alert ' + (enough ? 'info' : 'warn') + '">' + (free ? t('cf_free') : enough ? t('cf_pay', {p: money(price), b: money(bal)}) : t('cf_need', {b: money(bal)})) + '</div>' +
         '<div class="g-new-go"><button type="button" class="g-btn g-ghost" id="cf-no">' + t('cf_no') + '</button>' +
         '<button type="button" class="g-btn" id="cf-go">' + (free ? t('cf_go_free') : t('cf_go', {p: money(price)})) + '</button></div>');
@@ -799,6 +825,19 @@
     if (state.mode === 'new') {
       $('#n-lang').addEventListener('change', function () { $('#n-other-box').hidden = this.value !== '__other'; if (this.value === '__other') $('#n-other').focus(); });
       $('#n-check-btn').addEventListener('click', function () { checkTopic(); });
+      $$('#n-volume button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.form.volume = b.getAttribute('data-v');
+          $$('#n-volume button').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+        });
+      });
+      $$('#n-themes .g-theme').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.form.style = b.getAttribute('data-k');
+          $$('#n-themes .g-theme').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+          $('#n-theme-name').textContent = themeName(state.form.style);
+        });
+      });
       $('#newform').addEventListener('submit', function (e) { e.preventDefault(); createNew($('#n-create')); });
       if (state.check && !state.check.loading) showCheck(state.check);
       return;

@@ -56,6 +56,7 @@ class Style:
     tone: str = "real"               # 3D model ohangi: real | pastel | xray | ivory | warm
     lights: str = "studio"           # 3D yorug'lik: studio | soft | rim | spot | cool
     light: bool = False              # ochiq fon (matn to'q)
+    panel_shadow: float = 0.0        # kartochka/panel ortidagi yumshoq soya (0 — yo'q)
 
 
 STYLES: Dict[str, Style] = {s.key: s for s in [
@@ -101,30 +102,107 @@ STYLES: Dict[str, Style] = {s.key: s for s in [
           muted="C9A0A0", accent="FBBF24", panel="3A1F45", pill="FFF7ED", pill_ink="5B1E3A", pill_line="FBBF24",
           latin="F6CFB0", line="FBBF24", connector="curve", label="tag", deco="orbs", deco_color="FBBF24",
           deco_alpha=0.12, tone="warm", lights="warm"),
+    # ── yorqin va ochiq uslublar (mijoz saytda va botda tanlaydi; «avtomatik» faqat shulardan tanlaydi)
+    Style("osmon", "Osmon ko'k", bg="F8FBFF", bg2="D6E6FF", bg_angle=125, ink="0B2A5B", body="2F4A6E",
+          muted="6B819E", accent="2563EB", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="0B2A5B",
+          pill_line="2563EB", latin="52708F", line="2563EB", connector="curve", deco="bubbles",
+          deco_color="60A5FA", deco_alpha=0.22, shadow="1E3A8A", shadow_alpha=0.20, lights="soft", light=True,
+          panel_shadow=0.18),
+    Style("yashil", "Yam-yashil", bg="F5FCF7", bg2="D3F3DE", bg_angle=150, ink="0F3D24", body="2E5641",
+          muted="6B8F7A", accent="16A34A", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="0F3D24",
+          pill_line="16A34A", latin="5E8170", line="16A34A", connector="curve", deco="waves", deco_color="4ADE80",
+          deco_alpha=0.30, shadow="14532D", shadow_alpha=0.20, lights="soft", light=True, panel_shadow=0.16),
+    Style("quyosh", "Quyoshli sariq", bg="FFFDF4", bg2="FFEDB0", bg_angle=135, ink="3D2B00", body="5C4A1E",
+          muted="98845A", accent="C2410C", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="3D2B00",
+          pill_line="F59E0B", latin="7D6A3E", line="D97706", connector="elbow", label="tag", deco="corner",
+          deco_color="FBBF24", deco_alpha=0.95, shadow="78350F", shadow_alpha=0.20, tone="warm", lights="warm",
+          light=True, panel_shadow=0.16),
+    Style("marjon", "Marjon qizil", bg="FFF8F6", bg2="FFDCD6", bg_angle=140, ink="4A0F0F", body="6B2B2B",
+          muted="A07070", accent="DC2626", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="4A0F0F",
+          pill_line="DC2626", latin="8A5656", line="DC2626", connector="curve", label="tag", deco="ribbon",
+          deco_color="F87171", deco_alpha=0.22, shadow="7F1D1D", shadow_alpha=0.20, lights="soft", light=True,
+          panel_shadow=0.16),
+    Style("gul", "Pushti gul", bg="FFF7FB", bg2="FBD9EA", bg_angle=120, ink="4A1035", body="6E3459",
+          muted="A57A92", accent="DB2777", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="4A1035",
+          pill_line="EC4899", latin="8E5D7A", line="EC4899", connector="curve", label="tag", deco="bubbles",
+          deco_color="F472B6", deco_alpha=0.20, shadow="831843", shadow_alpha=0.18, tone="pastel", lights="soft",
+          light=True, panel_shadow=0.16),
+    Style("binafsha", "Binafsha", bg="FAF8FF", bg2="E4DCFF", bg_angle=135, ink="2E1065", body="4C3A7A",
+          muted="8B7DB0", accent="7C3AED", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="2E1065",
+          pill_line="8B5CF6", latin="6E5E9A", line="8B5CF6", connector="curve", deco="arc", deco_color="A78BFA",
+          deco_alpha=0.22, shadow="4C1D95", shadow_alpha=0.18, lights="soft", light=True, panel_shadow=0.16),
+    Style("klassik", "Klassik", bg="FFFFFF", bg2="F4F1EA", bg_angle=90, ink="1B2A4A", body="3D4658",
+          muted="8A8F9C", accent="9A7B3F", panel="FFFFFF", panel_alpha=0.98, pill="FFFFFF", pill_ink="1B2A4A",
+          pill_line="1B2A4A", latin="6B7280", line="1B2A4A", connector="elbow", label="plain", head_font="Georgia",
+          body_font="Georgia", deco="frame2", deco_color="1B2A4A", deco_alpha=1.0, shadow="1B2A4A",
+          shadow_alpha=0.16, lights="soft", light=True, panel_shadow=0.12),
+    Style("mint", "Yalpiz", bg="F3FFFC", bg2="C9F5EA", bg_angle=135, ink="073B3A", body="285E5B",
+          muted="6E9894", accent="0D9488", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="073B3A",
+          pill_line="14B8A6", latin="4F7C78", line="14B8A6", connector="curve", deco="card", deco_color="2DD4BF",
+          deco_alpha=0.55, shadow="134E4A", shadow_alpha=0.18, lights="soft", light=True, panel_shadow=0.16),
+    Style("apelsin", "Apelsin", bg="FFFAF5", bg2="FFDDBF", bg_angle=150, ink="431407", body="6A3A22",
+          muted="A07C66", accent="EA580C", panel="FFFFFF", panel_alpha=0.97, pill="FFFFFF", pill_ink="431407",
+          pill_line="F97316", latin="8A6450", line="F97316", connector="elbow", label="tag", deco="waves",
+          deco_color="FB923C", deco_alpha=0.30, shadow="7C2D12", shadow_alpha=0.20, tone="warm", lights="warm",
+          light=True, panel_shadow=0.16),
+    # ── yorqin gradientli (oq matn)
+    Style("aurora", "Aurora", bg="5B21B6", bg2="DB2777", bg_angle=135, ink="FFFFFF", body="F7EAFF",
+          muted="E9C9F2", accent="FDE68A", panel="FFFFFF", panel_alpha=0.16, pill="FFFFFF", pill_ink="5B21B6",
+          pill_line="FFFFFF", latin="F3D9FF", line="FFFFFF", connector="curve", label="tag", deco="bubbles",
+          deco_color="FFFFFF", deco_alpha=0.16, shadow="2E0A5E", shadow_alpha=0.30, lights="soft",
+          panel_shadow=0.18),
+    Style("moviy", "Yorqin moviy", bg="0EA5E9", bg2="1D4ED8", bg_angle=135, ink="FFFFFF", body="E6F6FF",
+          muted="BFE6FB", accent="FDE047", panel="FFFFFF", panel_alpha=0.16, pill="FFFFFF", pill_ink="1D4ED8",
+          pill_line="FFFFFF", latin="D6EEFF", line="FFFFFF", connector="curve", label="tag", deco="waves",
+          deco_color="FFFFFF", deco_alpha=0.14, shadow="0B2A6B", shadow_alpha=0.30, lights="soft",
+          panel_shadow=0.18),
+    Style("tropik", "Tropik yashil", bg="10B981", bg2="0F766E", bg_angle=140, ink="FFFFFF", body="E7FBF3",
+          muted="BDEFD9", accent="FEF08A", panel="FFFFFF", panel_alpha=0.16, pill="FFFFFF", pill_ink="0F766E",
+          pill_line="FFFFFF", latin="D4F5E7", line="FFFFFF", connector="curve", label="tag", deco="corner",
+          deco_color="FFFFFF", deco_alpha=0.22, shadow="064E3B", shadow_alpha=0.30, lights="soft",
+          panel_shadow=0.18),
 ]}
-DEFAULT_STYLE = "klinik"
+DEFAULT_STYLE = "osmon"
 # Bot tugmalaridagi nomlar (o'zbekchasi — `Style.uz`).
 STYLE_NAMES = {
     "ru": {"klinik": "Клинический тёмный", "kobalt": "Кобальт", "atlas": "Атлас (книга)", "rentgen": "Рентген",
            "vitrina": "Музейная витрина", "laboratoriya": "Лаборатория", "zumrad": "Изумруд", "pastel": "Пастель",
-           "okean": "Океан", "grafit": "Графит", "oq": "Белый минимал", "shafaq": "Закат"},
+           "okean": "Океан", "grafit": "Графит", "oq": "Белый минимал", "shafaq": "Закат",
+           "osmon": "Небесно-голубой", "yashil": "Свежая зелень", "quyosh": "Солнечный жёлтый",
+           "marjon": "Коралловый красный", "gul": "Розовый цветок", "binafsha": "Фиолетовый", "klassik": "Классика",
+           "mint": "Мята", "apelsin": "Апельсин", "aurora": "Аврора", "moviy": "Ярко-синий",
+           "tropik": "Тропический зелёный", "tungi": "Ночной синий"},
     "en": {"klinik": "Clinical dark", "kobalt": "Cobalt", "atlas": "Atlas (book)", "rentgen": "X-ray",
            "vitrina": "Museum showcase", "laboratoriya": "Laboratory", "zumrad": "Emerald", "pastel": "Pastel",
-           "okean": "Ocean", "grafit": "Graphite", "oq": "White minimal", "shafaq": "Sunset"},
+           "okean": "Ocean", "grafit": "Graphite", "oq": "White minimal", "shafaq": "Sunset",
+           "osmon": "Sky blue", "yashil": "Fresh green", "quyosh": "Sunny yellow", "marjon": "Coral red",
+           "gul": "Pink blossom", "binafsha": "Violet", "klassik": "Classic", "mint": "Mint", "apelsin": "Orange",
+           "aurora": "Aurora", "moviy": "Bright blue", "tropik": "Tropical green", "tungi": "Night blue"},
     "kk": {"klinik": "Клиникалық қараңғы", "kobalt": "Кобальт", "atlas": "Атлас (кітап)", "rentgen": "Рентген",
            "vitrina": "Мұражай витринасы", "laboratoriya": "Зертхана", "zumrad": "Зүмірет", "pastel": "Пастель",
-           "okean": "Мұхит", "grafit": "Графит", "oq": "Ақ минимал", "shafaq": "Шапақ"},
+           "okean": "Мұхит", "grafit": "Графит", "oq": "Ақ минимал", "shafaq": "Шапақ",
+           "osmon": "Аспан көк", "yashil": "Жап-жасыл", "quyosh": "Күн сары", "marjon": "Маржан қызыл",
+           "gul": "Қызғылт гүл", "binafsha": "Күлгін", "klassik": "Классика", "mint": "Жалбыз", "apelsin": "Апельсин",
+           "aurora": "Аврора", "moviy": "Ашық көк", "tropik": "Тропикалық жасыл", "tungi": "Түнгі көк"},
 }
 STYLE_EMOJI = {"klinik": "🌌", "kobalt": "🔷", "atlas": "📖", "rentgen": "🩻", "vitrina": "🏛", "laboratoriya": "🧪",
-               "zumrad": "💚", "pastel": "🌸", "okean": "🌊", "grafit": "⚫", "oq": "⚪", "shafaq": "🌅"}
-STYLE_ORDER = ("kobalt", "atlas", "vitrina", "rentgen", "pastel", "laboratoriya", "klinik", "zumrad", "okean",
-               "grafit", "oq", "shafaq")
+               "zumrad": "💚", "pastel": "🌸", "okean": "🌊", "grafit": "⚫", "oq": "⚪", "shafaq": "🌅",
+               "osmon": "🩵", "yashil": "🌿", "quyosh": "☀️", "marjon": "❤️", "gul": "🌷", "binafsha": "💜",
+               "klassik": "🎩", "mint": "🍃", "apelsin": "🍊", "aurora": "🌈", "moviy": "💙", "tropik": "🌴"}
+# Qora/to'q fonli uslublar — mijozga taklif qilinmaydi (eski taqdimotlar uchun ta'rifi qoladi).
+DARK_STYLES = ("klinik", "rentgen", "vitrina", "zumrad", "okean", "grafit", "shafaq")
+# Tanlov tartibi (botda va saytda): faqat yorqin va ochiq uslublar; eng to'qi — ko'k.
+STYLE_ORDER = ("osmon", "yashil", "quyosh", "marjon", "gul", "binafsha", "klassik", "mint", "apelsin", "aurora",
+               "moviy", "tropik", "kobalt", "pastel", "atlas", "laboratoriya", "oq")
+# Mijoz uslub tanlamasa («avtomatik») — faqat shulardan: qora/to'q fonli taqdimot o'zi chiqmaydi.
+AUTO_STYLES = ("osmon", "yashil", "quyosh", "marjon", "gul", "binafsha", "klassik", "mint", "apelsin", "aurora",
+               "moviy", "tropik", "kobalt", "pastel", "atlas", "laboratoriya")
 
 
 def style_name(key: str, lang: str = "uz") -> str:
     if lang in STYLE_NAMES:
         return STYLE_NAMES[lang].get(key, key)
-    return STYLES[key].uz if key in STYLES else key
+    return STYLES[key].uz if key in STYLES else {"tungi": "Tungi ko'k"}.get(key, key)
 
 
 def style(key: Optional[str]) -> Style:
@@ -248,10 +326,33 @@ def _soft_edge(shape, inches: float) -> None:
     node.set("rad", str(int(Inches(inches))))
 
 
+def outer_shadow(shape, color: str, alpha: float, blur: float = 0.28, dist: float = 0.07) -> None:
+    """Pastga tushgan yumshoq soya (PowerPoint «Tashqi soya»). Bezak, karta va panellar uchun."""
+    sp = shape._element.spPr
+    eff = sp.find(qn("a:effectLst"))
+    if eff is None:
+        eff = etree.SubElement(sp, qn("a:effectLst"))
+    node = etree.Element(qn("a:outerShdw"))
+    node.set("blurRad", str(int(Inches(blur))))
+    node.set("dist", str(int(Inches(dist))))
+    node.set("dir", "5400000")
+    node.set("algn", "t")
+    node.set("rotWithShape", "0")
+    clr = etree.SubElement(node, qn("a:srgbClr"))
+    clr.set("val", color.lstrip("#").upper())
+    etree.SubElement(clr, qn("a:alpha")).set("val", str(int(max(0.0, min(1.0, alpha)) * 100000)))
+    soft = eff.find(qn("a:softEdge"))                 # sxema tartibi: outerShdw softEdge dan oldin
+    if soft is not None:
+        soft.addprevious(node)
+    else:
+        eff.append(node)
+
+
 def shape(slide, name: str, kind, x, y, w, h, color: str, *, alpha: float = 1.0, rotation: float = 0.0,
           soft: float = 0.0, line: Optional[str] = None, line_pt: float = 0.0, round_: Optional[float] = None,
-          fill: bool = True):
-    """Oddiy shakl (Morph uchun nomi `name`). kind — MSO_SHAPE qiymati."""
+          fill: bool = True, shadow: Optional[Tuple[str, float]] = None):
+    """Oddiy shakl (Morph uchun nomi `name`). kind — MSO_SHAPE qiymati. shadow — (rang, shaffoflik): ostidagi
+    yumshoq soya (shakl sahifadan "ko'tarilib" turadi)."""
     sp = slide.shapes.add_shape(kind, Inches(x), Inches(y), Inches(max(w, 0.01)), Inches(max(h, 0.01)))
     sp.name = name
     if round_ is not None and len(sp.adjustments):
@@ -270,6 +371,8 @@ def shape(slide, name: str, kind, x, y, w, h, color: str, *, alpha: float = 1.0,
     sp.shadow.inherit = False
     if rotation:
         sp.rotation = rotation
+    if shadow and shadow[1] > 0:
+        outer_shadow(sp, shadow[0], shadow[1])
     if soft:
         _soft_edge(sp, soft)
     if sp.has_text_frame:
@@ -508,8 +611,107 @@ def deco_specs(st: Style, lay: Layout, variant: int, model_box: Tuple[float, flo
             x, y = (r.uniform(0.2, W - 0.2), r.choice((r.uniform(0.15, 0.45), r.uniform(H - 0.4, H - 0.15)))) if k % 2 \
                 else (r.choice((r.uniform(0.15, 0.45), r.uniform(W - 0.45, W - 0.15))), r.uniform(0.3, H - 0.3))
             out.append(dict(kind=MSO_SHAPE.OVAL, x=x, y=y, w=s, h=s, color=st.accent, alpha=r.uniform(0.55, 0.95)))
+    elif st.deco in ("bubbles", "waves", "corner", "ribbon", "arc", "card", "frame2"):
+        out.extend(_bright_deco(st, r, model_box))
+    if not st.light and st.key not in DARK_STYLES:
+        # Rangli (ko'k, binafsha, yashil) fonda model ortida yorug' nur — ko'k sayyora ham fondan ajralib turadi.
+        d = max(model_box[2] - model_box[0], model_box[3] - model_box[1]) * 1.15 + 0.8
+        out.insert(0, dict(kind=MSO_SHAPE.OVAL, x=cx - d / 2, y=cy - d / 2, w=d, h=d, color="FFFFFF", alpha=0.36,
+                           soft=0.9, fit="halo"))
     for k, spec in enumerate(out):
         spec["name"] = f"!!deco_{k}"
+    return out
+
+
+def _bright_deco(st: Style, r: random.Random, model_box: Tuple[float, float, float, float]) -> List[dict]:
+    """Yorqin uslublar bezaklari: pufakchalar, to'lqinlar, burchak shakllari, kamar, yoy, soyali karta, ramka.
+
+    Kuchli rangli shakllar slayd chetlarida yoki 3D model ortida turadi — matn (odatda chapda va yuqorida),
+    sahifa raqami (chap past, o'ng yuqori) ustiga tushmaydi. Shakllar soni har slaydda bir xil (Morph suradi)."""
+    left, top, right, bottom = model_box
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    size = max(right - left, bottom - top)
+    c, a, acc = st.deco_color, st.deco_alpha, st.accent
+    sh = (st.shadow, 0.22 if st.light else 0.30)
+    out: List[dict] = []
+    if st.deco == "bubbles":          # model ortida katta yumshoq doira + chetlarda soyali pufakchalar
+        d = size * 1.05 + 1.2
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=cx - d / 2 + r.uniform(-0.4, 0.4), y=cy - d / 2 + r.uniform(-0.3, 0.3),
+                        w=d, h=d, color=c, alpha=a))
+        spots = [(r.uniform(W - 1.9, W - 0.9), r.uniform(H - 1.9, H - 1.1), r.uniform(0.7, 1.1)),
+                 (r.uniform(W - 3.6, W - 2.6), r.uniform(-0.35, 0.05), r.uniform(0.35, 0.55)),
+                 (r.uniform(-0.6, -0.2), r.uniform(H - 1.6, H - 0.9), r.uniform(1.1, 1.5))]
+        for k, (x, y, s_) in enumerate(spots):
+            out.append(dict(kind=MSO_SHAPE.OVAL, x=x, y=y, w=s_, h=s_, color=c if k != 1 else acc,
+                            alpha=min(0.95, a * 3.2) if k != 1 else 0.9, shadow=sh))
+        ring = r.uniform(1.5, 2.2)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=cx + d * 0.25, y=cy - d * 0.55, w=ring, h=ring, color=c,
+                        fill=False, line=c, line_pt=2.25))
+    elif st.deco == "waves":          # pastki o'ng chetda qatlamli to'lqinlar va nuqta panjara
+        w1 = r.uniform(9.0, 11.0)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=W - w1 + r.uniform(0.8, 2.0), y=H - 1.05 + r.uniform(-0.1, 0.1),
+                        w=w1, h=2.6, color=c, alpha=a, rotation=r.uniform(-4, -1)))
+        w2 = r.uniform(7.0, 8.5)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=W - w2 + r.uniform(1.2, 2.4), y=H - 0.62 + r.uniform(-0.06, 0.06),
+                        w=w2, h=2.2, color=c, alpha=min(0.95, a * 2.2), rotation=r.uniform(-6, -2), shadow=sh))
+        gx, gy = W - 0.95, r.uniform(2.0, 2.8)
+        for k in range(8):
+            out.append(dict(kind=MSO_SHAPE.OVAL, x=gx + (k % 2) * 0.32, y=gy + (k // 2) * 0.32, w=0.09, h=0.09,
+                            color=acc, alpha=0.55))
+    elif st.deco == "corner":         # pastki o'ng burchakda romblar, chap chetda urg'u chizig'i
+        s1 = r.uniform(2.6, 3.2)
+        out.append(dict(kind=MSO_SHAPE.DIAMOND, x=W - s1 * 0.55, y=H - s1 * 0.55, w=s1, h=s1, color=c,
+                        alpha=a, shadow=sh))
+        s2 = s1 * 1.55
+        out.append(dict(kind=MSO_SHAPE.DIAMOND, x=W - s2 * 0.62, y=H - s2 * 0.5, w=s2, h=s2, color=c,
+                        alpha=a * 0.28))
+        s3 = r.uniform(1.0, 1.4)
+        out.append(dict(kind=MSO_SHAPE.DIAMOND, x=W - s1 * 0.55 - s3 * 0.9, y=H - s3 * 0.85, w=s3, h=s3,
+                        color=c, fill=False, line=acc if st.light else c, line_pt=2.0))
+        out.append(dict(kind=MSO_SHAPE.RECTANGLE, x=0, y=r.uniform(0.55, 0.85), w=0.14, h=r.uniform(1.1, 1.6),
+                        color=acc))
+    elif st.deco == "ribbon":         # model ortidan o'tadigan qiya kamar va ingichka yo'l
+        angle = r.choice((-22, -18, -26))
+        out.append(dict(kind=MSO_SHAPE.RECTANGLE, x=cx - 1.9 + r.uniform(-0.4, 0.4), y=-3.0, w=3.8, h=H + 6, color=c,
+                        alpha=a, rotation=angle))
+        out.append(dict(kind=MSO_SHAPE.RECTANGLE, x=cx + 2.2 + r.uniform(-0.2, 0.3), y=-3.0, w=1.1, h=H + 6,
+                        color=c, alpha=a * 0.6, rotation=angle))
+        d = r.uniform(0.7, 1.0)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=W - d - r.uniform(0.3, 0.7), y=H - d - r.uniform(0.25, 0.5), w=d, h=d,
+                        color=acc, alpha=0.9, shadow=sh))
+    elif st.deco == "arc":            # model atrofida qalin halqa, ichida yumshoq doira, halqada nuqta
+        d = size * 1.1 + 1.0
+        x, y = cx - d / 2 + r.uniform(-0.3, 0.3), cy - d / 2 + r.uniform(-0.3, 0.3)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=x + 0.35, y=y + 0.35, w=d - 0.7, h=d - 0.7, color=c, alpha=a))
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=x, y=y, w=d, h=d, color=c, fill=False, line=c, line_pt=5.0))
+        ang = r.uniform(-2.4, -0.6)
+        dot = 0.42
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=x + d / 2 + d / 2 * math.cos(ang) - dot / 2,
+                        y=y + d / 2 + d / 2 * math.sin(ang) - dot / 2, w=dot, h=dot, color=acc, shadow=sh))
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=r.uniform(-1.4, -0.9), y=r.uniform(-1.4, -0.9), w=2.6, h=2.6,
+                        color=c, alpha=a * 1.4))
+    elif st.deco == "card":           # model ortida oq karta (soyali), burchagida rangli doiralar
+        pad = 0.3
+        x0, y0 = max(0.35, left - pad), max(0.35, top - pad)
+        x1, y1 = min(W - 0.35, right + pad), min(H - 0.35, bottom + pad)
+        out.append(dict(kind=MSO_SHAPE.ROUNDED_RECTANGLE, x=x0, y=y0, w=max(1.0, x1 - x0), h=max(1.0, y1 - y0),
+                        color="FFFFFF", alpha=0.92, round=0.08, shadow=(st.shadow, 0.20), fit="model"))
+        d = r.uniform(1.1, 1.5)
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=x1 - d * 0.55, y=y0 - d * 0.45, w=d, h=d, color=c, alpha=a))
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=x1 - d * 0.1, y=y0 + d * 0.3, w=d * 0.35, h=d * 0.35, color=acc,
+                        alpha=0.9))
+        out.append(dict(kind=MSO_SHAPE.OVAL, x=r.uniform(-1.0, -0.6), y=H - r.uniform(1.2, 1.6), w=2.2, h=2.2,
+                        color=c, alpha=a * 0.6))
+    elif st.deco == "frame2":         # klassik: qo'sh ramka, yuqorida va pastda kichik romb
+        inset = 0.3
+        out.append(dict(kind=MSO_SHAPE.RECTANGLE, x=inset, y=inset, w=W - 2 * inset, h=H - 2 * inset, color=c,
+                        fill=False, line=c, line_pt=1.5))
+        out.append(dict(kind=MSO_SHAPE.RECTANGLE, x=inset + 0.09, y=inset + 0.09, w=W - 2 * inset - 0.18,
+                        h=H - 2 * inset - 0.18, color=c, fill=False, line=acc, line_pt=0.6))
+        out.append(dict(kind=MSO_SHAPE.DIAMOND, x=W / 2 - 0.1 + r.uniform(-3.5, 3.5), y=inset - 0.1, w=0.2, h=0.2,
+                        color=acc))
+        out.append(dict(kind=MSO_SHAPE.DIAMOND, x=W / 2 - 0.1 + r.uniform(-3.5, 3.5), y=H - inset - 0.1, w=0.2,
+                        h=0.2, color=acc))
     return out
 
 
@@ -518,8 +720,126 @@ def draw_deco(slide, specs: List[dict]) -> List:
     for s in specs:
         shapes.append(shape(slide, s["name"], s["kind"], s["x"], s["y"], s["w"], s["h"], s["color"],
                             alpha=s.get("alpha", 1.0), rotation=s.get("rotation", 0.0), soft=s.get("soft", 0.0),
-                            line=s.get("line"), line_pt=s.get("line_pt", 0.0), fill=s.get("fill", True)))
+                            line=s.get("line"), line_pt=s.get("line_pt", 0.0), fill=s.get("fill", True),
+                            round_=s.get("round"), shadow=s.get("shadow")))
+        if s.get("fit"):
+            shapes[-1]._element.nvSpPr.cNvPr.set("descr", "fit-" + s["fit"])
     return shapes
+
+
+def _deco_strong(sp) -> bool:
+    """Ko'zga tashlanadigan bezak: kontur (halqa, romb) yoki deyarli to'liq rangli kichik/o'rta shakl.
+    Katta shaffof dog'lar va slayd bo'yi ramkalar matn ostida qolsa ham o'qishga xalaqit bermaydi."""
+    w, h = sp.width / 914400, sp.height / 914400
+    if w > 6.0 or h > 6.0:
+        return False
+    sppr = sp._element.spPr
+    ln = sppr.find(qn("a:ln"))
+    if ln is not None and ln.find(qn("a:solidFill")) is not None and sppr.find(qn("a:noFill")) is not None:
+        return True
+    fill = sppr.find(qn("a:solidFill"))
+    if fill is None or not len(fill):
+        return False
+    a = fill[0].find(qn("a:alpha"))
+    return (int(a.get("val")) / 100000 if a is not None else 1.0) >= 0.45
+
+
+def _box_of(sp) -> Tuple[float, float, float, float]:
+    x, y = sp.left / 914400, sp.top / 914400
+    return x, y, x + sp.width / 914400, y + sp.height / 914400
+
+
+def _model_frames(slide) -> List[List[float]]:
+    out = []
+    for c in slide.shapes._spTree.iter(qn("p:cNvPr")):
+        if not (c.get("name") or "").startswith(("!!m_", "!!m3d_")):
+            continue
+        frame = c.getparent().getparent()
+        off, ext = frame.find(".//" + qn("a:off")), frame.find(".//" + qn("a:ext"))
+        if off is None or ext is None:
+            continue
+        out.append([int(off.get("x")) / 914400, int(off.get("y")) / 914400, int(ext.get("cx")) / 914400,
+                    int(ext.get("cy")) / 914400])
+    return out
+
+
+def fit_card(slide) -> None:
+    """Modelga bog'liq bezaklar slayddagi haqiqiy 3D model joyiga moslanadi (kompozitsiya bergan taxminiy joy
+    emas): «karta» (oq soyali karta) — eng katta model ortiga; «nur» (rangli fonda) — hamma modellar ortiga.
+    Modelsiz slaydda ular slayd tashqarisiga chiqadi (nomi qoladi — Morph buzilmaydi)."""
+    marked = [(sp, sp._element.nvSpPr.cNvPr.get("descr")) for sp in slide.shapes
+              if (sp.name or "").startswith("!!deco_") and sp._element.nvSpPr.cNvPr.get("descr")]
+    if not marked:
+        return
+    frames = _model_frames(slide)
+    for sp, kind in marked:
+        if not frames:
+            sp.left = int(Inches(W + 1.0))
+            continue
+        if kind == "fit-model":
+            x, y, w, h = max(frames, key=lambda b: b[2] * b[3])
+            x0, y0 = max(0.35, x + w * 0.10), max(0.35, y + h * 0.10)      # ramkaning ko'rinadigan qismi
+            x1, y1 = min(W - 0.35, x + w * 0.90), min(H - 0.35, y + h * 0.90)
+            x1, y1 = max(x1, x0 + 1.0), max(y1, y0 + 1.0)
+        else:                                                              # fit-halo: hamma modellar ortida
+            x0 = min(b[0] + b[2] * 0.08 for b in frames)
+            y0 = min(b[1] + b[3] * 0.08 for b in frames)
+            x1 = max(b[0] + b[2] * 0.92 for b in frames)
+            y1 = max(b[1] + b[3] * 0.92 for b in frames)
+        sp.left, sp.top = int(Inches(x0)), int(Inches(y0))
+        sp.width, sp.height = int(Inches(x1 - x0)), int(Inches(y1 - y0))
+
+
+def clear_text(slide, margin: float = 0.12) -> int:
+    """Matn (sarlavha, matn, raqam, yozuv) ustiga tushgan ko'zga tashlanadigan bezakni eng yaqin chetga suradi —
+    shakl qisman slayd tashqarisiga chiqadi. Joy topilmasa — butunlay tashqariga (nomi qoladi: Morph buzilmaydi).
+    Qaytaradi: surilgan bezaklar soni."""
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    fit_card(slide)
+
+    texts = []
+    for sp in slide.shapes:
+        name = sp.name or ""
+        if name.startswith("!!deco_") or name in ("!!shadow", "!!accent") or not getattr(sp, "has_text_frame", False):
+            continue
+        if sp.text_frame.text.strip():
+            pass
+        elif sp.shape_type != MSO_SHAPE_TYPE.AUTO_SHAPE or sp.fill.type is None:  # bo'sh kartochka/panel ham to'siq
+            continue
+        x0, y0, x1, y1 = _box_of(sp)
+        if x1 <= 0 or x0 >= W:                    # slayd tashqarisida kutib turgan panel
+            continue
+        texts.append((x0 - margin, y0 - margin, x1 + margin, y1 + margin))
+    hit = lambda b: any(b[0] < t[2] and t[0] < b[2] and b[1] < t[3] and t[1] < b[3] for t in texts)  # noqa: E731
+    moved = 0
+    for sp in slide.shapes:
+        if not (sp.name or "").startswith("!!deco_") or not _deco_strong(sp):
+            continue
+        if sp._element.nvSpPr.cNvPr.get("descr"):     # model ortidagi karta/nur — model bilan turadi
+            continue
+        box = _box_of(sp)
+        if not texts or not hit(box):
+            continue
+        w, h = box[2] - box[0], box[3] - box[1]
+        best = None
+        for t in texts:                           # har matn qutisidan to'rt tomonga surib ko'riladi
+            for dx, dy in ((t[2] - box[0], 0), (t[0] - box[2], 0), (0, t[3] - box[1]), (0, t[1] - box[3])):
+                nb = (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)
+                vis_w = min(nb[2], W) - max(nb[0], 0)
+                vis_h = min(nb[3], H) - max(nb[1], 0)
+                if vis_w < min(w, 0.25) or vis_h < min(h, 0.25) or hit(nb):
+                    continue
+                cost = abs(dx) + abs(dy)
+                if best is None or cost < best[0]:
+                    best = (cost, dx, dy)
+        if best is None:
+            sp.left = int(Inches(W + 1.0))         # ko'rinmaydi, lekin Morph uchun nomi joyida
+        else:
+            sp.left = int(sp.left + Inches(best[1]))
+            sp.top = int(sp.top + Inches(best[2]))
+        moved += 1
+    return moved
 
 
 def ground_shadow(slide, st: Style, model_box: Tuple[float, float, float, float]):

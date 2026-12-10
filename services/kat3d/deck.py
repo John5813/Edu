@@ -330,7 +330,8 @@ def _number(ctx: Ctx, slide, index: int) -> None:
 def _panel(ctx: Ctx, slide, name: str, x, y, w, h):
     st = ctx.st
     return design.shape(slide, name, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, st.panel,
-                        alpha=st.panel_alpha, round_=0.07)
+                        alpha=st.panel_alpha, round_=0.07,
+                        shadow=(st.shadow, st.panel_shadow) if st.panel_shadow else None)
 
 
 def _decorate(ctx: Ctx, slide, index: int, box) -> None:
@@ -1097,7 +1098,7 @@ LAYOUT_FN = {"muqova": _muqova, "chap": lambda c, sl, s, i: _side(c, sl, s, i, T
 
 
 def build(plan: dict, out_path: str, credits: bool = True) -> str:
-    st = STYLES.get(plan.get("style") or "") or STYLES["vitrina"]
+    st = STYLES.get(plan.get("style") or "") or STYLES["osmon"]
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     blank = prs.slide_layouts[6]
@@ -1108,6 +1109,7 @@ def build(plan: dict, out_path: str, credits: bool = True) -> str:
         slides.append(slide)
         ctx.cur = i
         steps = LAYOUT_FN.get(s["layout"], LAYOUT_FN["chap"])(ctx, slide, s, i)
+        design.clear_text(slide)                   # halqa/nuqta/romb matn ustiga tushmasin
         add_morph(slide, MORPH_MS)
         if steps:
             add_entrances(slide, steps)

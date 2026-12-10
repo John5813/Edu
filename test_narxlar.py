@@ -80,7 +80,7 @@ need = {
 }
 for name, value in need.items():
     check(f"narxlarda bor: {name} — {value}", value in text)
-for word in ("Toza", "Jurnal", "Qorong'u", "Tungi ko'k", "Rentgen", "Klassik", "Infografik", "Tezis", "Test yaratish"):
+for word in ("Toza", "Jurnal", "Qorong'u", "Tungi ko'k", "Osmon ko'k", "Klassik", "Infografik", "Tezis", "Test yaratish"):
     check(f"narxlarda bor: {word}", word in text)
 
 check("3D taqdimot Pro: varog'i 1 500 so'm, aralash 40% arzon",

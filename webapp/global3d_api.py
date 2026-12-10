@@ -114,6 +114,20 @@ async def _user_info(telegram_id: int) -> Dict:
             "telegram": not web_accounts.is_web_only(telegram_id), "free": free}
 
 
+def _themes() -> list:
+    """Dizayn uslublari (tanlov uchun): faqat yorqin/ochiq fonlilar. Rasm — namuna muqova."""
+    from services.kat3d import uslub
+    from services.med3d import design
+
+    out = []
+    for key in uslub.ORDER:
+        st = uslub.STYLES[key]
+        names = {lang: design.style_name(key, lang) for lang in ("en", "ru", "kk", "uz")}
+        out.append({"key": key, "name": names, "bg": st.bg, "bg2": st.bg2 or st.bg,
+                    "accent": st.accent, "img": f"/static/g3d/themes/{key}.jpg"})
+    return out
+
+
 async def config_(request: web.Request) -> web.Response:
     import services.global3d as g3d
     from webapp import account_api
@@ -133,7 +147,8 @@ async def config_(request: web.Request) -> web.Response:
                               "languages": [{"key": english, "label": own} for english, own in world_language.COMMON],
                               "sizes": list(g3d.NEW_SIZES), "cards": g3d.cards(), "owner": g3d.owner(),
                               "google": account_api.google_enabled(), "bot": webapp.BOT_USERNAME or "",
-                              "max_mb": g3d.MAX_BYTES // (1024 * 1024), "max_slides": g3d.MAX_SLIDES},
+                              "max_mb": g3d.MAX_BYTES // (1024 * 1024), "max_slides": g3d.MAX_SLIDES,
+                              "themes": _themes()},
                              headers={"Cache-Control": "no-store"})
 
 
@@ -470,7 +485,8 @@ async def new_create(request: web.Request) -> web.Response:
                                  " ".join(str(data.get("preferences") or "").split())[:1000],
                                  " ".join(str(data.get("author") or "").split())[:80],
                                  group=" ".join(str(data.get("group") or "").split())[:60],
-                                 university=" ".join(str(data.get("university") or "").split())[:120])
+                                 university=" ".join(str(data.get("university") or "").split())[:120],
+                                 style=str(data.get("style") or "")[:20], volume=str(data.get("volume") or "")[:8])
     await store.add_upload(telegram_id, project, topic[:80])
     try:
         result = await orders.place(telegram_id, {"upload": project})

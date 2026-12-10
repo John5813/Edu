@@ -65,6 +65,7 @@
     style: 'toza', volume: 'kam', count: 10, author: '', prefs: '', size: '', extras: [], pstyle: 'murakkab', trial: false,
     univ: '', fac: '', grp: '', theme: '', photos: 'mix', template: '', plan: false, icons: true, anim: false, thanks: '',
     models: [],                       // 3D: mijoz o'zi tanlagan modellar [{id, name}] — reja shular atrofida tuziladi
+    style3d: '', vol3d: 'orta',       // 3D: dizayn uslubi ('' — avtomatik) va matn hajmi (kam / orta / kop)
     suggest: {language: '', theme: null}};
 
   const kindOf = (k) => catalog && catalog.kinds.find((x) => x.key === k);
@@ -185,6 +186,12 @@
         `<div class="st-chips ex3d" id="ex3d">${o.examples.map((t) => `<button type="button" class="chip sm" data-t="${E.esc(t)}">${E.esc(t)}</button>`).join('')}</div>`);
       html += section('Slaydlar soni', '', chipRow('st-size', o.sizes.map((z) => ({key: z.key, label: z.label, small: E.fmt(z.price)})), S.size));
       html += section('Til', '', chipRow('st-lang', langs, S.lang));
+      html += section('Matn hajmi', '', chipRow('st-3dvol', (o.volumes || []).map((v) => ({key: v.key, label: v.label, small: v.note})), S.vol3d));
+      const th3 = o.themes || [];
+      if (S.style3d && !th3.some((t) => t.key === S.style3d)) S.style3d = '';
+      html += section('Dizayn', `<span id="t3-name">${E.esc(S.style3d ? (th3.find((t) => t.key === S.style3d) || {}).label || '' : 'Avtomatik')}</span>`,
+        `<div class="st-tpls st-3dth" id="t3d"><button type="button" class="st-tpl st-3dauto${S.style3d ? '' : ' on'}" data-k="" title="Avtomatik"><span>✨<b>Avtomatik</b></span></button>${th3.map((t) =>
+          `<button type="button" class="st-tpl${t.key === S.style3d ? ' on' : ''}" data-k="${E.esc(t.key)}" title="${E.esc(t.label)}"><img src="${E.esc(t.img)}" alt="" loading="lazy"><small>${E.esc(t.label)}</small></button>`).join('')}</div>`);
       html += section('Ism-familiya', '(taqdimotning muqovasiga yoziladi)', `<input class="fld" id="author" maxlength="80" placeholder="Ism Familiya" value="${E.esc(S.author)}">`);
       html += section('AI ga taqdimot qanday bo‘lishini tushuntiring', '(ixtiyoriy)', `<textarea class="fld" id="prefs" rows="2" maxlength="1000" placeholder="Auditoriya, maqsad, ohang, misollar yoki alohida talablarni erkin yozing.">${E.esc(S.prefs)}</textarea>`);
     } else if (classic()) {
@@ -498,6 +505,12 @@
       document.querySelectorAll('#tpls .st-tpl').forEach((x) => x.classList.toggle('on', x === b)); tplPreview(); summary(); save();
     };
     oneOf('st-plan', (v) => { S.plan = v === '1'; save(); });
+    oneOf('st-3dvol', (v) => { S.vol3d = v; save(); });
+    if ($('t3d')) $('t3d').onclick = (e) => {
+      const b = e.target.closest('.st-tpl'); if (!b) return; S.style3d = b.dataset.k;
+      document.querySelectorAll('#t3d .st-tpl').forEach((x) => x.classList.toggle('on', x === b));
+      $('t3-name').textContent = S.style3d ? b.title : 'Avtomatik'; save();
+    };
     oneOf('st-anim', (v) => { S.anim = v === '1'; save(); });
     oneOf('st-icons', (v) => { S.icons = v === '1'; save(); });
     if ($('c-minus')) {
@@ -694,7 +707,8 @@
       else Object.assign(p, {theme: S.theme, photos: S.photos, text_anim: !!(catalog.text_anim && S.anim),
         thanks: catalog.thanks ? S.thanks : ''});
     } else if (threeD()) {
-      Object.assign(p, {slide_count: parseInt(S.size, 10) || 8, preferences: prefsForAi(S.prefs.trim())});
+      Object.assign(p, {slide_count: parseInt(S.size, 10) || 8, preferences: prefsForAi(S.prefs.trim()), style: S.style3d,
+        volume: S.vol3d});
       if (S.models.length >= 2) p.models = S.models.map((m) => m.id);
     } else if (classic()) {
       Object.assign(p, {slide_count: parseInt(S.size, 10) || 10, template: S.template, plan_slide: !!S.plan,
