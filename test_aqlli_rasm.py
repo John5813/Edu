@@ -65,11 +65,14 @@ async def main():
     check("oddiy rasmlar: Juggernaut", await ts.chosen_image_model("presentation") == JUG
           and await ts.chosen_image_model("premium") == JUG and await ts.chosen_image_model("docs") == JUG)
     check("odam/bemor sahnalari: Qwen Image", await ts.chosen_image_model("human_action") == QWEN)
-    check("anatomiya: Gemini 3.1 Flash Image", await ts.chosen_image_model("medical_anatomy") == GEM)
+    check("anatomiya: Qwen Image (Gemini faqat qo'lda)", await ts.chosen_image_model("medical_anatomy") == QWEN)
     check("aqlli tanlash yoqilgan", await ts.routing_on())
     chain = await ts.routed_chain("presentation", "medical_anatomy")
-    check("anatomiya zanjiri: Gemini → Qwen → Juggernaut", chain[:3] == [GEM, QWEN, JUG], chain)
-    check("odam sahnasi zanjiri: Qwen → Juggernaut", (await ts.routed_chain("premium", "human_action"))[:2] == [QWEN, JUG])
+    F2DEV = "black-forest-labs/FLUX.2-dev"
+    check("anatomiya zanjiri: Qwen → FLUX.2 Dev (Gemini va Juggernaut yo'q)", chain == [QWEN, F2DEV], chain)
+    check("odam sahnasi zanjiri: Qwen → FLUX.2 Dev", (await ts.routed_chain("premium", "human_action")) == [QWEN, F2DEV])
+    check("oddiy taqdimot zanjiri: Juggernaut → FLUX.2 Dev → Qwen (FLUX.2 Pro yo'q)",
+          (await ts.routed_chain("presentation", "general")) == [JUG, F2DEV, QWEN])
     check("oddiy zanjir: Juggernaut boshida", (await ts.routed_chain("docs", "general"))[0] == JUG)
 
     print("2) Admin panel")
@@ -78,7 +81,7 @@ async def main():
           and "img_model_target_medical_anatomy" in buttons(keyboard), buttons(keyboard))
     check("yoqish/o'chirish tugmasi", "img_routing_toggle" in buttons(keyboard))
     text = await admin._ai_settings_text(db)
-    check("matnda toifa modellari va holat", "Qwen Image" in text and "Gemini 3.1 Flash Image" in text
+    check("matnda toifa modellari va holat", "Qwen Image" in text
           and "Aqlli tanlash" in text and "yoqilgan" in text, text)
 
     cb = Callback("img_routing_toggle")
@@ -94,8 +97,10 @@ async def main():
 
     cb = Callback("img_model_target_medical_anatomy")
     await admin.image_model_target(cb, db)
-    check("anatomiya modeli ro'yxati ochiladi", cb.message.edits and "Gemini 3.1" in cb.message.edits[-1][0]
-          and "select_img_model_medical_anatomy_nano_banana2" in buttons(cb.message.edits[-1][1]), cb.message.edits)
+    check("anatomiya modeli ro'yxati ochiladi (Gemini qo'lda tanlanadi), zaxira — haqiqiy zanjir",
+          cb.message.edits and "Qwen Image" in cb.message.edits[-1][0]
+          and "Qwen Image → FLUX.2 Dev" in cb.message.edits[-1][0] and "FLUX.2 Pro" not in cb.message.edits[-1][0]
+          and "select_img_model_medical_anatomy_nano_banana2" in buttons(cb.message.edits[-1][1]), cb.message.edits[-1][0])
 
     real_list = ts.list_account_image_models
     ts.list_account_image_models = lambda: {m["id"].lower() for m in config.IMAGE_MODELS.values()}

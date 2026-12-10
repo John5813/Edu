@@ -135,15 +135,19 @@ def is_medical(*texts: str) -> bool:
     return any(t and _MEDICAL_RE.search(t) for t in texts)
 
 
-def image_price(model_id: str) -> Optional[float]:
-    """Bitta rasm narxi ($) — `config.IMAGE_MODELS` dagi «~$0.03» yozuvidan; ro'yxatda yo'q model — None."""
-    from config import IMAGE_MODELS
-
-    for info in IMAGE_MODELS.values():
-        if info["id"] == model_id:
-            found = re.search(r"\d+(?:\.\d+)?", info.get("price", ""))
-            return float(found.group()) if found else None
-    return None
+def image_price(model_id: str, aspect: str = "") -> Optional[float]:
+    """Bitta rasm narxi ($). Piksel bo'yicha olinadigan model (`usd_per_mp`, masalan Qwen) — shu nisbatda
+    so'raladigan o'lchamga qarab; qolganlari — `config.IMAGE_MODELS` dagi «~$0.03» yozuvidan. Ro'yxatda yo'q — None."""
+    info = _catalog_entry(model_id)
+    if not info:
+        return None
+    per_mp = info.get("usd_per_mp")
+    if per_mp:
+        sizes = info.get("sizes") or {}
+        w, h = sizes.get(aspect or "") or sizes.get("16:9") or (1024, 1024)
+        return round(max(float(info.get("usd_min") or 0.0), float(per_mp) * w * h / 1e6), 5)
+    found = re.search(r"\d+(?:\.\d+)?", info.get("price", ""))
+    return float(found.group(0)) if found else None
 
 
 def medical_step(chosen: str) -> str:
@@ -182,6 +186,9 @@ IMAGE_CATEGORIES = ("general", "human_action", "medical_anatomy")
 ROUTE_TARGETS = ("human_action", "medical_anatomy")
 # Toifa bo'yicha model faqat shu xizmatlarda almashtiriladi (3D xizmatlar o'z modellarida qoladi).
 ROUTED_SERVICES = ("docs", "presentation", "premium")
+# Taqdimot rasmlari (klassik — "presentation", zamonaviy va infografik — "premium"): yagona prompt qoidalari
+# (`services/image_prompt_rules.py`). Hujjatlar ("docs") va 3D xizmatlar eski yo'lida.
+DECK_SERVICES = ("presentation", "premium")
 
 # Har doim anatomiya: ichki tuzilish, organ tizimlari, hujayra, jarrohlik.
 _ANATOMY_STRONG = re.compile(
@@ -302,17 +309,16 @@ async def routing_on() -> bool:
 
 
 async def routed_chain(target: str, category: str) -> list:
-    """Toifa uchun model zanjiri: toifa modeli, keyin xizmatning o'z modeli va arzon zaxiralar (qimmatlari yo'q)."""
-    from config import MEDICAL_PRICE_CAP
+    """Toifa uchun model zanjiri. Odam/anatomiya: toifa modeli (sukut — Qwen kichik o'lchamda), keyin faqat
+    `IMAGE_ROUTE_FALLBACKS` (FLUX.2 Dev). Juggernaut (odam tanasini chalkashtiradi) va qimmat FLUX.2 Pro bu zanjirda
+    yo'q. Oddiy toifa — xizmatning o'z zanjiri."""
+    from config import IMAGE_ROUTE_FALLBACKS
 
-    chain = await image_model_chain(target)
     if category not in ROUTE_TARGETS:
-        return chain
+        return await image_model_chain(target)
     first = await chosen_image_model(category)
-    extra = ["Qwen/Qwen-Image"] if category == "medical_anatomy" else []
-    cheap = [m for m in [*extra, await chosen_image_model(target), *chain]
-             if (image_price(m) or MEDICAL_PRICE_CAP) < MEDICAL_PRICE_CAP]
-    out = list(dict.fromkeys(m for m in [first, *cheap] if m))
+    extra = ["Qwen/Qwen-Image"] if first != "Qwen/Qwen-Image" else []
+    out = list(dict.fromkeys(m for m in [first, *extra, *IMAGE_ROUTE_FALLBACKS] if m))
     now = time.monotonic()
     alive = [m for m in out if _unavailable.get(m, 0) <= now]
     return alive + [m for m in out if m not in alive]
@@ -389,29 +395,26 @@ class TogetherImageService:
         """Generate a context-aware English image prompt using topic + slide title."""
         return (await self.image_prompt_and_category(topic, slide_title))[0]
 
-    async def image_prompt_and_category(self, topic: str, slide_title: str) -> tuple:
+    async def image_prompt_and_category(self, topic: str, slide_title: str, style: str = "") -> tuple:
         """Slayd uchun inglizcha rasm prompti va rasm toifasi: (image_prompt, image_category).
 
         AI JSON qaytaradi: {"image_category": "general|human_action|medical_anatomy", "image_prompt": "..."}.
-        JSON buzilsa — butun javob prompt, toifa esa promptdan aniqlanadi."""
-        medical_rule = _MEDICAL_PROMPT_RULE if is_medical(topic, slide_title) else ""
+        JSON buzilsa — butun javob prompt, toifa esa promptdan aniqlanadi. Qoidalar zamonaviy taqdimotdagi
+        `data-prompt` bilan bir xil (`image_prompt_rules.WRITER_RULES`); `style` — taqdimotning yagona uslubi
+        (bo'sh — mavzudan)."""
+        from services import image_prompt_rules as rules
+
+        style = style or rules.deck_style(topic)
         try:
             prompt_request = (
-                f"Generate a short, specific English image prompt for a presentation slide.\n\n"
+                f"Write the English description of ONE picture for a presentation slide.\n\n"
                 f"Presentation topic: \"{topic}\"\n"
                 f"Slide section: \"{slide_title}\"\n\n"
-                f"Rules:\n"
-                f"1. The image MUST visually represent BOTH the main topic AND the slide section together.\n"
-                f"2. Be very specific — describe real people, objects, places or scenes, in English only.\n"
-                f"3. Maximum 25 words.\n"
-                f"4. NO text, letters, numbers, or signs in the image. Never quote the topic or any title, "
-                f"never use non-English words.\n"
-                f"5. Do NOT include objects that normally carry writing: books or book covers, posters, "
-                f"signs, banners, whiteboards or blackboards with writing, screens, papers, documents, "
-                f"labels, logos, packaging.\n"
-                f"6. Professional photography or realistic illustration style.\n"
-                f"{medical_rule}"
-                f"{IMAGE_CATEGORY_RULES}\n"
+                f"The picture must show what this slide section is about, inside the main topic. Never quote the "
+                f"topic or any title and never use non-English words.\n\n"
+                f"{rules.WRITER_RULES}\n"
+                f"{rules.style_hint(style)}\n\n"
+                f"{rules.CATEGORY_RULES}\n\n"
                 f'Output ONLY JSON: {{"image_category": "...", "image_prompt": "..."}}'
             )
 
@@ -429,8 +432,8 @@ class TogetherImageService:
         except Exception as e:
             logger.error(f"Error generating image prompt: {e}")
             # Mavzu so'zlari promptga qo'yilmaydi — model ularni yozuv qilib chizadi.
-            return ("Professional realistic photograph of people engaged in thoughtful work, "
-                    "natural light, calm modern interior, shallow depth of field"), "general"
+            return ("one person thinking quietly by a bright window in a calm modern room, "
+                    "natural light, shallow depth of field"), "general"
     
     async def _render(self, prompt: str, target: str, stem: str, topic: str = "", aspect: str = "",
                       category: str = "") -> Optional[str]:
@@ -444,6 +447,7 @@ class TogetherImageService:
         so'zlari olib tashlanadi, oxiriga "yozuvsiz" taqiqi qo'shiladi. Arzon
         modellar (Qwen Image) aks holda mavzu nomini buzuq harflar bilan chizadi.
         """
+        deck = target in DECK_SERVICES      # klassik, zamonaviy, infografik taqdimot — yangi prompt qoidalari
         try:
             from utils.security import sanitize_image_prompt, strip_text_requests
 
@@ -451,11 +455,31 @@ class TogetherImageService:
             if cleaned is None:
                 logger.warning("Image prompt rejected by sanitizer; skipping generation")
                 return None
-            prompt = strip_text_requests(cleaned)
+            prompt = strip_text_requests(cleaned, suffix=not deck)
         except Exception as _ex:
             logger.warning(f"Image prompt sanitizer unavailable: {_ex}")
         negative = ""
-        if target in ROUTED_SERVICES and await routing_on():
+        if deck:
+            # Bir taqdimot — bitta uslub (mavzudan), inkorlarsiz pozitiv prompt; taqiqlar faqat negative_prompt da.
+            from services import image_prompt_rules as rules
+
+            style = rules.deck_style(topic)
+            prompt = rules.clean(prompt, style, topic)
+            if await routing_on():
+                category = image_category(prompt, topic, category)
+                chain = await routed_chain(target, category)
+            else:
+                category = "general"
+                chain = await image_model_chain(target)
+                if is_medical(prompt, topic):
+                    # Aqlli tanlash o'chiq: ilgarigidek bir pog'ona yuqori model; tana qoidalari pozitiv qo'shimchada.
+                    chain = medical_chain(chain, await chosen_image_model(target))
+                    prompt, negative = rules.finish(prompt, style, "human_action")
+                    category = "medical"
+            if category != "medical":
+                prompt, negative = rules.finish(prompt, style, category)
+            logger.info(f"Rasm toifasi: {category} ({target}) → {chain[0] if chain else '-'}")
+        elif target in ROUTED_SERVICES and await routing_on():
             # Aqlli tanlash: toifaga qarab model (oddiy — xizmat modeli, odam/bemor — Qwen, anatomiya — Gemini).
             category = image_category(prompt, topic, category)
             prompt, negative = shape_prompt(prompt, category)
@@ -486,7 +510,7 @@ class TogetherImageService:
             path = await self._save_response(response, stem)
             if path:
                 logger.info(f"Image generated with {model} ({target}, {category}): {path}")
-                _count_image(model, target)
+                _count_image(model, target, aspect)
                 _report_credit_errors(no_credit, drawn=True)
                 if category in ROUTE_TARGETS and chain and model != chain[0] \
                         and chain[0] not in {e.model for e in no_credit}:
@@ -675,7 +699,7 @@ class TogetherImageService:
         chizardi. Endi mavzu AI orqali inglizcha manzaraga aylantiriladi.
         """
         prompt, category = await self.image_prompt_and_category(topic, topic)
-        prompt += ", wide cinematic composition, soft natural light, high quality photograph"
+        prompt += ", wide composition"
         return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic,
                                          category=category)
     
@@ -984,8 +1008,9 @@ _IMAGE_SERVICE = {"docs": "Hujjatlar", "presentation": "Oddiy taqdimot", "premiu
                   "med3d": "3D Anatomiya", "pro3d": "3D Pro"}
 
 
-def _count_image(model: str, source: str = "") -> None:
-    """AI nazorati: chizilgan rasm, uni chizgan model va xizmat (`source` — maqsad yoki fayl nomi boshi)."""
+def _count_image(model: str, source: str = "", aspect: str = "") -> None:
+    """AI nazorati: chizilgan rasm, uni chizgan model, xizmat (`source` — maqsad yoki fayl nomi boshi) va narxi
+    (o'lchamga qarab, mikrodollarda — kunlik $ hisobi shundan)."""
     try:
         from services import ai_usage
 
@@ -993,6 +1018,9 @@ def _count_image(model: str, source: str = "") -> None:
         ai_usage.record("image", model, service=ai_usage.current() or _IMAGE_SERVICE.get(source)
                         or _IMAGE_SERVICE.get(key) or "Boshqa")
         ai_usage.record("photo", ai_usage.PHOTO_AI)
+        price = image_price(model, aspect)
+        if price:
+            ai_usage.record("cost", model, count=int(round(price * ai_usage.MICRO)))
     except Exception:
         pass
 
@@ -1136,10 +1164,12 @@ def forget_image_model_choice(target: Optional[str] = None) -> None:
 
 async def image_model_chain(target: str) -> list:
     """Tanlangan model, keyin zaxiralar; yaqinda ishlamaganlar oxiriga."""
-    from config import IMAGE_MODEL_FALLBACKS
+    from config import IMAGE_MODEL_FALLBACKS, PRESENTATION_IMAGE_FALLBACKS
 
+    # Taqdimot va hujjatlar — arzon zaxiralar (FLUX.2 Dev, Qwen); 3D xizmatlar — o'z (eski) ro'yxati.
+    fallbacks = PRESENTATION_IMAGE_FALLBACKS if target in ROUTED_SERVICES else IMAGE_MODEL_FALLBACKS
     chain = []
-    for model in [await chosen_image_model(target), *IMAGE_MODEL_FALLBACKS]:
+    for model in [await chosen_image_model(target), *fallbacks]:
         if model and model not in chain:
             chain.append(model)
     now = time.monotonic()

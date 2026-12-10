@@ -142,12 +142,15 @@ _TEXT_REQUEST = re.compile(
 )
 
 
-def strip_text_requests(prompt: str) -> str:
-    """Promptdan matn so'rovlarini olib tashlab, taqiqni qo'shadi."""
+def strip_text_requests(prompt: str, suffix: bool = True) -> str:
+    """Promptdan matn so'rovlarini olib tashlab, taqiqni qo'shadi.
+
+    `suffix=False` — inkor qo'shilmaydi (taqdimot rasmlari: inkor so'zlarni arzon modellar tushunmaydi, taqiqlar
+    `negative_prompt` da ketadi — `services/image_prompt_rules.py`)."""
     cleaned = _QUOTED.sub("", prompt or "")
     cleaned = _CYRILLIC_WORD.sub("", cleaned)
     cleaned = _TEXT_REQUEST.sub("", cleaned)
     cleaned = re.sub(r"\s+([,;.])", r"\1", cleaned)
     cleaned = re.sub(r"([,;])\s*[,;]+", r"\1", cleaned)
     cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,;.")
-    return f"{cleaned}{_NO_TEXT_SUFFIX}"
+    return f"{cleaned}{_NO_TEXT_SUFFIX}" if suffix else cleaned

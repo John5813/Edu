@@ -1600,13 +1600,32 @@ def get_ai_target_keyboard(routing: Optional[bool] = None) -> InlineKeyboardMark
             text=f"🖼 Rasm: {title}",
             callback_data=f"img_model_target_{target}"))
     if routing is not None:
-        # Aqlli tanlash: rasm mavzusiga qarab model (odam/bemor — Qwen, anatomiya — Gemini).
+        # Aqlli tanlash: rasm mavzusiga qarab model (odam/bemor va anatomiya — Qwen kichik o'lchamda).
         keyboard.add(InlineKeyboardButton(
             text=("🧭 Aqlli rasm tanlash: ✅ yoqilgan (o'chirish)" if routing
                   else "🧭 Aqlli rasm tanlash: ⏸ o'chiq (yoqish)"),
             callback_data="img_routing_toggle"))
+        # Har 10 slaydga nechta AI rasm (oddiy va zamonaviy taqdimot).
+        keyboard.add(InlineKeyboardButton(
+            text="🔢 Har 10 slaydga rasm soni",
+            callback_data="img_quota"))
     keyboard.adjust(1)
     return keyboard.as_markup()
+
+
+def get_image_quota_keyboard(values: dict) -> InlineKeyboardMarkup:
+    """Har 10 slaydga AI rasm soni: oddiy va zamonaviy taqdimot uchun −/+ va sukutga qaytarish."""
+    titles = {"classic": "📄 Oddiy", "premium": "💎 Zamonaviy"}
+    rows = []
+    for kind, title in titles.items():
+        rows.append([
+            InlineKeyboardButton(text="➖", callback_data=f"img_quota_dec_{kind}"),
+            InlineKeyboardButton(text=f"{title}: {values[kind]}", callback_data="img_quota"),
+            InlineKeyboardButton(text="➕", callback_data=f"img_quota_inc_{kind}"),
+        ])
+    rows.append([InlineKeyboardButton(text="↩️ Sukut (5 va 4)", callback_data="img_quota_reset")])
+    rows.append([InlineKeyboardButton(text="⬅️ Orqaga", callback_data="ai_model_back")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 IMAGE_TARGET_TITLES = {

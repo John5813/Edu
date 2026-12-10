@@ -526,7 +526,7 @@ IMAGE_MODELS = {
     "flux2_dev": {
         "id": "black-forest-labs/FLUX.2-dev",
         "name": "FLUX.2 Dev",
-        "price": "~$0.015",
+        "price": "~$0.013",
         "description": "FLUX.2 ning arzonroq ochiq versiyasi",
     },
     "flux11_pro": {
@@ -587,7 +587,8 @@ IMAGE_MODELS = {
     "nano_banana2": {
         "id": "google/flash-image-3.1",
         "name": "Gemini 3.1 Flash Image (Nano Banana 2)",
-        "price": "~$0.047",
+        # $0.047 — 512×512 narxi; bot 1K (1376×768) so'raydi: Together hisobida ~$0.092 chiqdi.
+        "price": "~$0.09",
         "description": "Ilmiy bilimga ega: ichki organlar, anatomiya, biologiya aniq chiziladi",
         "sizes": {"16:9": (1376, 768), "4:3": (1264, 848), "1:1": (1024, 1024)},
     },
@@ -618,9 +619,14 @@ IMAGE_MODELS = {
     "qwen_image": {
         "id": "Qwen/Qwen-Image",
         "name": "Qwen Image",
-        "price": "~$0.006",
-        "description": "Arzon; odam tanasi, yotgan bemor va chaqaloqlarni to'g'ri chizadi",
-        "sizes": {"16:9": (1664, 928), "4:3": (1472, 1104), "1:1": (1328, 1328)},
+        "price": "~$0.011",
+        "description": "Odam tanasi, harakat va anatomiyani to'g'ri chizadi; narxi o'lchamga (pikselga) qarab",
+        # Together Qwen'ni PIKSEL bo'yicha oladi: ilgari 1664×928 / 1472×1104 so'ralib, bitta rasm ~$0.029 turardi
+        # (hisobda $0.006 deb yozilgan edi). Kichik o'lchamda (sinovda) odam va anatomiya sifati deyarli tushmaydi.
+        "sizes": {"16:9": (1024, 576), "4:3": (960, 720), "1:1": (768, 768)},
+        # 10-dekabr Together hisobi: ~$0.029 rasm ÷ ~1.58 MP ≈ $0.0185 / megapiksel; eng kichik narx $0.0058.
+        "usd_per_mp": 0.0185,
+        "usd_min": 0.0058,
         "negative": True,
     },
     "hidream_full": {
@@ -647,16 +653,20 @@ DEFAULT_IMAGE_MODEL = "juggernaut_pro"
 
 # ── Aqlli model tanlash (rasm mavzusiga qarab)
 # Hujjat va taqdimot rasmlari 3 toifaga bo'linadi (toifani matn yozuvchi AI beradi, bermasa kalit so'zlardan):
-#   general          — tarix, iqtisod, biznes, tabiat, oddiy portret: xizmatning o'z modeli (sukut — Juggernaut, $0.005);
-#   human_action     — shifokor va bemor, kasalxona, yotgan bemor/chaqaloq, og'riq nuqtasini ko'rsatish, sport:
-#                      Qwen Image ($0.006) — oyoq-qo'llarni birlashtirmaydi, tana proporsiyasini ushlaydi;
-#   medical_anatomy  — miya, yurak, qon tomirlar, suyak, pay, mushak, ichki organlar, jarrohlik, biologiya:
-#                      Gemini 3.1 Flash Image ($0.047) — organlar joylashuvini to'g'ri chizadi.
+#   general          — tarix, iqtisod, biznes, tabiat, binolar, buyumlar: xizmatning o'z modeli (sukut — Juggernaut,
+#                      ~$0.0054);
+#   human_action     — odamli va harakatli sahnalar (shifokor va bemor, sport, og'riq nuqtasi): Qwen Image kichik
+#                      o'lchamda (16:9 — 1024×576, ~$0.011) — oyoq-qo'llarni birlashtirmaydi;
+#   medical_anatomy  — yurak, miya, mushak, hujayra, DNK, to'qima: shu Qwen Image kichik o'lchamda. Gemini 3.1 Flash
+#                      Image ($0.09 — 1K) avtomatik tanlanmaydi, admin xohlasa paneldan qo'lda tanlaydi.
 # Admin paneldan har toifa modelini almashtirish va aqlli tanlashni o'chirish mumkin (bazada saqlanadi).
 IMAGE_ROUTE_DEFAULTS = {
     "human_action": os.getenv("IMAGE_ROUTE_HUMAN_MODEL") or "Qwen/Qwen-Image",
-    "medical_anatomy": os.getenv("IMAGE_ROUTE_ANATOMY_MODEL") or "google/flash-image-3.1",
+    "medical_anatomy": os.getenv("IMAGE_ROUTE_ANATOMY_MODEL") or "Qwen/Qwen-Image",
 }
+# Odam/anatomiya modeli chiza olmasa — faqat shu zaxira (Juggernaut odam tanasini chalkashtiradi, qimmat FLUX.2 Pro
+# ishlatilmaydi).
+IMAGE_ROUTE_FALLBACKS = ["black-forest-labs/FLUX.2-dev"]
 
 # Tibbiy mavzu (shifokor, bemor, anatomiya...) da arzon modellar tana tuzilishini buzadi (masalan, bemorning oyog'i
 # shifokorning qo'liga ulanib qoladi). Shunda admin tanlagan model arzon bo'lsa, rasm undan BIR POG'ONA yuqori, o'rta
@@ -686,6 +696,14 @@ MEDICAL_WEAK_IMAGE_MODELS = {
 IMAGE_MODEL_FALLBACKS = [
     "black-forest-labs/FLUX.2-pro",
     "black-forest-labs/FLUX.1.1-pro",
+]
+
+# Taqdimot va hujjat rasmlari (klassik, zamonaviy, infografik; mustaqil ish va h.k.) uchun zaxira: arzonlari.
+# Ilgari bu yerda ham FLUX.2 Pro ($0.03) va FLUX 1.1 Pro (~$0.04) turardi — asosiy model ishlamay qolsa hamma rasm
+# 6-8 barobar qimmatga chizilardi. Yuqoridagi `IMAGE_MODEL_FALLBACKS` faqat 3D xizmatlar (3D Anatomiya) uchun qoladi.
+PRESENTATION_IMAGE_FALLBACKS = [
+    "black-forest-labs/FLUX.2-dev",
+    "Qwen/Qwen-Image",
 ]
 
 # File paths

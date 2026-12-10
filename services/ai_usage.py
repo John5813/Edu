@@ -28,7 +28,9 @@ from services.daily_stats import now_uzt, today_uzt
 
 log = logging.getLogger(__name__)
 
-KINDS = ("photo", "text", "image")
+KINDS = ("photo", "text", "image", "cost")
+# "cost" — rasm narxi mikrodollarda (1 $ = 1 000 000): model bo'yicha, chizilgan o'lchamga qarab.
+MICRO = 1_000_000
 PHOTO_SITE = "sayt"
 PHOTO_AI = "ai"
 
@@ -72,7 +74,7 @@ def record(kind: str, name: str, count: int = 1, service: str = "") -> None:
                 "INSERT INTO ai_usage (day, kind, name, count) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(day, kind, name) DO UPDATE SET count = count + excluded.count",
                 (today_uzt(), kind, str(name)[:120], int(count)))
-            if service and kind != "photo":
+            if service and kind not in ("photo", "cost"):
                 db.execute(_WHERE_TABLE)
                 db.execute(
                     "INSERT INTO ai_usage_where (day, service, kind, name, count) VALUES (?, ?, ?, ?, ?) "
@@ -142,6 +144,34 @@ def _models_block(title: str, counts: Dict[str, int], top: int = 8) -> str:
     return "\n".join(lines)
 
 
+def image_costs(today: Dict[str, Dict[str, int]]) -> Dict[str, float]:
+    """Model bo'yicha bugungi rasm xarajati ($): yozib borilgan haqiqiy narx (o'lchamga qarab), bo'lmasa —
+    rasm soni × modelning katalogdagi narxi (narx yozish boshlanmagan kunlar uchun)."""
+    from services.together_service import image_price
+
+    spent = today.get("cost", {})
+    out = {}
+    for name, count in today.get("image", {}).items():
+        if spent.get(name):
+            out[name] = spent[name] / MICRO
+        else:
+            out[name] = count * (image_price(name) or 0.0)
+    return out
+
+
+def _cost_block(today: Dict[str, Dict[str, int]]) -> str:
+    costs = image_costs(today)
+    total = sum(costs.values())
+    if not total:
+        return ""
+    counts = today.get("image", {})
+    lines = [f"💵 Rasmlar xarajati (Together, taxminiy): ${total:.2f}"]
+    for name, usd in sorted(costs.items(), key=lambda item: -item[1])[:8]:
+        n = counts.get(name, 0)
+        lines.append(f"  • {name} — ${usd:.2f} ({n} ta × ${usd / n if n else 0:.4f})")
+    return "\n".join(lines)
+
+
 def report_text(today: Dict[str, Dict[str, int]], week: List[Tuple[str, int, int]]) -> str:
     photo = today.get("photo", {})
     site, ai = photo.get(PHOTO_SITE, 0), photo.get(PHOTO_AI, 0)
@@ -157,6 +187,9 @@ def report_text(today: Dict[str, Dict[str, int]], week: List[Tuple[str, int, int
         "",
         _models_block("🎨 Rasm modellari", today.get("image", {})),
     ]
+    cost = _cost_block(today)
+    if cost:
+        lines += ["", cost]
     if any(s or a for _, s, a in week):
         lines += ["", "📅 Oxirgi 7 kun (saytdan / AI):"]
         for day, s, a in week:

@@ -696,6 +696,9 @@ class DocumentService:
             for slide in content.get('slides', []):
                 slide_layouts.ensure_content(slide)     # matn lug'at/ro'yxat yoki boshqa maydonda kelsa
             self._ensure_body_text(content.get('slides', []), topic, language)
+            # Har 10 slaydga rasm soni admin paneldan (image_budget sinxron, shuning uchun oldin o'qiladi).
+            from services import image_quota
+            await image_quota.refresh()
             planned = slide_layouts.assign(content.get('slides', []), topic, language,
                                            images=self._images_available())
             slides_data = slide_fit.prepare(planned, language)

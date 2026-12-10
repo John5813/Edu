@@ -321,8 +321,7 @@ _DIAGRAM_WORDS = re.compile(
     r"labell?ed|annotated)\b", re.IGNORECASE)
 
 # Tavsif tozalangach deyarli hech narsa qolmasa — umumiy sahna.
-_FALLBACK_SCENE = "people working together in a bright modern space"
-_PHOTO_STYLE = "realistic natural photograph, natural light"
+_FALLBACK_SCENE = "one person thinking quietly by a bright window in a calm modern room"
 
 
 def _unphotographable(text: str) -> bool:
@@ -344,7 +343,9 @@ def photo_prompt(prompt: str, spare: str = "") -> str:
         spare = re.sub(r"\s{2,}", " ", spare or "").strip(" ,;.")
         text = f"{spare}, another angle, different composition" if spare and not _unphotographable(spare) \
             else _FALLBACK_SCENE
-    return f"{text}, {_PHOTO_STYLE}"
+    # Uslub (fotosurat yoki chizma) bu yerda qo'shilmaydi: taqdimotning yagona uslubi rasm chizilishidan oldin
+    # mavzudan qo'yiladi (`image_prompt_rules.polish`).
+    return text
 
 
 def _take_uri(path: Optional[str]) -> Optional[str]:
@@ -403,8 +404,8 @@ async def _search_photos(topic: str, slots: List[str], find=None, formulas: bool
         return empty
 
 
-def _together_generate(aspect: str = "4:3"):
-    """Together bilan chizuvchi funksiya yoki None (o'chiq/kalit yo'q)."""
+def _together_generate(aspect: str = "4:3", topic: str = ""):
+    """Together bilan chizuvchi funksiya yoki None (o'chiq/kalit yo'q). `topic` — taqdimot uslubi shundan."""
     if not photos_enabled():
         return None
     try:
@@ -416,7 +417,7 @@ def _together_generate(aspect: str = "4:3"):
         return None
 
     async def generate(prompt):
-        return await together.generate_image(prompt, aspect_ratio=aspect, target="premium")
+        return await together.generate_image(prompt, aspect_ratio=aspect, target="premium", topic=topic)
 
     return generate
 
@@ -465,7 +466,7 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
 
     # Rasm albatta bo'lishi shart: internetdan topilmasa har qanday rejimda AI chizadi.
     if generate is None:
-        generate = _together_generate("4:3")
+        generate = _together_generate("4:3", topic)
     searched_web = bool(topic) and source != "ai" and not ai_first
 
     # Rasmlar bir vaqtda chizdiriladi: ketma-ket bo'lsa har biri
@@ -636,9 +637,8 @@ async def fill_cover(pages: List[str], topic: str, generate=None,
 
             async def generate(subject):
                 scene = await together._generate_image_prompt(subject, subject)
-                return await together.generate_image(
-                    scene + ", wide cinematic composition, soft natural light, high quality photograph",
-                    aspect_ratio="4:3", target="premium")
+                return await together.generate_image(scene + ", wide composition", aspect_ratio="4:3",
+                                                     target="premium", topic=subject)
         except Exception as exc:
             log.error("Together xizmati mavjud emas: %s", exc)
     if not uri and generate is not None:

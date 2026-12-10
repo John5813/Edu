@@ -116,8 +116,10 @@ check("Qwen'ga negative_prompt (rentgen, ortiqcha qo'l), promptda «X-ray» yo'q
       "x-ray" in sent[0][2] and "fused legs" in sent[0][2] and "x-ray" not in sent[0][1].lower(), sent)
 asyncio.run(run("Human heart, anterior view with aorta, realistic natural photograph, natural light", "Kardiologiya"))
 check("anatomiya — Gemini", calls == [GEM], calls)
-check("anatomiya prompti: Netter uslubi, yozuvsiz, foto so'zlari olib tashlandi",
-      "Netter" in sent[0][1] and "no labels" in sent[0][1] and "natural photograph" not in sent[0][1], sent[0][1])
+check("anatomiya prompti: yozuvsiz o'quv rasmi (Netter yo'q), inkor so'zlari faqat negative_prompt da, foto so'zi yo'q",
+      "Netter" not in sent[0][1] and "unlabeled educational anatomical illustration" in sent[0][1]
+      and " no " not in f" {sent[0][1].lower()} " and "natural photograph" not in sent[0][1]
+      and "labels" in sent[0][2], sent[0])
 asyncio.run(run("Human heart, anterior view", "Kardiologiya", fail={GEM}))
 check("Gemini ishlamasa — arzon zaxira (avval Qwen), FLUX.2 Pro kabi qimmatlari yo'q",
       calls == [GEM, QWEN] and not (EXPENSIVE - {GEM}) & set(calls), calls)
@@ -145,7 +147,7 @@ async def run_402(prompt, topic):
 asyncio.run(run_402("A newborn baby lying in a hospital bed", "Pediatriya"))
 keys = [k for k, _ in alerts]
 check("402 da Qwen o'rniga zaxira chizadi, chalg'ituvchi «Passthrough» xabari yo'q",
-      calls == [QWEN, JUG] and "image_route_human_action" not in keys and "together_model_402" in keys, (calls, keys))
+      calls == [QWEN, F2DEV] and "image_route_human_action" not in keys and "together_model_402" in keys, (calls, keys))
 check("402 xabari balans haqida (5 daqiqa, o'zi qayta sinaladi)",
       any("to'lov hali yangilanmagan" in t for k, t in alerts if k == "together_model_402"), alerts)
 alerts.clear()
@@ -176,13 +178,16 @@ check("AI'ga boradigan qoidalarda aniq jihoz/sahna misoli yo'q (yo'lakcha, divan
       not any(w in llm_rules.lower() for w in ("treadmill", "sofa", "aorta")), "")
 
 print("2c) Model parametrlari")
-check("Qwen: 16:9 o'lchami va negative_prompt", ts._model_params(QWEN, "16:9", "neg")
-      == {"width": 1664, "height": 928, "negative_prompt": "neg"})
+check("Qwen: kichik 16:9 o'lchami (1024×576) va negative_prompt", ts._model_params(QWEN, "16:9", "neg")
+      == {"width": 1024, "height": 576, "negative_prompt": "neg"})
+check("Qwen: 4:3 — 960×720", ts._model_params(QWEN, "4:3", "")["width"] == 960
+      and ts._model_params(QWEN, "4:3", "")["height"] == 720)
 check("Gemini: o'z ro'yxatidagi o'lcham, negative yo'q", ts._model_params(GEM, "16:9", "neg") == {"width": 1376, "height": 768})
 check("Juggernaut: ilgarigidek (parametrsiz)", ts._model_params(JUG, "16:9", "neg") == {})
-check("katalogda Gemini 3.1 va sukut — Juggernaut", ts.image_price(GEM) == 0.047
+check("katalogda Gemini 3.1 (1K ~$0.09, faqat qo'lda) va sukut — Juggernaut; odam va anatomiya — Qwen",
+      ts.image_price(GEM) == 0.09
       and config.IMAGE_MODELS[config.DEFAULT_IMAGE_MODEL]["id"] == JUG
-      and config.IMAGE_ROUTE_DEFAULTS == {"human_action": QWEN, "medical_anatomy": GEM})
+      and config.IMAGE_ROUTE_DEFAULTS == {"human_action": QWEN, "medical_anatomy": QWEN})
 ts.routing_on = real_routing
 
 print("3) 3D taqdimotlar o'z modellarida qoladi")

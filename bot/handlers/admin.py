@@ -3966,6 +3966,21 @@ async def _image_models_text(db: Database) -> str:
     return "".join(lines)
 
 
+def _image_fallback_names(target: str) -> str:
+    """Xizmat yoki toifa uchun zaxira modellar (haqiqiy zanjir bo'yicha) nomlari."""
+    import config
+    from services import together_service as ts
+
+    if target in ts.ROUTE_TARGETS:
+        ids = ["Qwen/Qwen-Image", *config.IMAGE_ROUTE_FALLBACKS]
+    elif target in ts.ROUTED_SERVICES:
+        ids = list(config.PRESENTATION_IMAGE_FALLBACKS)
+    else:
+        ids = list(config.IMAGE_MODEL_FALLBACKS)
+    names = {info["id"]: info["name"] for info in config.IMAGE_MODELS.values()}
+    return " → ".join(names.get(m, m) for m in dict.fromkeys(ids))
+
+
 @router.callback_query(F.data.startswith("img_model_target_"))
 async def image_model_target(callback: CallbackQuery, db: Database):
     """Tanlangan xizmat uchun rasm modellari ro'yxati."""
@@ -3992,7 +4007,7 @@ async def image_model_target(callback: CallbackQuery, db: Database):
         f"🖼 <b>Rasm modeli: {IMAGE_TARGET_TITLES[target]}</b>\n\n"
         f"{current}"
         "Narx — bitta rasm uchun taxminiy. Tanlangan model ishlamay qolsa, "
-        "bot avtomatik FLUX.2 Pro → FLUX 1.1 Pro → FLUX Schnell ga o'tadi.\n\n"
+        f"bot avtomatik {_image_fallback_names(target)} ga o'tadi.\n\n"
         "Modelni tanlang:",
         reply_markup=get_image_model_selection_keyboard(key, target),
     )
@@ -4097,6 +4112,61 @@ async def image_routing_toggle(callback: CallbackQuery, db: Database):
                                          reply_markup=get_ai_target_keyboard(on))
     except Exception:
         pass
+
+
+async def _image_quota_view(callback: CallbackQuery, note: str = "") -> None:
+    from bot.keyboards import get_image_quota_keyboard
+    from services import image_quota
+
+    await image_quota.refresh(force=True)
+    values = {kind: image_quota.per10(kind) for kind in image_quota.KINDS}
+
+    def mark(kind):
+        return "" if image_quota.override(kind) is None else " (o'zgartirilgan)"
+
+    text = (
+        "🔢 <b>Har 10 ta slaydga nechta AI rasm</b>\n\n"
+        f"📄 Oddiy taqdimot: <b>{values['classic']}</b>{mark('classic')} — sukut 5\n"
+        f"💎 Zamonaviy va infografik: <b>{values['premium']}</b>{mark('premium')} — sukut 4\n\n"
+        "Muqova rasmi bunga kirmaydi. Oddiy taqdimotda avval Brave'dan haqiqiy foto qidiriladi, "
+        "topilmaganiga AI rasm chiziladi. 0 — AI rasmsiz.\n"
+        "Kamaytirsangiz, Together xarajati shunga yarasha kamayadi."
+    )
+    try:
+        await callback.message.edit_text(text, reply_markup=get_image_quota_keyboard(values))
+    except Exception:
+        pass
+    await callback.answer(note)
+
+
+@router.callback_query(F.data == "img_quota")
+async def image_quota_menu(callback: CallbackQuery, db: Database):
+    if not is_admin(callback.from_user.id):
+        return
+    await _image_quota_view(callback)
+
+
+@router.callback_query(F.data.startswith("img_quota_"))
+async def image_quota_change(callback: CallbackQuery, db: Database):
+    """−/+ yoki sukutga qaytarish (qiymat 0..10)."""
+    if not is_admin(callback.from_user.id):
+        return
+    from services import image_quota
+
+    action = callback.data.replace("img_quota_", "")
+    if action == "reset":
+        for kind in image_quota.KINDS:
+            await image_quota.save(kind, None)
+        return await _image_quota_view(callback, "Sukut tiklandi")
+    step, _, kind = action.partition("_")
+    if kind not in image_quota.KINDS or step not in ("inc", "dec"):
+        return await callback.answer()
+    await image_quota.refresh(force=True)
+    low, high = image_quota.LIMITS
+    value = image_quota.per10(kind) + (1 if step == "inc" else -1)
+    value = min(high, max(low, value))
+    await image_quota.save(kind, None if value == image_quota.DEFAULTS[kind] else value)
+    await _image_quota_view(callback, f"{value} ta")
 
 
 @router.callback_query(F.data.startswith("ai_model_target_"))

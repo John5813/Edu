@@ -138,6 +138,9 @@ async def _build_deck(topic, slide_count, *, language, level, preferences, sourc
     fresh_facts.set_material(source_text, strict=bool(source_text) or fresh_facts.needs(topic, preferences))
 
     stage("writing")
+    # Har 10 slaydga rasm soni admin paneldan (sinxron yozuvchi oqimdan oldin o'qiladi).
+    from services import image_quota
+    await image_quota.refresh()
     outline_out: dict = {}
     pages = await run_step(
         loop,

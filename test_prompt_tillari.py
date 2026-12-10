@@ -156,8 +156,19 @@ for language in ("ru", "en", "kk"):
     check(f"{language}: modelga ketgan so'rovlar to'liq yig'ildi", len(captured) >= 8, len(captured))
     check(f"{language}: o'zbekcha so'z qolmagan", not leftovers(text), leftovers(text)[:20])
 cyr = lambda t: len(re.findall(r"[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]", t))
+from services import image_prompt_rules as _img_rules
+
+
+def _no_image_rules(text):
+    """Rasm tavsifi qoidalari ataylab inglizcha (tavsifning o'zi inglizcha yoziladi) — tekshiruvdan chiqariladi."""
+    for block in (_img_rules.WRITER_RULES,
+                  _img_rules.WRITER_RULES.replace("IMAGE DESCRIPTION RULES", "IMAGE DESCRIPTION RULES for `data-prompt`")):
+        text = text.replace(block, " ")
+    return text
+
+
 lat_words = lambda t: re.findall(r"(?<![\w`'\"=/.-])[A-Za-z]{4,}(?![\w`'\"=/.-])",
-                                 TECHNICAL.sub(" ", t.replace(html_slides.icon_list(), " ")))
+                                 TECHNICAL.sub(" ", _no_image_rules(t).replace(html_slides.icon_list(), " ")))
 for language in ("ru", "kk"):
     stray = [w for w in lat_words(texts[language])
              if w.lower() not in {"lorem", "ipsum", "json", "html", "latex", "swot", "true", "false", "line", "donut",

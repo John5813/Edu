@@ -213,6 +213,13 @@ def has_photo(body: str) -> bool:
 PHOTOS_PER_10 = {"kop": 4, "kam": 4}
 
 
+def photos_per_10(volume: str = "kop") -> int:
+    """Har 10 slaydga rasm: admin paneldan qo'yilgan bo'lsa shu (`image_quota`, "premium"), aks holda sukut."""
+    from services import image_quota
+
+    return image_quota.per10("premium", PHOTOS_PER_10.get(volume, PHOTOS_PER_10["kop"]))
+
+
 def photo_quota(total: int, volume: str = "kop") -> int:
     """Nechta slaydda rasm bo'lishi mo'ljallanadi: har 10 ta asosiy slaydga `PHOTOS_PER_10` (yuqoriga
     yaxlitlanadi). Bu mo'ljal: reja uni rasmga mos slaydlar (`html_slides.ensure_photos`) hisobidan to'ldiradi,
@@ -222,7 +229,7 @@ def photo_quota(total: int, volume: str = "kop") -> int:
     (muqovaga rasm alohida qo'yiladi).
     """
     main = max(int(total or 0) - 2, 0)
-    per = PHOTOS_PER_10.get(volume, PHOTOS_PER_10["kop"])
+    per = photos_per_10(volume)
     return -(-main * per // 10)
 
 

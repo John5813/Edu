@@ -171,7 +171,7 @@ check("diagramma so'ralsa va taqdimotda boshqa sahna bor — shu mavzudagi sahna
 pp = html_images.photo_prompt("a chart", "an infographic of growth")
 check("zaxira tavsif ham yaroqsiz bo'lsa — umumiy sahna", pp.startswith(html_images._FALLBACK_SCENE), pp)
 pp = html_images.photo_prompt("documentary photograph of a crowded street in Tashkent")
-check("oddiy tavsif o'zgarmaydi, yumshoq foto uslubi qo'shiladi", pp.startswith("documentary photograph of a crowded street in Tashkent") and "realistic natural photograph" in pp, pp)
+check("oddiy tavsif o'zgarmaydi (uslubni keyin rasm xizmati bir marta qo'shadi)", pp == "documentary photograph of a crowded street in Tashkent" and "realistic natural photograph" not in pp, pp)
 check("rasm tavsifida taqiqlar ro'yxati yo'q (uni _render qo'shadi)", " no " not in pp, pp)
 from utils.security import strip_text_requests
 final = strip_text_requests(pp)

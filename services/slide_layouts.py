@@ -838,10 +838,15 @@ def image_budget(main_count: int, allowed: bool = True) -> int:
 
     Ilgari 0.35 edi — 10 slayddan 3-4 ta rasm. Lekin ketma-ket cheklovi va matn
     qisqa bo'lgan slaydlar rad etilishi tufayli amalda 1-2 ta chiqardi. Mijoz
-    taqdimoti deyarli rasmsiz ko'rinardi. Endi yarmi."""
-    if not allowed or main_count <= 0:
+    taqdimoti deyarli rasmsiz ko'rinardi. Endi yarmi (har 10 ta slaydga 5 ta).
+
+    Ulushni admin paneldan o'zgartirish mumkin (`image_quota`, "classic"); 0 — rasmsiz."""
+    from services import image_quota
+
+    per10 = image_quota.per10("classic")
+    if not allowed or main_count <= 0 or per10 <= 0:
         return 0
-    return max(2, int(main_count * 0.5 + 0.5))
+    return max(2, int(main_count * per10 / 10 + 0.5))
 
 
 def assign(slides: List[Dict], topic: str = "", language: str = "uz", seed: Optional[int] = None,

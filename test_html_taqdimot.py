@@ -2886,7 +2886,7 @@ def check_image_models():
         calls.clear()
         asyncio.run(service.generate_image("x", target="premium"))
         check("ishlamagan model keyingi safar birinchi sinalmaydi",
-              calls and calls[0][0] == "black-forest-labs/FLUX.2-pro", str(calls))
+              calls and calls[0][0] == "black-forest-labs/FLUX.2-dev", str(calls))
         choices["docs"] = "flux2_dev"
         ts.forget_image_model_choice("docs")
         calls.clear()
@@ -2908,7 +2908,7 @@ def check_image_models():
     seen = []
 
     class FakeTogether:
-        async def generate_image(self, prompt, aspect_ratio="16:9", target="docs"):
+        async def generate_image(self, prompt, aspect_ratio="16:9", target="docs", topic=""):
             seen.append(target)
             return None
 

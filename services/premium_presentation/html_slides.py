@@ -123,6 +123,11 @@ def shell_rules(theme, language: str) -> str:
     rules = prompts.fill(P.SHELL, target=prompts.target(language), blocks=P.BLOCKS, icons=icon_list(),
                          marker=MARKER, words=deck_compose.WORD_LIMIT["kop"])
     rules += "\n\n" + P.PHOTO_CATEGORY        # tibbiy rasm tavsifi (model shunga qarab tanlanadi)
+    # `data-prompt` uchun klassik taqdimotdagi prompt yozuvchi bilan bir xil qoidalar (1-2 odam, yozuvli buyumsiz...).
+    from services import image_prompt_rules
+
+    rules += "\n\n" + image_prompt_rules.WRITER_RULES.replace(
+        "IMAGE DESCRIPTION RULES", "IMAGE DESCRIPTION RULES for `data-prompt`")
     return rules + "\n\n" + PROSE_RULE if prose_style(theme) else rules
 
 
@@ -312,7 +317,7 @@ def plan_outline(topic: str, count: int, language: str,
         chart_rule = T["narrative"] + chart_rule
     prompt = (
         prompts.fill(T["main"], topic=topic, count=count, categories=catalogue_text(language),
-                     photos=deck_logic.PHOTOS_PER_10.get(volume, deck_logic.PHOTOS_PER_10["kop"]),
+                     photos=deck_logic.photos_per_10(volume),
                      repeat=deck_logic.repeat_limit(count))
         # Kam matnlida rasmli slaydlar ketma-ket kelishi mumkin (rasm joyini kompozitsiya almashtiradi).
         + (P.KAM["plan"] if volume == "kam" else T["apart"])

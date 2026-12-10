@@ -41,7 +41,7 @@ def run(source, found):
 
     pages = [PAGE.format(p="bir"), PAGE.format(p="ikki")]
     with patch.object(html_images, "_take_uri", lambda path: "data:image/png;base64,AA" if path else None), \
-            patch.object(html_images, "_together_generate", lambda aspect="4:3": generate):
+            patch.object(html_images, "_together_generate", lambda aspect="4:3", topic="": generate):
         _, placed = asyncio.run(html_images.fill_photos(pages, topic="Mavzu", source=source,
                                                         find=find if source != "ai" else None))
     return placed, calls
