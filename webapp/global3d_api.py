@@ -74,7 +74,7 @@ def _www(request: web.Request) -> bool:
     return bool(g3d.portal_domain()) and _host(request) == "www." + g3d.portal_domain()
 
 
-async def page(request: web.Request) -> web.StreamResponse:
+async def page(request: web.Request, lang: str = "en") -> web.StreamResponse:
     api = _api()
     query = f"?{request.query_string}" if request.query_string else ""
     if _www(request) or _moved(request):                # www. → asosiy domen; edufayl.org/3d → yangi domen
@@ -82,13 +82,8 @@ async def page(request: web.Request) -> web.StreamResponse:
     text = api.versioned_html(PAGE)
     if is_portal_host(request):                         # o'z domenida o'zbek saytiga havola kerak emas
         text = text.replace(' · <a href="/?uz=1">edufayl.org</a>', "")
-    try:
-        from webapp.store import _origin
-        origin = _origin(request)
-        text = text.replace("__CANONICAL__", origin + ("/" if is_portal_host(request) else "/3d"))
-        text = text.replace("__ORIGIN__", origin)
-    except Exception:                                       # noqa: BLE001
-        pass
+    from webapp import g3d_seo                          # title, hreflang, JSON-LD va JS'siz o'qiladigan matn
+    text = g3d_seo.fill_portal(text, request, lang)
     response = web.Response(text=text, content_type="text/html", charset="utf-8", headers={"Cache-Control": "no-cache"})
     src = re.sub(r"[^\w\-.]", "", request.query.get("src", ""))[:40]
     if src:
@@ -1024,6 +1019,8 @@ def setup(app: web.Application) -> None:
     add = app.router.add_route
     add("GET", "/3d", page)
     add("GET", "/3d/", page)
+    from webapp import g3d_seo                          # til sahifalari, kalit so'z sahifalari, namunalar, sitemap
+    g3d_seo.setup(app)
     add("GET", "/api/v1/g3d/config", config_)
     add("POST", "/api/v1/g3d/hello", hello)
     add("POST", "/api/v1/g3d/upload", upload)

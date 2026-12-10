@@ -184,8 +184,8 @@ def _model(ctx: Ctx, slide, mid: str, cx: float, cy: float, size: float, turn: f
         ctx.spins.setdefault(ctx.cur, []).append(sid)
     ctx.placed.setdefault(ctx.cur, {})[mid] = (cx, cy, size, rot)
     m = katalog3d.katalog()[mid]
-    line = m["attribution_full"]
-    if line not in ctx.credits and not own_model(line):          # o'zimiz yasagan (CC0) modellar ro'yxatga kirmaydi
+    line = credit_text(m["attribution_full"])                    # o'zimiz yasagan model: faqat begona manbalar
+    if line and line not in ctx.credits:
         ctx.credits.append(line)
     x, y = cx - size / 2, cy - size / 2
     return (x + size * 0.12, y + size * 0.12, x + size * 0.88, y + size * 0.88)
@@ -242,7 +242,7 @@ def _caption(ctx: Ctx, slide, mids: Sequence[str], x: float, y: float, w: float,
              name: str = "credit") -> None:
     """Muallif va litsenziya (CC BY uchun majburiy) — kichik, xira yozuv."""
     cat = katalog3d.katalog()
-    text = "   ".join(dict.fromkeys(cat[m]["attribution"] for m in mids))
+    text = "   ".join(x for x in dict.fromkeys(caption_text(cat[m]["attribution"]) for m in mids) if x)
     if text:
         design.textbox(slide, name, x, y, w, 0.26, text, size=8, color=ctx.st.muted, font=ctx.st.body_font,
                        align=align, smallest=6.5)
@@ -1155,6 +1155,37 @@ def model_assets(mid: str) -> Tuple[bytes, bytes]:
     return raw, ctx.picture(mid)
 
 
-def own_model(attribution: str) -> bool:
-    """Kodda o'zimiz yasagan modellar (CC0): mualliflar slaydida ko'rsatilmaydi (brend nomi ham chiqmasin)."""
-    return " — Edufayl (" in (attribution or "")
+
+_OWN_FULL = re.compile(r'^"[^"]*" — Edufayl \((.*)\), ([^,]+)$')
+_OWN_SHORT = "3D: Edufayl"
+
+
+def credit_text(attribution: str) -> str:
+    """Mualliflar slaydi uchun qator. O'zimiz kodda yasagan modellarda brend nomi chiqmaydi: model o'zi CC0 — faqat
+    begona manba (sayyora teksturalari CC BY 4.0 — majburiy, NASA tasviri, PDB koordinatalari) qoladi; begona
+    manbasiz bo'lsa — bo'sh qator (ro'yxatga kirmaydi)."""
+    text = str(attribution or "").strip()
+    match = _OWN_FULL.match(text)
+    if not match:
+        return "" if " — Edufayl (" in text else text
+    inner, license_ = match.group(1), match.group(2).strip()
+    parts = [x.strip() for x in re.split(r"[;,] (?=[a-zA-Z ]+:)", inner)[1:] if x.strip()]
+    if not parts:
+        return ""
+    body = "; ".join(parts)
+    return f"{body[0].upper()}{body[1:]}, {license_}"
+
+
+def caption_text(attribution: str) -> str:
+    """Slayd pastidagi kichik manba yozuvi: «3D: Edufayl · CC0» — yo'q, «3D: Edufayl · textures: X · CC BY 4.0» →
+    «Textures: X · CC BY 4.0» (brend nomi taqdimotda chiqmaydi)."""
+    text = str(attribution or "").strip()
+    if not text.startswith(_OWN_SHORT):
+        return text
+    rest = [x.strip() for x in text[len(_OWN_SHORT):].split("·") if x.strip()]
+    if not rest or rest == ["CC0"]:
+        return ""
+    body = " · ".join(rest)
+    return body[0].upper() + body[1:]
+
+

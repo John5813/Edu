@@ -528,7 +528,14 @@
       m3_hint: "Surish uchun modelni, o'lcham uchun burchagini, aylantirish uchun ⟳ ni torting. Aniq sozlash:", m3_done: 'Tayyor', m3_swap: '⇄ Modelni almashtirish', m3_swap_t: 'Boshqa 3D modelni tanlang', m3_swap_q: "Model qidirish (masalan, porshen, dvigatel)", m3_swap_go: 'Qidirish', m3_swap_none: "Model topilmadi. Boshqa so'z yozib ko'ring.", m3_swapping: 'Model almashtirilmoqda…', m3_swapped: "✓ Model u turgan hamma slaydlarda almashtirildi.", m3_swap_no: "Bu modelni almashtirib bo'lmaydi."}
   };
   Object.keys(Q).forEach(function (k) { Object.keys(Q[k]).forEach(function (n) { T[k][n] = Q[k][n]; }); });
-  var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
+  // Til sahifalari (/ru/, /uz/, /es/ ...): server matni o'sha tilda, interfeys ham URL tilida (yo'q bo'lsa — inglizcha).
+  // `/` ga qaytgan mijoz ilgari o'zi tanlagan tilga o'tkaziladi; brauzer tili esa faqat taklif (pastda).
+  var SEO = window.G3D_SEO || null;
+  if (SEO && SEO.lang === 'en' && location.pathname === '/') {
+    var chosen = localStorage.getItem('g3d_lang');
+    if (chosen && chosen !== 'en' && SEO.urls[chosen]) location.replace(SEO.urls[chosen] + location.search + location.hash);
+  }
+  var lang = SEO ? SEO.lang : (localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2)));
   if (!T[lang]) lang = ({ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
   function t(k, v) {
     var s = (T[lang] && T[lang][k]) || T.en[k] || k;
@@ -565,8 +572,22 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-l]');
     if (!b) return;
-    lang = b.getAttribute('data-l'); localStorage.setItem('g3d_lang', lang); applyStatic(); route();
+    var l = b.getAttribute('data-l');
+    localStorage.setItem('g3d_lang', l);
+    if (SEO && SEO.urls[l]) { if (l !== SEO.lang) location.href = SEO.urls[l] + location.hash; return; }
+    lang = l; applyStatic(); route();
   });
+  (function langHint() {     // brauzer tili boshqa bo'lsa — o'sha tildagi sahifani taklif qiladi (majburan emas)
+    if (!SEO || localStorage.getItem('g3d_hint_off')) return;
+    var pref = localStorage.getItem('g3d_lang') || (navigator.language || '').slice(0, 2).toLowerCase();
+    if (!pref || pref === SEO.lang || !SEO.urls[pref] || !SEO.hints[pref]) return;
+    var bar = document.createElement('div');
+    bar.className = 'g-langhint'; bar.lang = pref;
+    bar.innerHTML = '<a href="' + SEO.urls[pref] + '">' + esc(SEO.hints[pref]) + ' →</a><button type="button" aria-label="Close">×</button>';
+    view.parentNode.insertBefore(bar, view);
+    $('a', bar).addEventListener('click', function () { localStorage.setItem('g3d_lang', pref); this.href = SEO.urls[pref] + location.hash; });
+    $('button', bar).addEventListener('click', function () { localStorage.setItem('g3d_hint_off', '1'); bar.remove(); });
+  })();
 
   // Tayyor taqdimotga 3D qo'shish saytda ko'rinadimi (admin: /admin2 → «Tayyor taqdimotga 3D»). Standart — yashirin.
   function upOn() { return !!(state.cfg && state.cfg.upgrade); }
@@ -832,18 +853,24 @@
       '<span class="g-tag l">' + t('before') + '</span><span class="g-tag r">' + t('after') + '</span><span class="g-handle"></span>' +
       '<input type="range" min="0" max="100" value="42" aria-label="compare"></div><div class="g-cap">' + t('ba_cap') + '</div>'
       : '<div class="g-ba g-demo"><img src="/static/g3d/after.jpg" alt="" width="1280" height="720"><span class="g-tag r">3D</span></div><div class="g-cap">' + t('c_cap') + '</div>';
+    // Til sahifasida sarlavha va kirish matni server yozgan (o'sha tilda) — ikki marta chiqmasin; «qanday ishlaydi» va
+    // narx ham sahifaning pastki qismida (server matni) bor.
+    var sh = SEO && $('#seo-hero');
+    if (sh) sh.hidden = true;
+    var h1 = sh ? esc($('h1', sh).textContent) : ct('h1'), lead = sh ? esc($('.g-lead', sh).textContent) : ct('lead');
     view.innerHTML =
       '<section class="g-hero"><div class="g-wrap g-hero-grid"><div>' +
-      '<span class="g-kicker">' + (freeNow() ? '🎁 ' + t('kick_free') : '✦ ' + ct('kicker')) + '</span><h1 class="g-h1">' + ct('h1') + '</h1><p class="g-lead">' + ct('lead') + '</p>' +
+      '<span class="g-kicker">' + (freeNow() ? '🎁 ' + t('kick_free') : '✦ ' + ct('kicker')) + '</span><h1 class="g-h1">' + h1 + '</h1><p class="g-lead">' + lead + '</p>' +
       (up ? '<div class="g-modes">' + modeCard('up') + modeCard('new') + '</div>' : '') +
       '<div class="g-panel">' + (state.mode === 'new' ? newPanel(cfg) : upPanel(cfg)) + '</div><div id="up-state"></div></div>' +
       '<div>' + demo +
-      '<ul class="g-points" style="margin-top:16px"><li>' + ct('p1') + '</li><li>' + ct('p2') + '</li><li>' + ct('p3') + '</li></ul></div></div></section>' +
-      '<section class="g-sec g-sec-how"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
+      '<ul class="g-points" style="margin-top:16px"><li>' + ct('p1') + '</li><li>' + ct('p2') + '</li><li>' + ct('p3') + '</li></ul>' +
+      (sh ? '<a class="g-helplink" href="#examples">' + esc($('a.g-ghost', sh).textContent) + ' →</a>' : '') + '</div></div></section>' +
+      (sh ? '' : '<section class="g-sec g-sec-how"><div class="g-wrap"><h2 class="g-h2">' + t('how') + '</h2><div class="g-steps">' +
       [1, 2, 3].map(function (n) { return '<div class="g-card g-step"><span class="g-num">' + n + '</span><b>' + ct('s' + n + 'b') + '</b><p>' + ct('s' + n + 'p') + '</p></div>'; }).join('') +
       '</div></div></section>' +
       '<section class="g-sec g-sec-price"><div class="g-wrap"><h2 class="g-h2">' + t('prices') + '</h2><div class="g-prices' + (up ? ' two' : ' one') + '">' + prices + '</div>' +
-      '<p class="g-note" style="margin-top:8px">' + t('topup_note', {m: pr.min_topup}) + '</p></div></section>' +
+      '<p class="g-note" style="margin-top:8px">' + t('topup_note', {m: pr.min_topup}) + '</p></div></section>') +
       '<div class="g-wrap"><a class="g-helplink" href="#/help">❔ ' + t('help_link') + ' →</a></div>';
     var ba = $('#ba');
     if (ba) {
@@ -1931,6 +1958,15 @@
   function route() {
     clearTimeout(state.timer);
     var h = location.hash || '#/';
+    var seoEl = $('#seo');
+    var anchor = /^#[\w-]+$/.test(h) && document.getElementById(h.slice(1));
+    if (anchor) {             // sahifa ichidagi havola (#examples, #faq) — bosh sahifa qayta chizilmaydi
+      if (!$('.g-hero', view)) { markNav('home'); home(); }
+      if (seoEl) seoEl.hidden = false;
+      anchor.scrollIntoView();
+      return;
+    }
+    if (seoEl) seoEl.hidden = /^#\/(u|e|my|billing|account|help)(\/|$)/.test(h);
     state.back = state.cur; state.cur = h;
     var m = h.match(/^#\/u\/([0-9a-f]{32})/);
     var e = h.match(/^#\/e\/([0-9a-f]{32})(?:\/(\d+))?/);

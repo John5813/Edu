@@ -462,7 +462,7 @@ micro_path = auto.make_deck("Qon hujayralari", micro_plan, tempfile.mkdtemp(), a
 micro_zip = zipfile.ZipFile(micro_path)
 micro_notes = Presentation(micro_path).slides[0].notes_slide.notes_text_frame.text
 check("mikro taqdimot yig'iladi, manba — o'zimiz yasagan modellar (BodyParts3D emas)",
-      "original" in micro_notes and "BodyParts3D" not in micro_notes, micro_notes)
+      "original" in micro_notes.lower() and "BodyParts3D" not in micro_notes, micro_notes)
 micro_frames = [int(g.find("p:xfrm/a:ext", NS).get("cx")) / 914400 for i in range(1, 4)
                 for g in etree.fromstring(micro_zip.read(f"ppt/slides/slide{i}.xml")).iterfind(".//p:graphicFrame", NS)]
 check("mikro slaydlarda 3D ramka MAX_FRAME dan oshmaydi", micro_frames and max(micro_frames) <= MAX_FRAME + 1e-3,

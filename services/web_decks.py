@@ -532,7 +532,7 @@ async def pptx_swap(job_id: str, pptx_path: str, number: int, version: int, fram
     """3D modelni katalogdagi boshqasiga almashtiradi (shu model turgan hamma slaydlarda), sahifa suratlarini qayta
     chizadi. Faqat katalog modellari (anatomiya modellarining qismlari va yozuvlari bor — ular almashtirilmaydi)."""
     from services import katalog3d, pptx_model_edit
-    from services.kat3d.deck import model_assets, own_model
+    from services.kat3d.deck import credit_text, model_assets
     from services.med3d import design
 
     katalog = katalog3d.katalog()
@@ -554,10 +554,11 @@ async def pptx_swap(job_id: str, pptx_path: str, number: int, version: int, fram
         if old_key == new_key:
             return deck
         data, png = await asyncio.to_thread(model_assets, new_key)
-        old_line, new_line = katalog[old_key].get("attribution_full") or "", katalog[new_key].get("attribution_full") or ""
-        if own_model(new_line):                                 # o'zimiz yasagan model — manba qatori kerak emas
-            new_line = ""
-        credits = [(design.license_line(old_line), design.license_line(new_line) if new_line else ""), (old_line, new_line)]
+        # Mualliflar slaydidagi qator (o'zimiz yasagan modelda — faqat begona manba yoki hech narsa).
+        old_line = credit_text(katalog[old_key].get("attribution_full") or "")
+        new_line = credit_text(katalog[new_key].get("attribution_full") or "")
+        credits = [(design.license_line(old_line), design.license_line(new_line) if new_line else ""),
+                   (old_line, new_line)] if old_line else []
         done = await asyncio.to_thread(pptx_model_edit.swap, pptx_path, number, frame_id, data, png, new_key, credits)
         if not done:
             return deck

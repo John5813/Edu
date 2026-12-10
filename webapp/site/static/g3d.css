@@ -504,3 +504,57 @@ a.g-ftitle:hover{color:var(--brand)}
 .g-fs button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer;color:var(--ink,#1e1b4b)}
 .g-fs button:hover{background:rgba(91,76,245,.1);color:var(--brand)}
 .g-fs b{min-width:24px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* ── Qidiruv tizimlari uchun matn (bosh sahifa pastida) va kalit so'z / namuna sahifalari ── */
+.g-seo{padding:8px 0 28px}
+.g-seo[hidden],.g-seo-hero[hidden]{display:none}
+.g-seo section,.g-seo nav{margin:34px 0}
+.g-seo-hero{padding:28px 18px}
+.g-seo-hero img,.g-seo-fig img{display:block;width:100%;height:auto;border-radius:var(--r);border:1px solid var(--line);margin-top:18px}
+.g-seo-fig{margin:18px 0 6px}
+.g-seo-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.g-seo-steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g-seo-steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.g-seo-steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800}
+.g-seo-steps b{display:block;font-size:17px;margin:8px 0 4px}
+.g-seo-steps p,.g-seo-why p{margin:0;color:var(--soft);font-size:15px}
+.g-seo-why{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.g-seo-why h3{margin:0 0 6px;font-size:17px}
+.g-seo-price{font-size:17px;color:var(--soft);margin:0}
+.g-seo-exs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g-seo-ex{display:block;text-decoration:none;color:var(--ink);padding:10px}
+.g-seo-ex img{display:block;width:100%;height:auto;border-radius:12px}
+.g-seo-ex b{display:block;margin:10px 4px 2px}
+.g-seo-ex small{display:block;margin:0 4px 4px;color:var(--mute)}
+.g-seo-more,.g-seo-langs{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.g-seo-more a,.g-seo-langs a{color:var(--brand);font-weight:700;text-decoration:none}
+.g-seo-langs a[aria-current]{color:var(--ink)}
+body.g-seo-page{background:var(--bg);padding-left:0}
+.g-seo-top{background:#fff;border-bottom:1px solid var(--line)}
+.g-seo-top .g-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}
+.g-seo-main{padding-top:22px;padding-bottom:40px}
+.g-seo-main section,.g-seo-main nav{margin:34px 0}
+.g-seo-main section>p{font-size:16.5px;line-height:1.6;color:var(--soft);max-width:820px}
+.g-seo-crumbs{font-size:13px;color:var(--mute);margin:0 0 6px!important}
+.g-seo-crumbs a{color:var(--mute)}
+.g-seo-list{display:grid;gap:16px;margin-top:20px}
+.g-seo-exrow{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:center}
+.g-seo-exrow img{display:block;width:100%;height:auto;border-radius:12px}
+.g-seo-exrow h2{margin:0 0 6px;font-size:21px}
+.g-seo-exrow h2 a{color:var(--ink);text-decoration:none}
+.g-seo-exrow p{margin:0 0 8px;color:var(--soft)}
+.g-seo-slides{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.g-seo-slide{margin:0;padding:10px}
+.g-seo-slide img{display:block;width:100%;height:auto;border-radius:10px}
+.g-seo-slide figcaption{padding:10px 4px 2px;font-size:14.5px}
+.g-seo-slide ul{margin:6px 0 0;padding-left:18px;color:var(--soft)}
+.g-langhint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 18px 0;padding:10px 14px;border-radius:12px;background:var(--brand-soft)}
+.g-langhint a{color:var(--brand);font-weight:800;text-decoration:none}
+.g-langhint button{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--soft)}
+@media (max-width:800px){
+  .g-seo-steps,.g-seo-why,.g-seo-exs,.g-seo-slides{grid-template-columns:1fr}
+  .g-seo-exrow{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .g-seo-main .g-lead,.g-seo-hero .g-lead{display:block}
+}

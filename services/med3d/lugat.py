@@ -772,5 +772,5 @@ SOURCES = {
     "male": "BodyParts3D 4.0 (DBCLS), CC BY 4.0",
     "female": "Human Reference Atlas v1.10 (HuBMAP; NLM Visible Human), CC BY 4.0",
     "zanatomy": "Z-Anatomy, CC BY-SA 4.0",
-    "mikro": "Edufayl mikro modellari (original, kodda yasalgan)",
+    "mikro": "Original micro-anatomy models (built in code), CC0",
 }

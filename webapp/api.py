@@ -1323,7 +1323,10 @@ def _asset_tag(name: str) -> str:
 
 def versioned_html(name: str) -> str:
     """Sahifadagi /static/... havolalariga `?v=<belgi>` qo'shadi."""
-    text = (SITE_DIR / name).read_text(encoding="utf-8")
+    return versioned_text((SITE_DIR / name).read_text(encoding="utf-8"))
+
+
+def versioned_text(text: str) -> str:
     return _ASSET.sub(lambda m: f"{m.group(1)}?v={_asset_tag(m.group(1).rsplit('/', 1)[1])}", text)
 
 
