@@ -156,7 +156,7 @@
       free_badge: 'FREE first time', then_price: 'then ${p}', new_price: '${p} · any language',
       f_topic: 'Topic', f_topic_ph: 'e.g. The human heart, Ancient Rome, Volcanoes', f_lang: 'Language of the slides',
       f_other: 'Other language…', f_other_ph: 'Type any language: Polski, Türkçe, Español…', f_slides: 'Slides',
-      f_wish: 'Wishes (optional)', f_wish_ph: 'What should the presentation focus on?', f_author: 'Your name on the cover (optional)',
+      f_wish: 'Wishes (optional)', f_wish_ph: 'What should the presentation focus on?', f_author: 'Your name on the cover (optional)', f_cover: 'Title slide (optional)', f_name: 'Your name', f_group: 'Group', f_univ: 'University', f_cover_note: 'Shown on the first slide. Only the topic is required.',
       check_btn: 'Check topic — free', checking_topic: 'Looking for 3D models for your topic…',
       fits: '3D models we found for this topic:', fits_anat: 'Great — it will be shown with a detailed 3D anatomy atlas.',
       no_fit: 'We could not find 3D models for this topic. Try something more concrete: an object, a living thing, a building or a place.',
@@ -179,7 +179,7 @@
       free_badge: 'Первая — бесплатно', then_price: 'далее ${p}', new_price: '${p} · любой язык',
       f_topic: 'Тема', f_topic_ph: 'например: Сердце человека, Древний Рим, Вулканы', f_lang: 'Язык слайдов',
       f_other: 'Другой язык…', f_other_ph: 'Напишите любой язык: Polski, Türkçe, Español…', f_slides: 'Слайдов',
-      f_wish: 'Пожелания (необязательно)', f_wish_ph: 'На чём сделать акцент?', f_author: 'Ваше имя на обложке (необязательно)',
+      f_wish: 'Пожелания (необязательно)', f_wish_ph: 'На чём сделать акцент?', f_author: 'Ваше имя на обложке (необязательно)', f_cover: 'Титульный слайд (необязательно)', f_name: 'Ваше имя', f_group: 'Группа', f_univ: 'Университет', f_cover_note: 'Показывается на первом слайде. Обязательна только тема.',
       check_btn: 'Проверить тему — бесплатно', checking_topic: 'Ищем 3D-модели для вашей темы…',
       fits: 'Найденные 3D-модели для этой темы:', fits_anat: 'Отлично — тема будет показана с подробным 3D-атласом анатомии.',
       no_fit: 'Не нашли 3D-моделей для этой темы. Попробуйте что-то конкретнее: предмет, живое существо, здание или место.',
@@ -202,7 +202,7 @@
       free_badge: 'Алғашқысы тегін', then_price: 'кейін ${p}', new_price: '${p} · кез келген тіл',
       f_topic: 'Тақырып', f_topic_ph: 'мысалы: Адам жүрегі, Ежелгі Рим, Жанартаулар', f_lang: 'Слайдтар тілі',
       f_other: 'Басқа тіл…', f_other_ph: 'Кез келген тілді жазыңыз: Polski, Türkçe, Español…', f_slides: 'Слайд',
-      f_wish: 'Тілектер (міндетті емес)', f_wish_ph: 'Неге көбірек көңіл бөлу керек?', f_author: 'Мұқабадағы атыңыз (міндетті емес)',
+      f_wish: 'Тілектер (міндетті емес)', f_wish_ph: 'Неге көбірек көңіл бөлу керек?', f_author: 'Мұқабадағы атыңыз (міндетті емес)', f_cover: 'Титулдық слайд (міндетті емес)', f_name: 'Атыңыз', f_group: 'Топ', f_univ: 'Университет', f_cover_note: 'Бірінші слайдта көрсетіледі. Тек тақырып міндетті.',
       check_btn: 'Тақырыпты тексеру — тегін', checking_topic: 'Тақырыпқа 3D модельдер іздеп жатырмыз…',
       fits: 'Осы тақырыпқа табылған 3D модельдер:', fits_anat: 'Тамаша — тақырып толық 3D анатомия атласымен көрсетіледі.',
       no_fit: 'Бұл тақырыпқа 3D модельдер табылмады. Нақтырақ тақырып жазыңыз: зат, тірі ағза, ғимарат немесе орын.',
@@ -324,7 +324,7 @@
       free_badge: 'Birinchisi TEKIN', then_price: 'keyin ${p}', new_price: '${p} · istalgan til',
       f_topic: 'Mavzu', f_topic_ph: "masalan: Inson yuragi, Qadimgi Rim, Vulqonlar", f_lang: 'Slaydlar tili',
       f_other: 'Boshqa til…', f_other_ph: 'Istalgan tilni yozing: Polski, Türkçe, Español…', f_slides: 'Slayd',
-      f_wish: 'Istaklar (ixtiyoriy)', f_wish_ph: "Taqdimot nimaga e'tibor qaratsin?", f_author: "Muqovadagi ismingiz (ixtiyoriy)",
+      f_wish: 'Istaklar (ixtiyoriy)', f_wish_ph: "Taqdimot nimaga e'tibor qaratsin?", f_author: "Muqovadagi ismingiz (ixtiyoriy)", f_cover: 'Muqova (ixtiyoriy)', f_name: 'Ismingiz', f_group: 'Guruh', f_univ: 'Universitet', f_cover_note: "Birinchi slaydda chiqadi. Faqat mavzu majburiy.",
       check_btn: 'Mavzuni tekshirish — tekin', checking_topic: '3D modellar qidirilmoqda…',
       fits: 'Bu mavzu uchun topilgan 3D modellar:', fits_anat: "Ajoyib — mavzu batafsil 3D anatomiya atlasi bilan ko'rsatiladi.",
       no_fit: "Bu mavzuga 3D model topilmadi. Aniqroq mavzu yozing: buyum, tirik mavjudot, bino yoki joy.",
@@ -624,9 +624,14 @@
       '<div class="g-row2"><label class="g-field"><span>' + t('f_lang') + '</span><select id="n-lang">' + langs + '<option value="__other"' + (f.language === '__other' ? ' selected' : '') + '>' + t('f_other') + '</option></select></label>' +
       '<label class="g-field g-small"><span>' + t('f_slides') + '</span><select id="n-slides">' + sizes + '</select></label></div>' +
       '<label class="g-field" id="n-other-box"' + (f.language === '__other' ? '' : ' hidden') + '><input id="n-other" maxlength="40" placeholder="' + esc(t('f_other_ph')) + '" value="' + esc(f.other || '') + '"></label>' +
-      '<details class="g-more"' + (f.preferences || f.author ? ' open' : '') + '><summary>' + t('f_wish') + '</summary>' +
-      '<label class="g-field"><textarea id="n-wish" rows="2" maxlength="1000" placeholder="' + esc(t('f_wish_ph')) + '">' + esc(f.preferences || '') + '</textarea></label>' +
-      '<label class="g-field"><span>' + t('f_author') + '</span><input id="n-author" maxlength="80" value="' + esc(f.author || '') + '"></label></details>' +
+      // Muqova uchun ixtiyoriy maydonlar (ism, guruh, universitet) — ko'rinib turadi, «Istaklar» ichida yashirinmaydi.
+      '<fieldset class="g-cover"><legend>' + t('f_cover') + '</legend><div class="g-row3">' +
+      '<label class="g-field"><span>' + t('f_name') + '</span><input id="n-author" maxlength="80" autocomplete="name" value="' + esc(f.author || '') + '"></label>' +
+      '<label class="g-field"><span>' + t('f_group') + '</span><input id="n-group" maxlength="60" value="' + esc(f.group || '') + '"></label>' +
+      '<label class="g-field"><span>' + t('f_univ') + '</span><input id="n-univ" maxlength="120" autocomplete="organization" value="' + esc(f.university || '') + '"></label>' +
+      '</div><div class="g-note">' + t('f_cover_note') + '</div></fieldset>' +
+      '<details class="g-more"' + (f.preferences ? ' open' : '') + '><summary>' + t('f_wish') + '</summary>' +
+      '<label class="g-field"><textarea id="n-wish" rows="2" maxlength="1000" placeholder="' + esc(t('f_wish_ph')) + '">' + esc(f.preferences || '') + '</textarea></label></details>' +
       '<div id="n-check"></div>' +
       '<div class="g-new-go"><button type="button" class="g-btn g-ghost" id="n-check-btn">' + t('check_btn') + '</button>' +
       '<button type="submit" class="g-btn" id="n-create">' + t('create_btn', {p: pr['new']}) + '</button></div></form>';
@@ -640,8 +645,10 @@
     f.slides = +(($('#n-slides') || {}).value || 8);
     f.preferences = ($('#n-wish') || {}).value || '';
     f.author = ($('#n-author') || {}).value || '';
+    f.group = ($('#n-group') || {}).value || '';
+    f.university = ($('#n-univ') || {}).value || '';
     return {topic: f.topic.trim(), language: f.language === '__other' ? f.other.trim() : f.language, slides: f.slides,
-            preferences: f.preferences, author: f.author};
+            preferences: f.preferences, author: f.author.trim(), group: f.group.trim(), university: f.university.trim()};
   }
 
   function showCheck(c) {

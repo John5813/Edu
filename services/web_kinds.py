@@ -613,7 +613,7 @@ def _three_d_normalize(raw: Dict) -> Dict:
     from services.kat3d import tanlov
 
     out = {"topic": topic, "slide_count": max(THREE_D_MIN, min(count, THREE_D_MAX)), "language": language,
-           "author": _text(raw, "author", 80), "preferences": _text(raw, "preferences", 1000)}
+           "author": _text(raw, "author", 270), "preferences": _text(raw, "preferences", 1000)}   # ism + guruh/OTM
     models = tanlov.toza(raw.get("models"))       # mijoz saytda qo'li bilan tanlagan modellar (2-12 ta)
     if models:
         out["models"] = models

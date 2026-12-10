@@ -608,9 +608,11 @@ def _page_spot(lay) -> Tuple[float, float]:
     return (0.65, H - 0.45) if lay.key == "pastki" else (0.65, H - 0.62)
 
 
-def _body_room(data: dict, lay, picture: bool) -> Tuple[float, float, float, float]:
-    """Matn qutisi: rasm bo'lsa uning tepasigacha, sahifa raqami ustida tugaydi."""
+def _body_room(data: dict, lay, picture: bool, top: float = 0.0) -> Tuple[float, float, float, float]:
+    """Matn qutisi: rasm bo'lsa uning tepasigacha, sahifa raqami ustida tugaydi. top — tepadan band joy (muqovada
+    mijoz ismi va guruhi)."""
     bx, by, bw, bh = lay.body
+    by, bh = by + top, bh - top
     if picture:                                          # rasm matn ostida — matn qisqaroq joyda
         bh = bh - PIC_H - 0.3
     if data.get("latin"):
@@ -635,17 +637,17 @@ def _trim_to_fit(text: str, w: float, h: float, size: float, font: str, line: fl
     return joiner.join(parts)
 
 
-def plan_body(data: dict, lay, st) -> Tuple[str, Tuple[float, float, float, float], float]:
+def plan_body(data: dict, lay, st, top: float = 0.0) -> Tuple[str, Tuple[float, float, float, float], float]:
     """Matn qayerga va qanday o'lchamda yoziladi. Sig'masa: kasallik rasmi olib tashlanadi, keyin o'lcham
     kichrayadi, oxiri — matn qisqaradi. Qaytaradi: (matn, quti, o'lcham). `data["_no_picture"]` belgilanadi."""
     text = data.get("text", "")
     line = 1.25 + 0.06
     picture = _has_picture(data, lay)
-    box = _body_room(data, lay, picture)
+    box = _body_room(data, lay, picture, top)
     size, ok = design.fit_text(text, box[2], box[3], lay.body_size, BODY_SMALLEST, line, st.body_font)
     if not ok and picture:
         data["_no_picture"] = True
-        box = _body_room(data, lay, False)
+        box = _body_room(data, lay, False, top)
         size, ok = design.fit_text(text, box[2], box[3], lay.body_size, BODY_SMALLEST, line, st.body_font)
     if not ok:
         size, ok = design.fit_text(text, box[2], box[3], BODY_SMALLEST, BODY_LAST_RESORT, line, st.body_font)
@@ -707,7 +709,19 @@ def _picture(slide, st, lay, path: str, target: Optional[Tuple[float, float]], l
 def _text_column(slide, data: dict, number: int, total: int, source: str, st, lay, lang: str = "uz",
                  author: str = "") -> List:
     tx, ty, tw, th = lay.title
-    text, (bx, by, bw, bh), body_size = plan_body(data, lay, st)
+    from services import author_mark
+    from services.premium_presentation.html_slides import _CREDIT_LABEL
+
+    credit, rows = "", 0
+    if number == 0 and author:                           # mijoz ismi (va guruh · OTM): muqovada, sarlavha ostida
+        name, extra = author_mark.split(author)
+        label = _CREDIT_LABEL.get(lang, _CREDIT_LABEL['en' if lang.startswith('x-') else 'uz'])
+        credit = "\n".join(x for x in (f"{label}: {name}" if name else "", extra) if x)
+        rows = credit.count("\n") + 1 if credit else 0
+    gap = lay.body[1] - (ty + th)
+    below = lay.body[0] < tx + tw                        # matn sarlavha ostida (bir ustunda)
+    reserve = max(0.0, 0.3 * rows + 0.12 - gap) if rows and below else 0.0   # matn shuncha pastroqdan boshlanadi
+    text, (bx, by, bw, bh), body_size = plan_body(data, lay, st, reserve)
     if data.get("latin"):                                # kasallikning lotincha nomi — matn ustida, kursivda
         design.textbox(slide, "!!latin", bx, by - 0.47, bw, 0.36, data["latin"], size=lay.body_size + 1,
                        smallest=10, color=st.accent, font=st.head_font, italic=True)
@@ -731,20 +745,11 @@ def _text_column(slide, data: dict, number: int, total: int, source: str, st, la
     fx, fy = _page_spot(lay)
     design.textbox(slide, "!!page", fx, fy, 1.2, 0.3, f"{number + 1:02d} / {total:02d}", size=10, color=st.muted,
                    font=st.body_font)
-    if number == 0 and author:                           # mijoz ismi: birinchi slaydda, sarlavha ostida (joy bo'lmasa — pastda)
-        from services import author_mark
-        from services.premium_presentation.html_slides import _CREDIT_LABEL
-
-        line = f"{_CREDIT_LABEL.get(lang, _CREDIT_LABEL['en' if lang.startswith('x-') else 'uz'])}: {author}"
-        if by - (ty + th) >= 0.32:
-            box = design.textbox(slide, "!!author", tx, ty + th + 0.02, tw, 0.3, line, size=13, smallest=9,
-                                 color=st.accent, font=st.body_font, bold=True)
-        else:
-            box = design.textbox(slide, "!!author", fx + 1.3, fy, 4.5, 0.3, line, size=11, smallest=8,
-                                 color=st.muted, font=st.body_font)
-        author_mark.mark(box)
-    # Manba (litsenziya talabi: BodyParts3D — CC BY 4.0, Z-Anatomy — CC BY-SA 4.0) slaydda emas, izohda va
-    # fayl xususiyatlarida — namoyishda mijozga ko'rinmaydi.
+    if credit:
+        author_mark.mark(design.textbox(slide, "!!author", tx, ty + th + 0.02, tw, 0.3 * rows, credit, size=13,
+                                        smallest=9, color=st.accent, font=st.body_font, bold=True))
+    # Manba (litsenziya talabi: BodyParts3D — CC BY 4.0, Z-Anatomy — CC BY-SA 4.0): izohda, fayl xususiyatlarida
+    # va taqdimot oxiridagi mualliflar slaydida (`design.credits_slide`).
     slide.notes_slide.notes_text_frame.text = f"3D: {source}"
     return [title, body]
 

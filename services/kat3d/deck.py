@@ -356,9 +356,12 @@ def _muqova(ctx: Ctx, slide, s: dict, i: int) -> List:
 
         lang = ctx.plan.get("language") or "uz"
         label = _CREDIT_LABEL.get(lang, _CREDIT_LABEL["en" if lang.startswith("x-") else "uz"])
-        author_mark.mark(design.textbox(slide, "author", 0.8, bottom + 0.12, 5.9, 0.36, f"{label}: {author}", size=17,
+        name, extra = author_mark.split(author)       # ism va «guruh · universitet» (saytdagi ixtiyoriy maydonlar)
+        line = "\n".join(x for x in (f"{label}: {name}" if name else "", extra) if x)
+        rows = line.count("\n") + 1
+        author_mark.mark(design.textbox(slide, "author", 0.8, bottom + 0.12, 5.9, 0.36 * rows, line, size=17,
                                         smallest=11, color=ctx.st.accent, font=ctx.st.body_font, bold=True))
-        bottom += 0.5
+        bottom += 0.5 + 0.36 * (rows - 1)
     if s["subtitle"]:
         top = max(4.6, bottom + 0.35)
         design.textbox(slide, "sub", 0.8, top, 5.9, 6.75 - top, s["subtitle"], size=19, color=ctx.st.body,

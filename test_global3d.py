@@ -742,8 +742,26 @@ async def only_create(page_for, base, bot):
     os.environ.pop("WEB_ARCHIVE_CHAT_ID", None)
 
 
+def cover_fields():
+    """Saytdagi ixtiyoriy muqova maydonlari (ism, guruh, universitet) buyurtmaga yetib boradi."""
+    print("Muqova maydonlari: ism, guruh, universitet")
+    pid = g3d.create_project(777, "The human heart", "English", 8, "", "Ali Valiyev", group="MD-101",
+                             university="Tashkent Medical Academy")
+    meta = g3d.load(pid)
+    check("loyihada guruh va universitet saqlanadi", meta.get("group") == "MD-101"
+          and meta.get("university") == "Tashkent Medical Academy", meta)
+    params = orders._new_normalize({"upload": pid})
+    check("buyurtmada muallif: «Ism\\nGuruh · Universitet»",
+          params["author"] == "Ali Valiyev\nMD-101 · Tashkent Medical Academy", params["author"])
+    kept = web_kinds._three_d_normalize({**params, "topic": "The human heart"})
+    check("3D ish parametrlarida ikkinchi qator kesilmaydi", kept["author"] == params["author"], kept["author"])
+    bare = g3d.create_project(777, "The human heart", "English", 8)
+    check("hech narsa kiritilmasa — muallif bo'sh (faqat mavzu majburiy)", orders._new_normalize({"upload": bare})["author"] == "")
+
+
 async def main():
     engine()
+    cover_fields()
     from services.premium_presentation import html_render
     if not html_render.available() or not shutil.which("soffice"):
         print("brauzer yoki LibreOffice yo'q — sayt qismi o'tkazib yuborildi")

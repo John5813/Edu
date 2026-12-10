@@ -243,6 +243,24 @@ check("«Tayyorladi: Ali Valiyev», mijoz ismi deb belgilangan", _hits and _hits
 check("ism kiritilmasa — ism yo'q", not any(sh.has_text_frame and "Tayyorladi" in sh.text_frame.text
                                             for sl in _Prs(out).slides for sh in sl.shapes))
 
+# Saytdagi ixtiyoriy muqova maydonlari: ism, guruh, universitet (sinovchi: «ism Istaklar ichida yashiringan»).
+from services import author_mark as _am
+_full = _am.compose("Ali Valiyev", "  MD-101 ", "Tashkent Medical Academy")
+check("compose: «Ism\\nGuruh · Universitet»", _full == "Ali Valiyev\nMD-101 · Tashkent Medical Academy", _full)
+check("compose: faqat guruh/OTM — ismsiz", _am.compose("", "", "TMA") == "\nTMA" and _am.split("\nTMA") == ("", "TMA"))
+check("compose: hech narsa — bo'sh", _am.compose() == "")
+out_full = os.path.join(tempfile.mkdtemp(), "full.pptx")
+build({**DEMO_PLAN, "author": _full}, out_full, credits=False)
+_cover = _Prs(out_full).slides[0]
+_box = [sh for sh in _cover.shapes if sh.name == "Mijoz ismi"]
+_body = [sh for sh in _cover.shapes if sh.name == "!!body"]
+_title = [sh for sh in _cover.shapes if sh.name == "!!title"]
+check("muqovada ism va «guruh · universitet» ikki qatorda, sarlavha ostida",
+      _box and _box[0].text_frame.text == "Tayyorladi: Ali Valiyev\nMD-101 · Tashkent Medical Academy"
+      and _box[0].top >= _title[0].top + _title[0].height - 914400 * 0.05, _box and _box[0].text_frame.text)
+check("muqova matni ism ostidan boshlanadi (ustma-ust emas)",
+      _body and _box and _body[0].top >= _box[0].top + _box[0].height, (_body and _body[0].top, _box and _box[0].top))
+
 print()
 print("HAMMASI O'TDI" if not FAILS else f"XATOLAR: {len(FAILS)}")
 sys.exit(1 if FAILS else 0)

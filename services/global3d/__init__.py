@@ -226,12 +226,13 @@ NEW_SIZES = (5, 8, 10, 12, 15)
 
 
 def create_project(telegram_id: int, topic: str, language: str, slides: int, preferences: str = "", author: str = "",
-                   models: Sequence[str] = ()) -> str:
+                   models: Sequence[str] = (), group: str = "", university: str = "") -> str:
     """Yangi 3D taqdimot buyurtmasi uchun loyiha (yuklama bilan bir xil ro'yxatda, to'lov va holat bir xil)."""
     upload_id = uuid.uuid4().hex
     os.makedirs(folder(upload_id), exist_ok=True)
     save(upload_id, {"id": upload_id, "owner": int(telegram_id), "type": "new", "name": topic[:120], "topic": topic,
                      "language": language, "slides": int(slides), "preferences": preferences, "author": author,
+                     "group": group, "university": university,
                      "models": list(models)[:12], "status": "ready", "created": time.time()})
     return upload_id
 

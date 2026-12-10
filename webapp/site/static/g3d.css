@@ -66,6 +66,11 @@ button,select,input{font:inherit}
 .g-field input,.g-field select,.g-field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font-size:15px;color:var(--ink)}
 .g-field input:focus,.g-field select:focus,.g-field textarea:focus{outline:none;border-color:var(--brand)}
 .g-row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.g-cover{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0;min-width:0}
+.g-cover legend{font-size:13.5px;font-weight:700;color:var(--brand);padding:0 6px}
+.g-row3{display:grid;grid-template-columns:1.2fr .8fr 1.4fr;gap:10px}
+.g-cover .g-note{margin-top:6px;font-size:12.5px}
+@media (max-width:640px){.g-row3{grid-template-columns:1fr}}
 .g-more summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--brand)}
 .g-more[open]{display:grid;gap:10px}
 .g-new-go{display:flex;gap:10px;flex-wrap:wrap}

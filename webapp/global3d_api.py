@@ -468,7 +468,9 @@ async def new_create(request: web.Request) -> web.Response:
     await store.mark_user(telegram_id, request.cookies.get(SRC_COOKIE, ""))
     project = g3d.create_project(telegram_id, topic, language, slides,
                                  " ".join(str(data.get("preferences") or "").split())[:1000],
-                                 " ".join(str(data.get("author") or "").split())[:80])
+                                 " ".join(str(data.get("author") or "").split())[:80],
+                                 group=" ".join(str(data.get("group") or "").split())[:60],
+                                 university=" ".join(str(data.get("university") or "").split())[:120])
     await store.add_upload(telegram_id, project, topic[:80])
     try:
         result = await orders.place(telegram_id, {"upload": project})

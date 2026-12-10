@@ -86,6 +86,7 @@ register(Kind(key=KIND, label="Global 3D", normalize=_normalize, price=_price, t
 
 def _new_normalize(raw: Dict) -> Dict:
     import services.global3d as g3d
+    from services import author_mark
 
     upload = str(raw.get("upload") or "")
     meta = g3d.owned(upload, int(raw.get("_telegram_id") or 0)) if raw.get("_telegram_id") is not None else g3d.load(upload)
@@ -93,7 +94,7 @@ def _new_normalize(raw: Dict) -> Dict:
         raise JobError("Presentation not found. Please start again.", "not_found")
     out = {"upload": upload, "topic": meta["topic"], "language": meta.get("language") or "en",
            "slide_count": int(meta.get("slides") or 8), "preferences": meta.get("preferences") or "",
-           "author": meta.get("author") or "", "title": meta["topic"], "slides": int(meta.get("slides") or 8)}
+           "author": author_mark.compose(meta.get("author"), meta.get("group"), meta.get("university")), "title": meta["topic"], "slides": int(meta.get("slides") or 8)}
     if meta.get("models"):
         out["models"] = list(meta["models"])
     return out
