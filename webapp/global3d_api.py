@@ -526,6 +526,46 @@ async def receipt(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, **result})
 
 
+async def topup(request: web.Request) -> web.Response:
+    """Buyurtmasiz balans to'ldirish: summa (USD) va chek. Admin tasdiqlasa summa balansga tushadi."""
+    from services.global3d import orders
+    from services.receipts.accept import MAX_BYTES as RECEIPT_MAX
+
+    api = _api()
+    telegram_id = await api._require(request)
+    if api._limited(f"g3drcpt:{telegram_id}", 5, 60):
+        return api._error("Too many attempts. Please wait a minute.", 429, "rate")
+    if webapp.BOT is None:
+        return api._error("The service is starting. Please try again in a minute.", 503, "bot")
+    usd, data, filename, mime = "", b"", "", ""
+    try:
+        reader = await request.multipart()
+        async for part in reader:
+            if part.name == "file":
+                filename, mime = part.filename or "receipt.jpg", part.headers.get("Content-Type", "")
+                chunks, size = [], 0
+                while True:
+                    chunk = await part.read_chunk(256 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > RECEIPT_MAX:
+                        return api._error("The receipt file is too large (max 5 MB).", 413, "too_big")
+                    chunks.append(chunk)
+                data = b"".join(chunks)
+            elif part.name == "usd":
+                usd = (await part.text())[:20]
+    except Exception:                                       # noqa: BLE001
+        return api._error("The form was not sent correctly. Please try again.", 400, "bad_form")
+    try:
+        result = await orders.submit_topup(webapp.BOT, telegram_id, usd, data, filename, mime)
+    except ValueError as exc:
+        return api._error(str(exc), 400, "invalid")
+    except RuntimeError as exc:
+        return api._error(str(exc), 503, "admin")
+    return web.json_response({"ok": True, **result})
+
+
 # ───────────────────────────────────────────── yon panel: fayllar va to'lovlar
 
 def _orders():
@@ -847,6 +887,7 @@ def setup(app: web.Application) -> None:
     add("POST", "/api/v1/g3d/receipt", receipt)
     add("POST", "/api/v1/g3d/new/check", new_check)
     add("POST", "/api/v1/g3d/new", new_create)
+    add("POST", "/api/v1/g3d/topup", topup)
     add("GET", "/api/v1/g3d/cut/{id}.png", cutout)
     add("POST", "/api/v1/g3d/deck/{id}/open", deck_open)
     add("POST", "/api/v1/g3d/deck/{id}/texts/{n}", deck_texts_save)

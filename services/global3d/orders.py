@@ -231,11 +231,7 @@ async def submit_receipt(bot, telegram_id: int, raw: Dict, data: bytes, filename
     from database import global3d as store
     from database import web_accounts
     from database.database import Database
-    from services import admin_bot
     from services.receipts import accept, once
-
-    import config
-    from bot.keyboards import get_payment_review_keyboard
 
     if accept.problem(filename, mime, len(data)):
         raise ValueError("Please upload the receipt as an image (JPG, PNG) or PDF, up to 5 MB.")
@@ -267,7 +263,20 @@ async def submit_receipt(bot, telegram_id: int, raw: Dict, data: bytes, filename
             + (f"📣 Manba: {source}\n" if source else "")
             + f"📅 To'lov ID: {payment_id}\n\n⬆️ Chekni tekshiring: pul Visa yoki Humo kartaga tushgan bo'lishi kerak "
               "(xorijiy o'tkazmada komissiya sababli summa biroz kam tushishi tabiiy). Tasdiqlasangiz taqdimot o'zi yig'iladi.")
+    if not await _to_admins(bot, telegram_id, payment_id, text, data, filename, mime):
+        await store.set_status(order_id, "failed")
+        raise RuntimeError("We could not deliver your receipt right now. Please try again in a few minutes.")
+    return {"status": "review", "order": order_id, "payment": payment_id}
+
+
+async def _to_admins(bot, telegram_id: int, payment_id: int, text: str, data: bytes, filename: str, mime: str) -> bool:
+    """Chek nusxasi va tasdiqlash tugmalari har adminga. Qaytaradi: kamida bittasiga yetib bordimi."""
+    import config
+    from bot.keyboards import get_payment_review_keyboard
+    from database.database import Database
+    from services import admin_bot
     from services.receipts.web import WebMessage
+
     web = WebMessage(bot, telegram_id, data, filename, mime)
     admins = admin_bot.for_admins(bot)
     sent_any = False
@@ -281,7 +290,43 @@ async def submit_receipt(bot, telegram_id: int, raw: Dict, data: bytes, filename
             sent_any = True
         except Exception as exc:                            # noqa: BLE001
             log.error("Global 3D: admin %s ga chek yuborilmadi: %s", admin_id, exc)
-    if not sent_any:
-        await store.set_status(order_id, "failed")
+    return sent_any
+
+
+async def submit_topup(bot, telegram_id: int, usd: float, data: bytes, filename: str, mime: str) -> Dict:
+    """Buyurtmasiz balans to'ldirish (sayt «Billing» sahifasi): chek adminga boradi, tasdiqlansa summa balansga
+    tushadi. usd — mijoz o'tkazgan summa (kamida `min_topup_usd`). Qaytadi: {status, payment}."""
+    from database import global3d as store
+    from database import web_accounts
+    from database.database import Database
+    from services.receipts import accept, once
+
+    if accept.problem(filename, mime, len(data)):
+        raise ValueError("Please upload the receipt as an image (JPG, PNG) or PDF, up to 5 MB.")
+    if not data:
+        raise ValueError("The receipt file is empty.")
+    try:
+        usd = round(float(usd), 2)
+    except (TypeError, ValueError):
+        raise ValueError("Please enter the amount you transferred.") from None
+    if not min_topup_usd() <= usd <= 1000:
+        raise ValueError(f"The amount must be from ${money(min_topup_usd())} to $1000.")
+    user = await Database.get_user(telegram_id)
+    if not user:
+        raise ValueError("Please sign in again.")
+    seen = await once.find(telegram_id, data)
+    if seen:
+        return {"status": "duplicate", "payment_status": seen["status"]}
+    amount = to_uzs(usd)
+    payment_id = await Database.create_payment(user.id, amount, "", "web")
+    await once.remember(telegram_id, data, "", payment_id)
+    who = await web_accounts.admin_label(user)
+    source = await store.source_of(telegram_id)
+    text = (f"🌍 Global 3D — chet ellik mijoz (sayt)\n👤 {who}\n💳 Balansni to'ldirish (buyurtmasiz)\n"
+            f"💵 ${money(usd)} ≈ {amount:,} so'm (kurs {usd_rate():,})\n".replace(",", " ")
+            + (f"📣 Manba: {source}\n" if source else "")
+            + f"📅 To'lov ID: {payment_id}\n\n⬆️ Chekni tekshiring: pul Visa yoki Humo kartaga tushgan bo'lishi kerak. "
+              "Tasdiqlasangiz summa mijoz balansiga tushadi.")
+    if not await _to_admins(bot, telegram_id, payment_id, text, data, filename, mime):
         raise RuntimeError("We could not deliver your receipt right now. Please try again in a few minutes.")
-    return {"status": "review", "order": order_id, "payment": payment_id}
+    return {"status": "review", "payment": payment_id}

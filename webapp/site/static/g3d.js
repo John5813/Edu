@@ -484,6 +484,34 @@
     }
   };
   Object.keys(Z).forEach(function (k) { Object.keys(Z[k]).forEach(function (n) { T[k][n] = Z[k][n]; }); });
+  // Pul yechishdan oldin tasdiqlash, balansni to'ldirish (buyurtmasiz), fayl kartasini ochish.
+  var Q = {
+    en: {cf_t: 'Create this presentation?', cf_p: '«{topic}» — {n} slides, {lang}.', cf_pay: '${p} will be taken from your balance (you have ${b}).',
+      cf_free: 'This one is free — your first presentation.', cf_need: 'Your balance is ${b}. Next you will pay the missing amount by card transfer.',
+      cf_go: 'Yes, create — ${p}', cf_go_free: 'Yes, create', cf_no: 'Cancel',
+      tu_btn: 'Top up balance', tu_t: 'Top up your balance', tu_p: 'Transfer any amount from ${m} to one of the cards below, then enter the amount and upload the receipt. We check it and add it to your balance.',
+      tu_amount: 'Amount you transferred (USD)', tu_send: 'Send receipt', tu_sent: 'Receipt sent. Your balance will be updated after we check it (usually within an hour).',
+      tu_min: 'The amount must be at least ${m}.', tu_file: 'Choose the receipt file first.', f_view: 'Open'},
+    ru: {cf_t: 'Создать эту презентацию?', cf_p: '«{topic}» — {n} слайдов, {lang}.', cf_pay: 'С баланса будет списано ${p} (у вас ${b}).',
+      cf_free: 'Эта — бесплатно: ваша первая презентация.', cf_need: 'На балансе ${b}. Дальше вы оплатите недостающую сумму переводом на карту.',
+      cf_go: 'Да, создать — ${p}', cf_go_free: 'Да, создать', cf_no: 'Отмена',
+      tu_btn: 'Пополнить баланс', tu_t: 'Пополнение баланса', tu_p: 'Переведите любую сумму от ${m} на одну из карт ниже, затем укажите сумму и загрузите чек. Мы проверим его и зачислим на баланс.',
+      tu_amount: 'Сколько вы перевели (USD)', tu_send: 'Отправить чек', tu_sent: 'Чек отправлен. Баланс обновится после проверки (обычно в течение часа).',
+      tu_min: 'Сумма должна быть не меньше ${m}.', tu_file: 'Сначала выберите файл чека.', f_view: 'Открыть'},
+    kk: {cf_t: 'Бұл презентацияны жасаймыз ба?', cf_p: '«{topic}» — {n} слайд, {lang}.', cf_pay: 'Баланстан ${p} алынады (сізде ${b}).',
+      cf_free: 'Бұл тегін — алғашқы презентацияңыз.', cf_need: 'Балансыңыз ${b}. Әрі қарай жетпейтін соманы картаға аударып төлейсіз.',
+      cf_go: 'Иә, жасау — ${p}', cf_go_free: 'Иә, жасау', cf_no: 'Болдырмау',
+      tu_btn: 'Балансты толтыру', tu_t: 'Балансты толтыру', tu_p: '${m} бастап кез келген соманы төмендегі карталардың біріне аударыңыз, содан кейін соманы жазып, чекті жүктеңіз. Тексергеннен кейін балансқа түседі.',
+      tu_amount: 'Аударған сомаңыз (USD)', tu_send: 'Чекті жіберу', tu_sent: 'Чек жіберілді. Тексерілгеннен кейін баланс жаңарады (әдетте бір сағат ішінде).',
+      tu_min: 'Сома кемінде ${m} болуы керек.', tu_file: 'Алдымен чек файлын таңдаңыз.', f_view: 'Ашу'},
+    uz: {cf_t: 'Shu taqdimot yaratilsinmi?', cf_p: '«{topic}» — {n} slayd, {lang}.', cf_pay: "Balansingizdan ${p} yechiladi (sizda ${b}).",
+      cf_free: 'Bu bepul — birinchi taqdimotingiz.', cf_need: "Balansingiz ${b}. Keyingi qadamda yetmagan summani kartaga o'tkazib to'laysiz.",
+      cf_go: 'Ha, yaratish — ${p}', cf_go_free: 'Ha, yaratish', cf_no: 'Bekor qilish',
+      tu_btn: "Balansni to'ldirish", tu_t: "Balansni to'ldirish", tu_p: "${m} dan boshlab istalgan summani quyidagi kartalardan biriga o'tkazing, so'ng summani yozib chekni yuklang. Tekshirib, balansingizga qo'shamiz.",
+      tu_amount: "O'tkazgan summangiz (USD)", tu_send: 'Chekni yuborish', tu_sent: "Chek yuborildi. Tekshirilgach balans yangilanadi (odatda bir soat ichida).",
+      tu_min: "Summa kamida ${m} bo'lishi kerak.", tu_file: 'Avval chek faylini tanlang.', f_view: 'Ochish'}
+  };
+  Object.keys(Q).forEach(function (k) { Object.keys(Q[k]).forEach(function (n) { T[k][n] = Q[k][n]; }); });
   var lang = localStorage.getItem('g3d_lang') || ((navigator.language || 'en').slice(0, 2));
   if (!T[lang]) lang = ({ky: 'ru', tg: 'ru', be: 'ru', uk: 'ru', az: 'ru'})[lang] || 'en';
   function t(k, v) {
@@ -686,14 +714,36 @@
     askNotify();
     checkTopic().then(function (c) {
       if (!c || c.error || !c.fits) { btn.disabled = false; return; }
-      api('/g3d/new', {method: 'POST', json: data}).then(function (d) {
-        btn.disabled = false;
-        if (d.status_code === 401) return signIn(function () { route(); });
-        if (!d.ok) return showCheck({error: d.error || t('err_net')});
-        state.form = {}; state.check = null;
-        location.hash = '#/u/' + d.upload;
-        if (d.need_payment) setTimeout(function () { payment({id: d.upload, type: 'new'}, d); }, 300);
+      confirmCreate(data).then(function (yes) {
+        if (!yes) { btn.disabled = false; return; }
+        api('/g3d/new', {method: 'POST', json: data}).then(function (d) {
+          btn.disabled = false;
+          if (d.status_code === 401) return signIn(function () { route(); });
+          if (!d.ok) return showCheck({error: d.error || t('err_net')});
+          state.form = {}; state.check = null;
+          hello();                                   // yon paneldagi balans darhol yangilansin
+          location.hash = '#/u/' + d.upload;
+          if (d.need_payment) setTimeout(function () { payment({id: d.upload, type: 'new'}, d); }, 300);
+        });
       });
+    });
+  }
+  // Pul yechishdan oldin: nima, qancha va balansda qancha bor — mijoz bir marta tasdiqlaydi.
+  function confirmCreate(data) {
+    var pr = (state.cfg || {}).prices || {}, price = parseFloat(pr['new']) || 0, bal = parseFloat((state.user || {}).credit_usd) || 0;
+    var free = freeNow(), enough = free || bal >= price;
+    var langName = (($('#n-lang') || {}).selectedOptions || [])[0] ? $('#n-lang').selectedOptions[0].textContent.split(' — ')[0] : data.language;
+    if (data.language && $('#n-lang') && $('#n-lang').value === '__other') langName = data.language;
+    return new Promise(function (ok) {
+      var done = false;
+      var finish = function (v) { if (done) return; done = true; closeSheet(); ok(v); };
+      var body = sheet('<h2>' + t('cf_t') + '</h2><p>' + esc(t('cf_p', {topic: data.topic, n: data.slides, lang: langName})) + '</p>' +
+        '<div class="g-alert ' + (enough ? 'info' : 'warn') + '">' + (free ? t('cf_free') : enough ? t('cf_pay', {p: money(price), b: money(bal)}) : t('cf_need', {b: money(bal)})) + '</div>' +
+        '<div class="g-new-go"><button type="button" class="g-btn g-ghost" id="cf-no">' + t('cf_no') + '</button>' +
+        '<button type="button" class="g-btn" id="cf-go">' + (free ? t('cf_go_free') : t('cf_go', {p: money(price)})) + '</button></div>');
+      $('#cf-go', body).addEventListener('click', function () { finish(true); });
+      $('#cf-no', body).addEventListener('click', function () { finish(false); });
+      var watch = setInterval(function () { if ($('#sheet').hidden) { clearInterval(watch); finish(false); } }, 300);
     });
   }
 
@@ -1032,6 +1082,7 @@
         if (r.status === 'duplicate') { $('#rstate').innerHTML = '<div class="g-alert warn">' + t('dup') + '</div>'; return; }
         closeSheet();
         state.changed = false;
+        hello();
         workspace(u.id);
       });
     });
@@ -1490,8 +1541,11 @@
         var go = (f.ready ? '<a class="g-btn g-btn-sm" href="/api/v1/jobs/' + f.id + '/file">⬇ <span>' + t('f_download') + '</span></a>' : '') +
           (f.ready && f.type === 'new' ? '<a class="g-btn g-btn-sm g-ghost" href="#/e/' + f.id + '">✏️ <span>' + t('ed_btn') + '</span></a>' : '') +
           (f.open ? '<a class="g-btn g-btn-sm g-ghost" href="#/u/' + f.open + '">' + t('f_open') + '</a>' : '');
-        return '<article class="g-fcard">' + (f.open ? '<a class="g-fthumb" href="#/u/' + f.open + '">' : '<div class="g-fthumb">') + pic + (f.open ? '</a>' : '</div>') +
-          '<div class="g-fbody"><b class="g-ftitle">' + esc(f.title) + '</b><small>' + (f.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(f.created) +
+        // Karta rasmi bosilsa: tayyor taqdimot — ko'rish/tahrirlash oynasi, aks holda — ish sahifasi.
+        var href = f.ready && f.type === 'new' ? '#/e/' + f.id : f.open ? '#/u/' + f.open : '';
+        return '<article class="g-fcard' + (href ? ' g-click' : '') + '">' + (href ? '<a class="g-fthumb" href="' + href + '" title="' + esc(t('f_view')) + '">' : '<div class="g-fthumb">') + pic + (href ? '</a>' : '</div>') +
+          '<div class="g-fbody">' + (href ? '<a class="g-ftitle" href="' + href + '"><b>' + esc(f.title) + '</b></a>' : '<b class="g-ftitle">' + esc(f.title) + '</b>') +
+          '<small>' + (f.type === 'new' ? '✨ ' + t('t_new') : '⬆ ' + t('t_up')) + ' · ' + day(f.created) +
           (f.free ? ' · ' + t('b_free_tag') : '') + '</small><div class="g-fact">' + pill + go + '</div></div></article>';
       }).join('');
       var drafts = d.drafts.map(function (u) {
@@ -1516,7 +1570,8 @@
       state.user = d.user; header();
       var pr = (state.cfg || {}).prices || {}, u = d.user;
       var bal = '<div class="g-balcard"><small>' + t('b_balance') + '</small><b>$' + money(u.credit_usd) + '</b>' +
-        (u.free && pr.free_first ? '<span class="g-free">🎁 ' + t('b_free') + '</span>' : '') + '</div>';
+        (u.free && pr.free_first ? '<span class="g-free">🎁 ' + t('b_free') + '</span>' : '') +
+        '<button type="button" class="g-btn g-topup" id="topup">＋ ' + t('tu_btn') + '</button></div>';
       var prices = '<div class="g-card g-plist"><h3>' + t('b_prices') + '</h3>' +
         (upOn() ? '<div><span>⬆ ' + t('b_add') + '</span><b>$' + pr.upgrade + '</b></div>' : '') + '<div><span>✨ ' + t('b_newp') + '</span><b>$' + pr['new'] + '</b></div>' +
         '<div><span>💳 ' + t('b_min') + '</span><b>$' + pr.min_topup + '</b></div><p class="g-note">' + t('b_how', {m: pr.min_topup}) + '</p></div>';
@@ -1530,6 +1585,45 @@
       }).join('') || '<p class="g-note">' + t('b_none') + '</p>';
       view.innerHTML = page(t('b_title'), '', '<div class="g-bill"><div class="g-bill-l">' + bal + prices + '</div><div class="g-bill-r">' +
         '<div class="g-card"><h3>' + t('b_payments') + '</h3>' + pays + '</div><div class="g-card"><h3>' + t('b_charges') + '</h3>' + spent + '</div></div></div>');
+      $('#topup').addEventListener('click', topUp);
+    });
+  }
+  // Buyurtmasiz balans to'ldirish: karta raqamlari, summa va chek (admin tekshiradi).
+  function topUp() {
+    var cfg = state.cfg || {}, pr = cfg.prices || {}, min = parseFloat(pr.min_topup) || 3;
+    var cards = (cfg.cards || []).map(function (c) {
+      return '<div class="g-cardbox"><div class="k">' + (c.kind === 'visa' ? 'Visa' : 'Humo / Uzcard') + '</div>' +
+        '<div class="n"><span>' + esc(c.number) + '</span><button class="g-copy" data-copy="' + esc(c.number.replace(/\s/g, '')) + '">' + t('copy') + '</button></div>' +
+        '<div class="h">' + t(c.kind === 'visa' ? 'visa_h' : 'humo_h') + '</div></div>';
+    }).join('');
+    var body = sheet('<h2>' + t('tu_t') + '</h2><p>' + t('tu_p', {m: money(min)}) + '</p>' + cards +
+      '<p class="g-note">' + t('owner', {o: esc(cfg.owner || '')}) + '</p>' +
+      '<label class="g-field"><span>' + t('tu_amount') + '</span><input id="tu-usd" type="number" min="' + min + '" step="0.01" inputmode="decimal" value="' + money(min) + '"></label>' +
+      '<label class="g-file" id="tu-file">📎 <span>' + t('up_receipt') + '</span><input type="file" accept="image/*,.pdf"></label>' +
+      '<div class="g-new-go"><button type="button" class="g-btn" id="tu-send">' + t('tu_send') + '</button></div><div id="tu-state" style="margin-top:10px"></div>');
+    $$('.g-copy', body).forEach(function (b) {
+      b.addEventListener('click', function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(b.getAttribute('data-copy')) : Promise.reject()).then(function () { b.textContent = t('copied'); }, function () {});
+      });
+    });
+    var input = $('#tu-file input', body), sendBtn = $('#tu-send', body), out = $('#tu-state', body);
+    input.addEventListener('change', function () { var f = input.files[0]; $('#tu-file span', body).textContent = f ? f.name : t('up_receipt'); });
+    sendBtn.addEventListener('click', function () {
+      var usd = parseFloat($('#tu-usd', body).value), f = input.files[0];
+      if (!(usd >= min)) { out.innerHTML = '<div class="g-alert bad">' + t('tu_min', {m: money(min)}) + '</div>'; return; }
+      if (!f) { out.innerHTML = '<div class="g-alert bad">' + t('tu_file') + '</div>'; return; }
+      var form = new FormData();
+      form.append('usd', String(usd)); form.append('file', f, f.name);
+      out.innerHTML = '<div class="g-alert info">' + t('sending') + '</div>';
+      sendBtn.disabled = true;
+      api('/g3d/topup', {method: 'POST', form: form}).then(function (r) {
+        sendBtn.disabled = false;
+        if (!r.ok) { out.innerHTML = '<div class="g-alert bad">' + esc(r.error || t('err_net')) + '</div>'; return; }
+        if (r.status === 'duplicate') { out.innerHTML = '<div class="g-alert warn">' + t('dup') + '</div>'; return; }
+        out.innerHTML = '<div class="g-alert ok">' + t('tu_sent') + '</div>';
+        sendBtn.hidden = true;
+        if (location.hash === '#/billing') billing();
+      });
     });
   }
 
