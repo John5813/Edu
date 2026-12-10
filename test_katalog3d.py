@@ -8,7 +8,7 @@
 
     python test_katalog3d.py
 """
-import io, json, os, re, sys, tempfile
+import glob, io, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); os.chdir(HERE)
@@ -24,6 +24,7 @@ from pptx.util import Inches
 
 TMP = tempfile.mkdtemp()
 os.environ["KATALOG3D_DIR"] = TMP
+_HERE = os.path.dirname(os.path.abspath(__file__))
 from services import katalog3d
 from services.med3d import glb
 
@@ -136,6 +137,19 @@ else:
                                                                      "Детский сад", "Bog'cha o'yinlari")))
     check("kids_topic: jiddiy mavzular emas", not any(qidiruv.kids_topic(t) for t in ("Amir Temur", "Yurak anatomiyasi",
                                                                                       "Quyosh tizimi", "Iqtisodiyot")))
+    check("so'z shakli to'liq, o'xshash boshqa so'z kuchsiz",
+          qidiruv._strength("molekulasi", "molekula") == 0.75 and qidiruv._strength("sharob", "shar") == 0.3
+          and qidiruv._strength("marshallensis", "mars") == 0.3 and qidiruv._strength("воды", "вода") == 0.75)
+    own_ids = set()
+    for f in glob.glob(os.path.join(_HERE, "data", "katalog3d", "ozimiz_*.json")) + [
+            os.path.join(_HERE, "data", "katalog3d", "geometriya.json")]:
+        data = json.load(open(f, encoding="utf-8"))
+        items = data if isinstance(data, list) else data.get("modellar", data)
+        own_ids |= {m["id"] for m in (items if isinstance(items, list) else items.values())}
+    own = {mid: m for mid, m in katalog3d.katalog().items() if mid in own_ids}
+    miss = [m.get("nom_uz") for mid, m in own.items()
+            if mid not in [i for _, i in qidiruv.score(m.get("nom_uz", ""), [], available=allv, limit=5)]]
+    check("o'zimizning modellar nomi bilan qidirilsa — top-5 ichida", len(own) > 20 and not miss, miss[:10])
 
 print("5) O'zimizning modellar: serverda GLB yasash (RDKit va tarmoqsiz), katalog, reja tuzatishlari")
 if True:

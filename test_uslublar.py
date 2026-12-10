@@ -52,7 +52,7 @@ check("AI qora uslub tanlasa — olinmaydi", reja.normalize(
     {"style": "vitrina", "slides": [{"layout": "muqova", "title": "A", "models": ["m0"]},
                                     {"layout": "chap", "title": "B", "points": ["x"], "models": ["m0"]},
                                     {"layout": "yakun", "title": "C", "points": ["y"], "models": ["m0"]}]},
-    3, [theme_previews.NEFERTITI], {"m0": theme_previews.NEFERTITI})["style"] == "")
+    3, [theme_previews.SATURN], {"m0": theme_previews.SATURN})["style"] == "")
 
 print("2) Har uslubda namuna taqdimot: bezak matn ustiga tushmaydi")
 theme_previews._fake_models()

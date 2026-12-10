@@ -13,6 +13,7 @@ AI ishlamasa — faqat model nomida mavzuning aniq so'zi borlari olinadi (umumiy
 """
 import io
 import logging
+import os
 import re
 from typing import Dict, List, Optional, Sequence
 
@@ -39,7 +40,10 @@ _FRAME = {"qadimgi", "qadimiy", "qadim", "davr", "davri", "davrida", "davrlar", 
           "ancient", "old", "history", "historical", "era", "age", "ages", "period", "modern", "type",
           "types", "world", "life", "culture", "civilization", "great", "famous", "new", "introduction", "basics",
           "древний", "древние", "древнего", "история", "истории", "эпоха", "эпохи", "век", "века", "мир",
-          "мира", "жизнь", "культура", "цивилизация", "современный", "виды"}
+          "мира", "жизнь", "культура", "цивилизация", "современный", "виды",
+          # «Shar va uning qismlari», «Строение клетки», «Structure of the atom» — so'zlar ko'p model kalitida bor
+          "qism", "qismi", "qismlari", "nazariya", "nazariyasi", "structure", "structures", "parts", "theory",
+          "properties", "строение", "структура", "свойства", "типы", "основы", "теория", "введение", "части"}
 _APOS = re.compile(r"[ʻʼ'`‘’]")
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 
@@ -48,14 +52,40 @@ def _tokens(text: str) -> List[str]:
     return [w for w in _WORD.findall(_APOS.sub("", str(text or "").lower())) if len(w) > 1 and w not in _STOP]
 
 
+_CYR = re.compile(r"[а-яё]")
+_CYR_END = re.compile(r"[аеёиоуыэюяйь]{1,2}$")
+# So'z oxiridagi qo'shimchalar: shular bo'lsa so'z o'sha so'zning shakli («molekulasi», «misrlik», «pyramids»);
+# boshqa davomi — boshqa so'z («shar» ≠ «sharob», «mars» ≠ «marshallensis», «benz» ≠ «benzol»).
+_SUFFIX = re.compile(r"^(lar|ler|ning|ni|ga|ka|qa|da|ta|dan|tan|dagi|dek|lik|li|lig|chi|siz|si|i|in|im|ing|"
+                     r"imiz|ingiz|ni|s|es|ed|ing|al|ы|а|и|е|у|ой|ей|ов|ам|ами|ах|ом|ою|ям|ями|ях|ия|ии|ий|ая|ое)")
+
+
 def _match(word: str, key: str) -> bool:
-    """Qo'shimchalarga chidamli moslik: «misrlik» ~ «misr», «pyramids» ~ «pyramid»."""
+    """Qo'shimchalarga chidamli moslik: «misrlik» ~ «misr», «pyramids» ~ «pyramid», «воды» ~ «вода»."""
     if word == key:
         return True
     if len(key) < 4 or len(word) < 4:
         return False
+    if _CYR.search(key) and _CYR.search(word):       # ruscha kelishik: oxirgi unli almashadi («клетки» ~ «клетка»)
+        a, b = _CYR_END.sub("", word), _CYR_END.sub("", key)
+        if len(a) >= 3 and len(b) >= 3 and (a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)))):
+            return True
     stem = key[:max(4, len(key) - 2)]
     return word.startswith(stem) or key.startswith(word[:max(4, len(word) - 2)])
+
+
+def _strength(word: str, key: str) -> float:
+    """Moslik kuchi: 1 — aynan shu so'z; 0.75 — shu so'zning qo'shimchali shakli; 0.3 — boshlanishi o'xshash
+    boshqa so'z («shar» ~ «sharob»); 0 — mos emas. Model nomida aynan so'z bo'lsa u o'xshashlaridan oldin turadi."""
+    if word == key:
+        return 1.0
+    if not _match(word, key):
+        return 0.0
+    if _CYR.search(word):
+        return 0.75
+    common = len(os.path.commonprefix([word, key]))
+    rests = (word[common:], key[common:])
+    return 0.75 if all(not r or _SUFFIX.match(r) for r in rests) else 0.3
 
 
 EXPAND_SYSTEM = """You help find 3D models for a school/university presentation.
@@ -155,10 +185,14 @@ def score(topic: str, words: Sequence[str], fan: Sequence[str] = (), limit: int 
         total = 0.0
         for k in keys:
             weight = 0.3 if k in _FRAME else 1.0
-            if any(_match(t, k) for t in name):
-                total += 3 * weight
-            elif any(_match(t, k) for t in tags):
-                total += weight
+            hit = max((_strength(t, k) for t in name), default=0.0)
+            if hit:
+                total += 3 * weight * hit
+            else:
+                hit = max((_strength(t, k) for t in tags), default=0.0)
+                total += weight * hit
+        if total and name:                    # nomi mavzu so'zlaridan iborat model («Kub», «Shar») — sal oldinda
+            total += 0.4 * sum(any(_strength(t, k) >= 0.75 for k in keys) for t in name) / len(name)
         if total and m.get("fan") in fan:
             total += 0.5
         if total and m.get("kategoriya") in kategoriya:

@@ -25,11 +25,40 @@ import numpy as np  # noqa: E402
 from services import katalog3d  # noqa: E402
 from services.med3d import design, glb  # noqa: E402
 
-NEFERTITI = "ce5b14926e494558ab584375a8d63ca7"
-SKARABEY = "c8a568f1c1a746d4b2939b2f9a46f3d9"
-SATURN = "ast_saturn"
-YER = "ast_yer"
-IDS = (NEFERTITI, SKARABEY, SATURN, YER)
+# Har uslubga o'z chiroyli namunasi (haykal emas): mashinalar, kosmos, tabiat, okean. (kicker, sarlavha, izoh, modellar)
+PORSCHE_TURBO, FERRARI, GULLWING = "de1ffd344c41481892511f7fd332c136", "82b38bec977044be82822ce598abafc6", \
+    "505241c829c540a4921533000736904e"
+LAMBO_GOLD, PORSCHE_GT3, DUCATI = "888e37a3641d4f7b94bc1a39396e2441", "78d5c47ab2554c2592b7e499179a0792", \
+    "ee644039cc634ae88be57e68a83c4aeb"
+SHUTTLE, ASTRONAUT, JWST = "si_d8c636ce-4ebc-11ea-b77f-2e728ce88125", "d5a16f7ec11c4b1d876059cbf6adbf56", \
+    "6c92c08a672640afb58ee44d248fd0fe"
+BUTTERFLY, HUMMINGBIRD, ORCHID, ROSE = "3a5fc9a496cb402297ffdb6700d2ab60", "db761226ef2b41b5b6dbdae5a80e715b", \
+    "75d19624c0d04b65975e011a04ae77a0", "74520e87c3ed46898668c83356dd9cfa"
+SUNFLOWER, DOLPHIN, ORCA, TURTLE = "eed0588360284db1bcd4af720c258c10", "2ec20f15b08c4c2fb16e4df5d837b893", \
+    "63b680d7e58f463a9868ed7bf163094a", "79d10dc4aa45412ca40f7cf6f099230c"
+GLOBE, TELESCOPE, HELICOPTER = "gg_globus", "7220b6283360440fbbf8ccff08e25a7f", "42927f1c939e4447978b09dd1e22521c"
+SATURN, YER = "ast_saturn", "ast_yer"
+SAMPLES = {
+    "osmon": ("Space", "Journey to Orbit", "How shuttles carried people into space", [SHUTTLE, YER]),
+    "yashil": ("Nature", "Life in the Garden", "Butterflies, flowers and the balance of nature", [BUTTERFLY, SUNFLOWER]),
+    "quyosh": ("Design", "The Art of Supercars", "Speed, light and gold", [LAMBO_GOLD, DUCATI]),
+    "marjon": ("Engineering", "Italian Speed", "Legends of the road", [FERRARI, DUCATI]),
+    "gul": ("Botany", "The World of Flowers", "Colour, scent and pollinators", [ORCHID, BUTTERFLY]),
+    "binafsha": ("Astronomy", "The Planets", "Giants, rings and our blue home", [SATURN, YER]),
+    "klassik": ("Design history", "Classic Automobiles", "Icons that shaped the 20th century", [GULLWING, PORSCHE_TURBO]),
+    "mint": ("Biology", "Life in the Ocean", "Dolphins, turtles and coral seas", [DOLPHIN, TURTLE]),
+    "apelsin": ("Technology", "Sports Cars", "Aerodynamics and power", [PORSCHE_GT3, DUCATI]),
+    "aurora": ("Space", "Humans in Space", "From the first walk to the far planets", [ASTRONAUT, SATURN]),
+    "moviy": ("Oceans", "Giants of the Sea", "Whales and dolphins", [ORCA, DOLPHIN]),
+    "tropik": ("Wildlife", "Tropical Wonders", "Birds and flowers of the rainforest", [HUMMINGBIRD, ORCHID]),
+    "kobalt": ("Science", "Eyes on the Universe", "Telescopes from the backyard to deep space", [JWST, TELESCOPE]),
+    "pastel": ("Botany", "Roses and Butterflies", "A garden in spring", [ROSE, BUTTERFLY]),
+    "atlas": ("Geography", "Age of Discovery", "Maps, globes and the stars", [GLOBE, TELESCOPE]),
+    "oq": ("Design", "Timeless Design", "Cars that never get old", [PORSCHE_TURBO, GULLWING]),
+    "laboratoriya": ("Science", "Our Planet", "Studying the Earth", [YER, GLOBE]),
+}
+DEFAULT_SAMPLE = ("Aviation", "Flight", "How machines took to the sky", [HELICOPTER, SHUTTLE])
+IDS = tuple(dict.fromkeys(m for v in list(SAMPLES.values()) + [DEFAULT_SAMPLE] for m in v[3]))
 OUT_THUMBS = os.path.join(ROOT, "webapp", "site", "static", "g3d", "themes")
 OUT_SHEET = os.path.join(ROOT, "assets", "med3d", "uslublar.jpg")
 
@@ -49,23 +78,23 @@ def _fake_models() -> None:
 def _plan(style: str, full: bool) -> dict:
     from services.kat3d import reja
 
-    slides = [{"layout": "muqova", "kicker": "History", "title": "Ancient Egypt",
-               "subtitle": "Gods, pharaohs and the art of the Nile", "models": ["m0", "m1"]}]
+    kicker, title, sub, models = SAMPLES.get(style, DEFAULT_SAMPLE)
+    slides = [{"layout": "muqova", "kicker": kicker, "title": title, "subtitle": sub, "models": ["m0", "m1"]}]
     if full:
         slides += [
-            {"layout": "chap", "kicker": "The queen", "title": "Nefertiti",
-             "points": ["Great Royal Wife of the pharaoh Akhenaten", "Her painted bust was found in 1912",
-                        "One of the most copied works of ancient Egypt"], "models": ["m0"]},
-            {"layout": "kartalar", "kicker": "The sky", "title": "Planets of the Sun",
-             "cards": [{"title": "Saturn", "text": "Its rings are made of ice and rock."},
-                       {"title": "Earth", "text": "The only planet known to have life."},
-                       {"title": "Size", "text": "Saturn is about nine times wider than Earth."}], "models": ["m2"]},
+            {"layout": "chap", "kicker": kicker, "title": title.split()[-1].title(),
+             "points": ["A clear idea, shown in real 3D", "Rotate it right on the slide",
+                        "Morph moves it smoothly between slides"], "models": ["m0"]},
+            {"layout": "kartalar", "kicker": "Facts", "title": "Three things to know",
+             "cards": [{"title": "Shape", "text": "Every detail can be seen from any side."},
+                       {"title": "Motion", "text": "The model turns as the slides change."},
+                       {"title": "Size", "text": "Resize and place it anywhere you like."}], "models": ["m1"]},
             {"layout": "yakun", "kicker": "Summary", "title": "What we learned",
-             "points": ["Egypt left us art and writing", "Planets differ in size and nature"], "models": ["m0", "m3"]},
+             "points": ["3D makes ideas easy to see", "Design and text stay in balance"], "models": ["m0", "m1"]},
         ]
-    codes = {f"m{i}": mid for i, mid in enumerate(IDS)}
-    out = reja.normalize({"slides": slides}, len(slides), list(IDS), codes)
-    out.update(topic="Ancient Egypt", language="en", style=style)
+    codes = {f"m{i}": mid for i, mid in enumerate(models)}
+    out = reja.normalize({"slides": slides}, len(slides), list(models), codes)
+    out.update(topic=title, language="en", style=style)
     return out
 
 
