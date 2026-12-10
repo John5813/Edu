@@ -83,9 +83,8 @@ _ANATOMY_GUARD = (
 _MEDICAL_PROMPT_RULE = (
     "7. Medical topic: never show screens, monitors, tablets or documents — they come out with fake text. For a "
     "disease or organ topic prefer the affected organ itself as an anatomy illustration, or a concrete patient scene "
-    "that shows the symptom (e.g. a man holding his upper abdomen in pain while sitting on a sofa). NEVER show a "
-    "doctor touching, holding or examining a patient's limb. At most two people, each with a clearly separate body, "
-    "hands visible and natural.\n"
+    "that shows a symptom of THIS slide. NEVER show a doctor touching, holding or examining a patient's limb. At most "
+    "two people, each with a clearly separate body, hands visible and natural.\n"
 )
 
 
@@ -106,6 +105,8 @@ IMAGE_CATEGORY_RULES = (
     "semi-transparent x-ray effect, and end with: scientific medical illustration, Netter anatomy atlas style, "
     "accurate human anatomy and organ placement, clean cross-section, isolated on clean white background, high "
     "clarity. No labels or text in the picture.\n"
+    "   Examples in these rules only show the format: never copy their objects, poses or body parts — describe what "
+    "THIS slide is about.\n"
 )
 
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
@@ -232,8 +233,20 @@ def image_category(prompt: str, topic: str = "", hint: str = "") -> str:
 # Inson harakati: tana tabiiy, kiyimli, oyoq-qo'llar ajralgan. «no X-ray» promptning o'zida yozilsa, model aksincha
 # rentgen chizadi (sinovda Qwen shifokor ustiga skelet chizdi) — bunday so'zlar faqat negative_prompt ga yoziladi.
 _HUMAN_STYLE = (", natural realistic documentary photography, normal clothed bodies with opaque everyday clothing and "
-                "skin, each person with clearly separate arms and legs, true-to-life proportions, people face and use "
-                "equipment the normal correct way (e.g. walking forward on a treadmill facing its console)")
+                "skin, each person with clearly separate arms and legs, true-to-life proportions")
+# Jihozdan to'g'ri foydalanish qoidasi — FAQAT shu jihoz promptda bo'lsa qo'shiladi. Umumiy qoidaga jihoz nomi
+# yozilsa, model uni har rasmga (shifokor qabuliga ham) chizib qo'yadi: himoya qoidasi rasm mazmuniga aylanmasin.
+_EQUIPMENT_RULES = (
+    (re.compile(r"treadmill", re.IGNORECASE), "each person on a treadmill walks forward facing its console"),
+    (re.compile(r"(?:exercise|stationary|indoor) (?:bike|bicycle)|cycling machine|ergometer", re.IGNORECASE),
+     "each cyclist sits on the saddle facing the handlebars, feet on the pedals"),
+    (re.compile(r"wheelchair", re.IGNORECASE), "the person sits fully in the wheelchair facing forward"),
+    (re.compile(r"crutch", re.IGNORECASE), "crutches held under the arms, used to walk forward"),
+    (re.compile(r"walker|walking frame", re.IGNORECASE), "the person stands inside the walking frame facing forward"),
+    (re.compile(r"\b(?:hospital )?bed\b|stretcher|bassinet|incubator", re.IGNORECASE),
+     "the lying person rests fully on the mattress with the whole body supported"),
+    (re.compile(r"dumbbell|barbell|kettlebell", re.IGNORECASE), "weights gripped firmly by their handles"),
+)
 _HUMAN_NEGATIVE = ("x-ray, skeleton, bones visible, translucent body, see-through skin, anatomy overlay, hologram, "
                    "internal organs, extra limbs, extra fingers, fused legs, merged bodies, text, letters, watermark")
 # Anatomiya: ilmiy atlas uslubi; Gemini yozuv-belgilarni (xatolari bilan) qo'shib chizadi — aniq taqiqlanadi.
@@ -258,6 +271,9 @@ def shape_prompt(prompt: str, category: str) -> tuple:
         text = _XRAY_PHRASE.sub("", text)
         if "clearly separate" not in text.lower():
             text += _HUMAN_STYLE
+        for pattern, rule in _EQUIPMENT_RULES:
+            if pattern.search(text) and rule not in text:
+                text += ", " + rule
         return text, _HUMAN_NEGATIVE
     if category == "medical_anatomy":
         text = _PHOTO_WORDS.sub("", text)

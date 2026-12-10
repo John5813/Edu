@@ -631,8 +631,8 @@ PHOTO_CATEGORY = (
     "TIBBIYOT VA BIOLOGIYADA RASM TAVSIFI (`data-prompt`, doim inglizcha): rasm modeli tavsifga qarab tanlanadi. "
     "Odamlar sahnasida (shifokor va bemor, kasalxona, yotoqda yotgan bemor yoki chaqaloq, og'riyotgan joyini "
     "ko'rsatayotgan odam, sport mashqi) kamera rakursini (o'rta plan, yon-orqa ko'rinish yoki ko'z darajasida) va "
-    "har bir odamning aniq holatini yozing, masalan, o'ng qo'lini aynan beli pastiga qo'yib og'riq joyini "
-    "ko'rsatmoqda; bunday sahnada rentgen, skelet, shaffof tana yoki organ so'zlarini yozmang. Organ, miya, yurak va "
-    "qon tomirlar, suyak, bo'g'im, mushak, hujayra yoki jarrohlik uchun tuzilma va ko'rinishni aniq yozing (masalan, "
-    "inson yuragi, aorta va toj arteriyalari bilan old ko'rinish) — u yozuvsiz, toza ilmiy anatomik rasm bo'lib "
-    "chiziladi.")
+    "har bir odamning aniq holatini yozing; faqat slayd og'riq haqida bo'lsa, qo'l og'riyotgan joyda bo'lsin. Bunday "
+    "sahnada rentgen, skelet, shaffof tana yoki organ so'zlarini yozmang. Organ, miya, yurak va qon tomirlar, suyak, "
+    "bo'g'im, mushak, hujayra yoki jarrohlik uchun tuzilma va ko'rinishni aniq yozing — u yozuvsiz, toza ilmiy "
+    "anatomik rasm bo'lib chiziladi. Faqat SHU slayd mavzusini tasvirlang; slaydda yo'q narsa yoki tana a'zosini "
+    "qo'shmang.")

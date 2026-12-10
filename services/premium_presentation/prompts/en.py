@@ -914,8 +914,8 @@ PHOTO_CATEGORY = (
     "PHOTO DESCRIPTIONS IN MEDICINE AND BIOLOGY (`data-prompt`, always English): the picture model is chosen from "
     "the description. For people scenes (doctor and patient, hospital, a patient or a baby lying in bed, a person "
     "showing where it hurts, sport exercises) give the camera angle (medium shot, side-back view or eye-level shot) "
-    "and the exact pose of each person, e.g. \"placing his right hand specifically on his lower back to indicate "
-    "pain\"; never write the words x-ray, skeleton, translucent or organs for such scenes. For organs, the brain, "
-    "the heart and vessels, bones, joints, muscles, cells or surgery describe the structure and the view precisely "
-    "(e.g. \"human heart, anterior view with aorta and coronary arteries\") — it is drawn as a clean scientific "
-    "anatomy illustration without labels.")
+    "and the exact pose of each person; only when the slide is about pain, show the hand on the place that hurts. "
+    "Never write the words x-ray, skeleton, translucent or organs for such scenes. For organs, the brain, the heart "
+    "and vessels, bones, joints, muscles, cells or surgery describe the structure and the view precisely — it is "
+    "drawn as a clean scientific anatomy illustration without labels. Describe only what THIS slide is about; do "
+    "not add objects or body parts the slide does not mention.")

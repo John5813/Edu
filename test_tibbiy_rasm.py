@@ -158,6 +158,23 @@ check("AI toifasi (category) hisobga olinadi", calls == [GEM], calls)
 asyncio.run(run("A doctor talks with a patient", "Tibbiyot", target="med3d"))
 check("3D xizmatlarda toifa ishlamaydi", calls and calls[0] != QWEN, calls)
 
+print("2d) Himoya qoidalari rasm mazmuniga aylanmaydi")
+shaped = lambda p: ts.shape_prompt(p, ts.image_category(p))[0]
+check("shifokor qabuli — yugurish yo'lakchasi yo'q", "treadmill" not in shaped("A doctor talks with a patient in a clinic").lower())
+check("biznes ayol — oddiy toifa, hech narsa qo'shilmaydi",
+      ts.image_category("A businesswoman presenting to colleagues in a meeting room") == "general"
+      and shaped("A businesswoman presenting to colleagues in a meeting room") == "A businesswoman presenting to colleagues in a meeting room")
+check("yo'lakcha faqat o'zi bor joyda — pult tomonga yurish qoidasi",
+      "facing its console" in shaped("Patients walking on treadmills in a rehabilitation gym")
+      and "facing its console" not in shaped("A nurse helps an elderly man in a wheelchair")
+      and "wheelchair facing forward" in shaped("A nurse helps an elderly man in a wheelchair"))
+import inspect
+from services.premium_presentation import prompts as _prompts
+llm_rules = ts.IMAGE_CATEGORY_RULES + ts._MEDICAL_PROMPT_RULE + inspect.getsource(ts.shape_prompt) + "".join(
+    _prompts.get(lang).PHOTO_CATEGORY for lang in ("uz", "ru", "en", "kk"))
+check("AI'ga boradigan qoidalarda aniq jihoz/sahna misoli yo'q (yo'lakcha, divan, yurak)",
+      not any(w in llm_rules.lower() for w in ("treadmill", "sofa", "aorta")), "")
+
 print("2c) Model parametrlari")
 check("Qwen: 16:9 o'lchami va negative_prompt", ts._model_params(QWEN, "16:9", "neg")
       == {"width": 1664, "height": 928, "negative_prompt": "neg"})
