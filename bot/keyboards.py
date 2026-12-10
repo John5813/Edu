@@ -1579,7 +1579,7 @@ def get_veo_image_keyboard(language: str) -> ReplyKeyboardMarkup:
     keyboard.adjust(1)
     return keyboard.as_markup(resize_keyboard=True)
 
-def get_ai_target_keyboard() -> InlineKeyboardMarkup:
+def get_ai_target_keyboard(routing: Optional[bool] = None) -> InlineKeyboardMarkup:
     """Qaysi xizmat uchun model tanlanishini so'raydigan tugmalar.
 
     Premium taqdimot alohida: u eng qimmat xizmat va undagi matn sifati
@@ -1599,6 +1599,12 @@ def get_ai_target_keyboard() -> InlineKeyboardMarkup:
         keyboard.add(InlineKeyboardButton(
             text=f"🖼 Rasm: {title}",
             callback_data=f"img_model_target_{target}"))
+    if routing is not None:
+        # Aqlli tanlash: rasm mavzusiga qarab model (odam/bemor — Qwen, anatomiya — Gemini).
+        keyboard.add(InlineKeyboardButton(
+            text=("🧭 Aqlli rasm tanlash: ✅ yoqilgan (o'chirish)" if routing
+                  else "🧭 Aqlli rasm tanlash: ⏸ o'chiq (yoqish)"),
+            callback_data="img_routing_toggle"))
     keyboard.adjust(1)
     return keyboard.as_markup()
 
@@ -1608,6 +1614,9 @@ IMAGE_TARGET_TITLES = {
     "presentation": "Oddiy taqdimot",
     "premium": "Zamonaviy taqdimot",
     "med3d": "3D taqdimot",
+    # Aqlli tanlash toifalari (hujjat, oddiy va zamonaviy taqdimot rasmlari uchun).
+    "human_action": "🧍 odam/bemor sahnalari (aqlli)",
+    "medical_anatomy": "🫀 anatomiya/biologiya (aqlli)",
 }
 
 

@@ -908,3 +908,14 @@ STRICT RULES:
 }
 
 YEAR_RULE = None
+
+# Tibbiy mavzuda rasm tavsifi: rasm modeli tavsifga qarab tanlanadi (`together_service.image_category`).
+PHOTO_CATEGORY = (
+    "PHOTO DESCRIPTIONS IN MEDICINE AND BIOLOGY (`data-prompt`, always English): the picture model is chosen from "
+    "the description. For people scenes (doctor and patient, hospital, a patient or a baby lying in bed, a person "
+    "showing where it hurts, sport exercises) give the camera angle (medium shot, side-back view or eye-level shot) "
+    "and the exact pose of each person, e.g. \"placing his right hand specifically on his lower back to indicate "
+    "pain\"; never write the words x-ray, skeleton, translucent or organs for such scenes. For organs, the brain, "
+    "the heart and vessels, bones, joints, muscles, cells or surgery describe the structure and the view precisely "
+    "(e.g. \"human heart, anterior view with aorta and coronary arteries\") — it is drawn as a clean scientific "
+    "anatomy illustration without labels.")

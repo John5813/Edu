@@ -3956,6 +3956,13 @@ async def _image_models_text(db: Database) -> str:
         else:
             label = f"<code>{model_id}</code>"
         lines.append(f"   {title}: {label}\n")
+    from services import together_service
+
+    on = await together_service.routing_on()
+    lines.append("\n🧭 <b>Aqlli tanlash</b>: " + (
+        "✅ yoqilgan — hujjat va taqdimot rasmlari mavzusiga qarab: oddiy mavzu — xizmat modeli, odam/bemor sahnasi "
+        "va anatomiya — yuqoridagi «aqlli» modellar.\n" if on else
+        "⏸ o'chiq — hamma rasm xizmatning o'z modelida.\n"))
     return "".join(lines)
 
 
@@ -4054,8 +4061,10 @@ async def handle_ai_model_settings(message: Message, db: Database):
 
     from bot.keyboards import get_ai_target_keyboard
 
+    from services import together_service
+
     await message.answer(await _ai_settings_text(db),
-                         reply_markup=get_ai_target_keyboard())
+                         reply_markup=get_ai_target_keyboard(await together_service.routing_on()))
 
 
 @router.callback_query(F.data == "ai_model_back")
@@ -4064,9 +4073,30 @@ async def ai_model_back(callback: CallbackQuery, db: Database):
         return
     from bot.keyboards import get_ai_target_keyboard
 
+    from services import together_service
+
     await callback.message.edit_text(await _ai_settings_text(db),
-                                     reply_markup=get_ai_target_keyboard())
+                                     reply_markup=get_ai_target_keyboard(await together_service.routing_on()))
     await callback.answer()
+
+
+@router.callback_query(F.data == "img_routing_toggle")
+async def image_routing_toggle(callback: CallbackQuery, db: Database):
+    """Aqlli rasm tanlashni yoqadi/o'chiradi (o'chiq — hamma rasm xizmatning o'z modelida, ilgarigidek)."""
+    if not is_admin(callback.from_user.id):
+        return
+    from bot.keyboards import get_ai_target_keyboard
+    from services import together_service
+
+    on = not await together_service.routing_on()
+    await db.set_bot_setting("image_routing", "1" if on else "0")
+    together_service._choice_cache.pop("__routing__", None)
+    await callback.answer("Aqlli tanlash yoqildi" if on else "Aqlli tanlash o'chirildi")
+    try:
+        await callback.message.edit_text(await _ai_settings_text(db),
+                                         reply_markup=get_ai_target_keyboard(on))
+    except Exception:
+        pass
 
 
 @router.callback_query(F.data.startswith("ai_model_target_"))

@@ -88,6 +88,46 @@ _MEDICAL_PROMPT_RULE = (
 )
 
 
+# Rasm promptini yozuvchi AI uchun toifa qoidalari (oddiy taqdimot JSON'i va zamonaviy taqdimot bloklarida).
+IMAGE_CATEGORY_RULES = (
+    "8. Also choose \"image_category\" for the picture:\n"
+    "   - \"general\": history, economics, literature, geography, business, nature, ordinary portraits;\n"
+    "   - \"human_action\": doctor and patient, hospital scenes, a patient or a baby lying in bed, a person showing "
+    "where it hurts, sport exercises;\n"
+    "   - \"medical_anatomy\": brain, heart and blood vessels, bones and joints, tendons, muscles, internal organs, "
+    "surgery, biology structures and cells.\n"
+    "   For \"human_action\": never write a vague sentence. Give the camera angle (medium shot, side-back view or "
+    "eye-level shot) and the exact pose of each person or baby. If someone is lying, write: natural realistic "
+    "photography, normal clothed body, clear separate limbs. If pain is shown, write e.g. \"placing his right hand "
+    "specifically on his lower back to indicate pain\". Do not write the words x-ray, skeleton, translucent or organs "
+    "for such scenes (the picture system already excludes them).\n"
+    "   For \"medical_anatomy\": describe the organ or structure and the view precisely, no artistic or "
+    "semi-transparent x-ray effect, and end with: scientific medical illustration, Netter anatomy atlas style, "
+    "accurate human anatomy and organ placement, clean cross-section, isolated on clean white background, high "
+    "clarity. No labels or text in the picture.\n"
+)
+
+_JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
+
+
+def parse_image_answer(answer: str) -> tuple:
+    """AI javobidan (image_prompt, image_category). JSON bo'lmasa — matnning o'zi prompt, toifa promptdan."""
+    import json
+
+    text = (answer or "").strip()
+    found = _JSON_OBJECT.search(text)
+    if found:
+        try:
+            data = json.loads(found.group(0))
+            prompt = str(data.get("image_prompt") or data.get("prompt") or "").strip()
+            if prompt:
+                return prompt, image_category(prompt, hint=str(data.get("image_category") or ""))
+        except (ValueError, AttributeError):
+            pass
+    prompt = text.strip('"').strip("'").strip()
+    return prompt, image_category(prompt)
+
+
 def is_medical(*texts: str) -> bool:
     """Berilgan matnlardan (prompt, mavzu, slayd sarlavhasi) birortasi tibbiyotga oidmi."""
     return any(t and _MEDICAL_RE.search(t) for t in texts)
@@ -132,6 +172,146 @@ def medical_chain(chain: list, chosen: str = "") -> list:
     step = medical_step(chosen)
     cheap = [m for m in chain if m not in (step, chosen) and (image_price(m) or MEDICAL_PRICE_CAP) < MEDICAL_PRICE_CAP]
     return list(dict.fromkeys(m for m in [step, chosen, *cheap] if m))
+
+
+# ── Aqlli model tanlash: rasm toifasi
+IMAGE_CATEGORIES = ("general", "human_action", "medical_anatomy")
+# Admin har toifa uchun alohida model tanlaydi (`image_model_<toifa>` sozlamasi).
+ROUTE_TARGETS = ("human_action", "medical_anatomy")
+# Toifa bo'yicha model faqat shu xizmatlarda almashtiriladi (3D xizmatlar o'z modellarida qoladi).
+ROUTED_SERVICES = ("docs", "presentation", "premium")
+
+# Har doim anatomiya: ichki tuzilish, organ tizimlari, hujayra, jarrohlik.
+_ANATOMY_STRONG = re.compile(
+    r"(anatom|cross[- ]?section|internal organs?|organ systems?|skeleton|skeletal system|hemispher|cerebr|cortex|"
+    r"neurons?\b|nervous system|spinal cord|ventric|aorta|coronary|circulatory system|digestive system|"
+    r"respiratory system|urinary system|endocrine|lymphatic|muscular system|ligament|tendon|cartilage|vertebra|"
+    r"(?:human|animal|plant|blood|nerve|stem|red|white|living|immune|bacterial) cells?\b|cell (?:structure|membrane|"
+    r"division|nucleus|wall)|mitochond|chromosom|\bdna\b|histolog|embryo|fetus|organelle|"
+    r"(?:muscle|connective|epithelial|nerve|bone|living|body|plant|adipose) tissue|"
+    r"surgery|surgical|surgeon|operating (?:room|theat)|scalpel|medical illustration|netter|"
+    r"anatomiya|hujayra|to'qima|jarroh|анатом|клетк|ткан|хирург|операци)", re.IGNORECASE)
+# Organ nomi: sahnada odam bo'lmasa — anatomiya (odam og'riyotgan joyini ko'rsatsa — inson harakati).
+_ANATOMY_WEAK = re.compile(
+    r"(\bbrain|\bheart\b|\blungs?\b|\bliver\b|kidneys?|stomach|intestin|pancrea|spleen|bladder|\bbones?\b|skull|"
+    r"\bspine\b|\bjoints?\b|muscles?\b|arter(?:y|ies)|\bveins?\b|blood vessels?|\borgans?\b|thyroid|retina|"
+    r"miya\b|yurak|qon tomir|o'pka|jigar|buyrak|oshqozon|ichak|suyak|skelet|mushak|bo'g'im|"
+    r"мозг|сердц|сосуд|л[её]гк|печен|почк|желуд|кишеч|кост|скелет|мышц|сустав)", re.IGNORECASE)
+# Inson harakati: shifokor-bemor, kasalxona, yotgan bemor/chaqaloq, og'riq, sport mashqi.
+_HUMAN_ACTION = re.compile(
+    r"(doctor|physician|nurse|patient|hospital|clinic|\bward\b|bedside|lying|\bbed\b|newborn|infant|bab(?:y|ies)|"
+    r"toddler|\bpain\b|hurts?\b|ach(?:e|ing)\b|injur|physiotherap|rehabilit|massage|exercis|workout|stretch|"
+    r"\bgym\b|fitness|athlet|sport|yoga|jogging|squat|push-?ups?|"
+    r"shifokor|bemor|hamshira|kasalxona|chaqaloq|go'dak|og'riq|mashq|sportchi|"
+    r"врач|пациент|больн|медсестр|младен|ребён|боль\b|упражнен|спортсмен)", re.IGNORECASE)
+# Organ nomi yolg'iz kelsa («heart of the city») anatomiya emas: tana/tibbiyot so'zi ham bo'lishi kerak.
+_BODY_CONTEXT = re.compile(
+    r"(human|body|anatom|organ|medical|biolog|physiolog|blood|structure|chamber|valve|lobe|vessel|"
+    r"\bbones?\b|muscle|cardio|neuro|inside|interior view|cutaway)", re.IGNORECASE)
+_PERSON = re.compile(r"\b(man|woman|men|women|person|people|boy|girl|child|children|kid|student|elderly|he|she|his|her)\b",
+                     re.IGNORECASE)
+
+
+def image_category(prompt: str, topic: str = "", hint: str = "") -> str:
+    """Rasm toifasi. `hint` — matn yozgan AI bergan toifa (to'g'ri bo'lsa shu olinadi); bo'lmasa promptdan."""
+    hint = (hint or "").strip().lower()
+    if hint in IMAGE_CATEGORIES:
+        return hint
+    text = prompt or ""
+    if _ANATOMY_STRONG.search(text):
+        return "medical_anatomy"
+    people = _HUMAN_ACTION.search(text) or _PERSON.search(text)
+    if _ANATOMY_WEAK.search(text) and not people and (_BODY_CONTEXT.search(text) or is_medical(topic)):
+        return "medical_anatomy"
+    if _HUMAN_ACTION.search(text) or (people and is_medical(topic)):
+        return "human_action"
+    return "general"
+
+
+# Inson harakati: tana tabiiy, kiyimli, oyoq-qo'llar ajralgan. «no X-ray» promptning o'zida yozilsa, model aksincha
+# rentgen chizadi (sinovda Qwen shifokor ustiga skelet chizdi) — bunday so'zlar faqat negative_prompt ga yoziladi.
+_HUMAN_STYLE = (", natural realistic documentary photography, normal clothed bodies with opaque everyday clothing and "
+                "skin, each person with clearly separate arms and legs, true-to-life proportions")
+_HUMAN_NEGATIVE = ("x-ray, skeleton, bones visible, translucent body, see-through skin, anatomy overlay, hologram, "
+                   "internal organs, extra limbs, extra fingers, fused legs, merged bodies, text, letters, watermark")
+# Anatomiya: ilmiy atlas uslubi; Gemini yozuv-belgilarni (xatolari bilan) qo'shib chizadi — aniq taqiqlanadi.
+_ANATOMY_STYLE = (", scientific medical illustration, Netter anatomy atlas style, accurate human anatomy and organ "
+                  "placement, clean cross-section, isolated on clean white background, high clarity, subject centered "
+                  "and filling the frame, completely unlabeled: no text, no labels, no annotation lines, no captions")
+_UNLABELED = "Unlabeled illustration with no letters, numerals, Roman numerals or labels anywhere in the image. "
+_ANATOMY_NEGATIVE = "text, labels, letters, annotation lines, watermark, photograph of people, blurry"
+# Rentgen haqidagi inkor iboralar (promptdan olinadi — ular negative_prompt da).
+_XRAY_PHRASE = re.compile(
+    r",?\s*\b(?:no|without|avoid)\s+(?:x-?ray|translucent|see-?through|transparent)[^,.;]*", re.IGNORECASE)
+# Fotosurat uslubi so'zlari anatomiya chizmasiga to'g'ri kelmaydi.
+_PHOTO_WORDS = re.compile(
+    r",?\s*(?:realistic natural photograph|high quality photograph|documentary photo(?:graph)?|"
+    r"professional photography|wide cinematic composition|soft natural light|natural light)\b", re.IGNORECASE)
+
+
+def shape_prompt(prompt: str, category: str) -> tuple:
+    """Toifaga mos prompt va negative_prompt: (prompt, negative)."""
+    text = prompt or ""
+    if category == "human_action":
+        text = _XRAY_PHRASE.sub("", text)
+        if "clearly separate" not in text.lower():
+            text += _HUMAN_STYLE
+        return text, _HUMAN_NEGATIVE
+    if category == "medical_anatomy":
+        text = _PHOTO_WORDS.sub("", text)
+        if "netter" not in text.lower():
+            text += _ANATOMY_STYLE
+        # Gemini promptdagi «nerves III, IV» kabi nomlarni rasmga yozib qo'yadi — taqiq boshida ham turadi.
+        return _UNLABELED + text, _ANATOMY_NEGATIVE
+    return text, ""
+
+
+async def routing_on() -> bool:
+    """Aqlli model tanlash yoqilganmi (admin panel; sukut — yoqilgan)."""
+    cached = _choice_cache.get("__routing__")
+    if cached and cached[1] > time.monotonic():
+        return cached[0]
+    value = os.getenv("IMAGE_ROUTING") or ""
+    try:
+        from database.database import Database
+
+        value = (await Database.get_bot_setting("image_routing")) or value
+    except Exception as e:
+        logger.warning(f"Image routing setting unavailable: {e}")
+    on = value.strip().lower() not in ("0", "off", "no", "false")
+    _choice_cache["__routing__"] = (on, time.monotonic() + _CHOICE_TTL)
+    return on
+
+
+async def routed_chain(target: str, category: str) -> list:
+    """Toifa uchun model zanjiri: toifa modeli, keyin xizmatning o'z modeli va arzon zaxiralar (qimmatlari yo'q)."""
+    from config import MEDICAL_PRICE_CAP
+
+    chain = await image_model_chain(target)
+    if category not in ROUTE_TARGETS:
+        return chain
+    first = await chosen_image_model(category)
+    extra = ["Qwen/Qwen-Image"] if category == "medical_anatomy" else []
+    cheap = [m for m in [*extra, await chosen_image_model(target), *chain]
+             if (image_price(m) or MEDICAL_PRICE_CAP) < MEDICAL_PRICE_CAP]
+    out = list(dict.fromkeys(m for m in [first, *cheap] if m))
+    now = time.monotonic()
+    alive = [m for m in out if _unavailable.get(m, 0) <= now]
+    return alive + [m for m in out if m not in alive]
+
+
+def _route_failed(model: str, category: str) -> None:
+    """Toifa modeli chiza olmadi (zaxira bilan chizildi) — adminga kamdan-kam xabar."""
+    try:
+        from services import admin_alerts
+
+        admin_alerts.alert(
+            f"image_route_{category}",
+            f"ℹ️ Rasm: «{category}» toifasi modeli {model} ishlamadi, rasmlar zaxira model bilan "
+            "chizilyapti. Together hisobida model ochiqligini (Privacy → Passthrough models) tekshiring yoki admin "
+            "paneldan boshqa model tanlang.", cooldown=6 * 3600.0)
+    except Exception:
+        pass
 
 
 class TogetherImageService:
@@ -189,6 +369,13 @@ class TogetherImageService:
 
     async def _generate_image_prompt(self, topic: str, slide_title: str) -> str:
         """Generate a context-aware English image prompt using topic + slide title."""
+        return (await self.image_prompt_and_category(topic, slide_title))[0]
+
+    async def image_prompt_and_category(self, topic: str, slide_title: str) -> tuple:
+        """Slayd uchun inglizcha rasm prompti va rasm toifasi: (image_prompt, image_category).
+
+        AI JSON qaytaradi: {"image_category": "general|human_action|medical_anatomy", "image_prompt": "..."}.
+        JSON buzilsa — butun javob prompt, toifa esa promptdan aniqlanadi."""
         medical_rule = _MEDICAL_PROMPT_RULE if is_medical(topic, slide_title) else ""
         try:
             prompt_request = (
@@ -205,30 +392,30 @@ class TogetherImageService:
                 f"signs, banners, whiteboards or blackboards with writing, screens, papers, documents, "
                 f"labels, logos, packaging.\n"
                 f"6. Professional photography or realistic illustration style.\n"
-                f"{medical_rule}\n"
-                f"Output ONLY the prompt, nothing else."
+                f"{medical_rule}"
+                f"{IMAGE_CATEGORY_RULES}\n"
+                f'Output ONLY JSON: {{"image_category": "...", "image_prompt": "..."}}'
             )
 
             response = await self.ai_client.chat.completions.create(
                 model=self.ai_model,
                 messages=[{"role": "user", "content": prompt_request}],
-                max_tokens=120,
+                max_tokens=200,
                 temperature=0.7
             )
 
-            generated_prompt = response.choices[0].message.content.strip()
-            generated_prompt = generated_prompt.strip('"').strip("'")
-
-            logger.info(f"Image prompt generated: {generated_prompt}")
-            return generated_prompt
+            generated_prompt, category = parse_image_answer(response.choices[0].message.content or "")
+            logger.info(f"Image prompt generated ({category}): {generated_prompt}")
+            return generated_prompt, category
 
         except Exception as e:
             logger.error(f"Error generating image prompt: {e}")
             # Mavzu so'zlari promptga qo'yilmaydi — model ularni yozuv qilib chizadi.
             return ("Professional realistic photograph of people engaged in thoughtful work, "
-                    "natural light, calm modern interior, shallow depth of field")
+                    "natural light, calm modern interior, shallow depth of field"), "general"
     
-    async def _render(self, prompt: str, target: str, stem: str, topic: str = "") -> Optional[str]:
+    async def _render(self, prompt: str, target: str, stem: str, topic: str = "", aspect: str = "",
+                      category: str = "") -> Optional[str]:
         """Promptni rasmga aylantiradi va fayl yo'lini qaytaradi.
 
         Avval `target` xizmati uchun tanlangan model, u ishlamasa zaxira
@@ -249,11 +436,20 @@ class TogetherImageService:
             prompt = strip_text_requests(cleaned)
         except Exception as _ex:
             logger.warning(f"Image prompt sanitizer unavailable: {_ex}")
-        chain = await image_model_chain(target)
-        if is_medical(prompt, topic):
-            # Arzon model tibbiy rasmda tanani buzadi (oyoq qo'lga ulanadi) — bir pog'ona yuqori model + anatomiya cheklovi.
-            prompt += _ANATOMY_GUARD
-            chain = medical_chain(chain, await chosen_image_model(target))
+        negative = ""
+        if target in ROUTED_SERVICES and await routing_on():
+            # Aqlli tanlash: toifaga qarab model (oddiy — xizmat modeli, odam/bemor — Qwen, anatomiya — Gemini).
+            category = image_category(prompt, topic, category)
+            prompt, negative = shape_prompt(prompt, category)
+            chain = await routed_chain(target, category)
+            logger.info(f"Rasm toifasi: {category} ({target}) → {chain[0] if chain else '-'}")
+        else:
+            category = "general"
+            chain = await image_model_chain(target)
+            if is_medical(prompt, topic):
+                # Arzon model tibbiy rasmda tanani buzadi (oyoq qo'lga ulanadi) — bir pog'ona yuqori model + anatomiya cheklovi.
+                prompt += _ANATOMY_GUARD
+                chain = medical_chain(chain, await chosen_image_model(target))
         no_credit = []
         deadline = time.monotonic() + IMAGE_BUDGET
         now = time.monotonic()
@@ -263,7 +459,7 @@ class TogetherImageService:
                 logger.warning(f"Rasm {IMAGE_BUDGET:.0f} s ichida chizilmadi ({target}) — rasmsiz davom etiladi")
                 break
             try:
-                response = await self._call_model(prompt, model)
+                response = await self._call_model(prompt, model, aspect=aspect, negative=negative)
             except _NoCredits as err:
                 no_credit.append(err)
                 continue
@@ -271,9 +467,11 @@ class TogetherImageService:
                 continue
             path = await self._save_response(response, stem)
             if path:
-                logger.info(f"Image generated with {model} ({target}): {path}")
+                logger.info(f"Image generated with {model} ({target}, {category}): {path}")
                 _count_image(model, target)
                 _report_credit_errors(no_credit, drawn=True)
+                if category in ROUTE_TARGETS and chain and model != chain[0]:
+                    _route_failed(chain[0], category)
                 return path
             logger.error(f"No image data from {model}")
         _report_credit_errors(no_credit, drawn=False)
@@ -321,13 +519,13 @@ class TogetherImageService:
         _report_credit_errors(no_credit, drawn=False)
         return None
 
-    async def _call_model(self, prompt: str, model: str):
+    async def _call_model(self, prompt: str, model: str, aspect: str = "", negative: str = ""):
         """Bitta modelga so'rov. Vaqtinchalik xatoda (429/5xx) qayta uradi,
-        boshqa xatoda None qaytaradi — shunda keyingi modelga o'tiladi."""
-        extra = {}
-        steps = _model_steps(model)
-        if steps:
-            extra["steps"] = steps
+        boshqa xatoda None qaytaradi — shunda keyingi modelga o'tiladi.
+
+        Har modelga o'z parametrlari: `steps` (qabul qiladiganiga), o'lcham (`sizes` — rasm nisbatiga mos),
+        `negative_prompt` (qabul qiladiganiga)."""
+        extra = _model_params(model, aspect, negative)
 
         # Wrap the SDK call with a hard timeout (Together can hang on transient
         # backend issues) and a small retry loop for 429/5xx-style errors.
@@ -376,6 +574,12 @@ class TogetherImageService:
                     s in msg for s in ("429", "rate limit", "rate_limit", "too many", "timeout", "503", "502",
                                        "504", "temporar")
                 )
+                if not transient and any(k in extra for k in ("width", "negative_prompt")) and any(
+                        s in msg for s in ("width", "height", "dimension", "negative", "unsupported", "parameter")):
+                    # Parametr rad etildi (pul olinmaydi) — bir marta sukut parametrlari bilan.
+                    logger.warning(f"Together image model {model} rejected params {sorted(extra)}: {str(ex)[:160]}")
+                    extra = {k: v for k, v in extra.items() if k == "steps"}
+                    continue
                 if not transient:
                     logger.error(f"Together image model {model} failed: {ex}")
                     _mark_unavailable(model, msg)
@@ -415,7 +619,7 @@ class TogetherImageService:
         return None
 
     async def generate_image(self, prompt: str, aspect_ratio: str = "16:9", steps: int = 4,
-                             target: str = "docs", topic: str = "") -> Optional[str]:
+                             target: str = "docs", topic: str = "", category: str = "") -> Optional[str]:
         """Generate image using the Together AI model chosen for `target`.
 
         Args:
@@ -423,13 +627,15 @@ class TogetherImageService:
             aspect_ratio: Image aspect ratio (16:9 for slides, 21:9 for panoramic)
             steps: kept for compatibility; each model's own step count is used
             target: "docs", "presentation", "premium" or "med3d" — whose model to use
+            category: "general", "human_action" yoki "medical_anatomy" (matn yozgan AI bergan); bo'sh — promptdan
 
         Returns:
             Path to downloaded image or None if failed
         """
         try:
             logger.info(f"Generating image ({target}) with prompt: {prompt[:100]}...")
-            return await self._render(prompt, target, "together_image", topic=topic)
+            return await self._render(prompt, target, "together_image", topic=topic, aspect=aspect_ratio,
+                                      category=category)
 
         except Exception as e:
             logger.error(f"Error generating image: {e}")
@@ -437,8 +643,9 @@ class TogetherImageService:
     
     async def generate_slide_image(self, topic: str, slide_title: str, language: str, text_overlay: str = None) -> Optional[str]:
         """Oddiy taqdimot slaydi uchun rasm (rasmda matn bo'lmaydi)."""
-        prompt = await self._generate_image_prompt(topic, slide_title)
-        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic)
+        prompt, category = await self.image_prompt_and_category(topic, slide_title)
+        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic,
+                                         category=category)
     
     async def generate_cover_image(self, topic: str, language: str) -> Optional[str]:
         """Oddiy taqdimot muqovasi uchun mavzuga mos rasm (rasmda matn yo'q).
@@ -447,14 +654,16 @@ class TogetherImageService:
         deyilardi — model mavzu nomini kitob muqovasiga buzuq harflar bilan
         chizardi. Endi mavzu AI orqali inglizcha manzaraga aylantiriladi.
         """
-        prompt = await self._generate_image_prompt(topic, topic)
+        prompt, category = await self.image_prompt_and_category(topic, topic)
         prompt += ", wide cinematic composition, soft natural light, high quality photograph"
-        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic)
+        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic,
+                                         category=category)
     
     async def generate_panoramic_image(self, topic: str, slide_title: str, language: str) -> Optional[str]:
         """Oddiy taqdimotning keng (panorama) slaydi uchun rasm."""
-        prompt = await self._generate_image_prompt(topic, slide_title)
-        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic)
+        prompt, category = await self.image_prompt_and_category(topic, slide_title)
+        return await self.generate_image(prompt, aspect_ratio="16:9", target="presentation", topic=topic,
+                                         category=category)
     
     async def _download_image(self, image_url: str, filename: str) -> Optional[str]:
         """Download image from URL with timeout + small retry loop."""
@@ -787,6 +996,21 @@ def _model_steps(model_id: str) -> Optional[int]:
     return None
 
 
+def _model_params(model_id: str, aspect: str = "", negative: str = "") -> dict:
+    """Modelga mos so'rov parametrlari: steps, o'lcham (rasm nisbatiga), negative_prompt."""
+    params = {}
+    steps = _model_steps(model_id)
+    if steps:
+        params["steps"] = steps
+    info = _catalog_entry(model_id)
+    size = (info.get("sizes") or {}).get(aspect or "") if aspect else None
+    if size:
+        params["width"], params["height"] = int(size[0]), int(size[1])
+    if negative and info.get("negative"):
+        params["negative_prompt"] = negative
+    return params
+
+
 _NO_CREDITS = ("402", "payment required", "insufficient", "credit", "balance", "quota",
                "billing", "spend limit", "out of funds")
 # Bitta modelga 402 («shu model uchun ijobiy balans kerak») butun hisob tugaganini bildirmaydi: boshqa modellar
@@ -849,6 +1073,9 @@ def _env_default(target: str) -> str:
 
     if target == "med3d" and os.getenv("MED3D_TOGETHER_IMAGE_MODEL"):
         return os.environ["MED3D_TOGETHER_IMAGE_MODEL"]
+    if target in ROUTE_TARGETS:
+        from config import IMAGE_ROUTE_DEFAULTS
+        return IMAGE_ROUTE_DEFAULTS[target]
     if target == "premium" and os.getenv("PREMIUM_TOGETHER_IMAGE_MODEL"):
         return os.environ["PREMIUM_TOGETHER_IMAGE_MODEL"]
     return os.getenv("TOGETHER_IMAGE_MODEL") or IMAGE_MODELS[DEFAULT_IMAGE_MODEL]["id"]

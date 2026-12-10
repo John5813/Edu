@@ -42,7 +42,7 @@ config.MEDICAL_IMAGE_MODEL = ""
 os.environ.pop("MEDICAL_IMAGE_MODEL")
 
 print("2) Rasm chizish (_render)")
-calls = []
+calls, sent = [], []
 
 async def fake_chain(target):
     return [JUG, *config.IMAGE_MODEL_FALLBACKS]
@@ -50,21 +50,29 @@ async def fake_chain(target):
 async def fake_chosen(target):
     return JUG
 
-async def run(prompt, topic, fail=()):
-    calls.clear()
+async def run(prompt, topic, fail=(), target="presentation", category=""):
+    calls.clear(); sent.clear()
     service = ts.TogetherImageService()
 
-    async def call_model(p, model):
+    async def call_model(p, model, aspect="", negative=""):
         calls.append(model)
+        sent.append((model, p, negative))
         return None if model in fail else {"ok": model}
 
     async def save(response, stem):
         return "/tmp/rasm.png"
 
     service._call_model, service._save_response = call_model, save
-    return await service._render(prompt, "presentation", "t", topic=topic)
+    return await service._render(prompt, target, "t", topic=topic, aspect="16:9", category=category)
 
 ts.image_model_chain, ts.chosen_image_model = fake_chain, fake_chosen
+
+async def routing_off():
+    return False
+
+real_routing = ts.routing_on
+ts.routing_on = routing_off
+print("   (aqlli tanlash o'chiq — eski zinapoya)")
 asyncio.run(run("A doctor talks with a patient in a hospital room", "Tibbiyot"))
 check("tibbiy rasm — avval FLUX.2 Dev", calls == [F2DEV], calls)
 asyncio.run(run("A doctor examines a patient", "Kardiologiya", fail={F2DEV, JUG, SCHNELL}))
@@ -72,6 +80,61 @@ check("hamma o'rta va arzon model ishlamasa ham FLUX.2 Pro'ga o'tilmaydi", not E
       and calls[:2] == [F2DEV, JUG], calls)
 asyncio.run(run("Mountain landscape at sunrise", "Geografiya"))
 check("tibbiy bo'lmagan mavzu — admin modeli (o'zgarmagan)", calls == [JUG], calls)
+
+print("2b) Aqlli tanlash (toifa → model)")
+GEM = "google/flash-image-3.1"
+
+async def routing_yes():
+    return True
+
+async def chosen_routed(target):
+    return {"human_action": QWEN, "medical_anatomy": GEM}.get(target, JUG)
+
+ts.routing_on, ts.chosen_image_model = routing_yes, chosen_routed
+cat = ts.image_category
+check("toifalar", cat("Mountain landscape at sunrise") == "general"
+      and cat("A doctor talks with a patient in a hospital room") == "human_action"
+      and cat("newborn baby lying in a hospital bassinet") == "human_action"
+      and cat("a man placing his right hand on his lower back to indicate pain") == "human_action"
+      and cat("athlete doing squats in a gym") == "human_action"
+      and cat("Human heart, anterior view with coronary arteries") == "medical_anatomy"
+      and cat("the human brain hemispheres") == "medical_anatomy"
+      and cat("cross-section of a neuron") == "medical_anatomy", "")
+check("adashtirmaydi: quyosh panellari, shahar «yuragi»", cat("solar cells on a rooftop") == "general"
+      and cat("heart of the old city at dusk") == "general")
+check("AI bergan toifa ustun", cat("Mountain landscape", hint="medical_anatomy") == "medical_anatomy"
+      and cat("x", hint="nonsense") == "general")
+check("AI JSON javobi o'qiladi", ts.parse_image_answer(
+    '```json\n{"image_category": "human_action", "image_prompt": "a nurse"}\n```') == ("a nurse", "human_action"))
+check("JSON bo'lmasa — matn prompt", ts.parse_image_answer('"Mountain lake"') == ("Mountain lake", "general"))
+
+asyncio.run(run("Mountain landscape at sunrise", "Geografiya"))
+check("oddiy mavzu — xizmat modeli (Juggernaut)", calls == [JUG], calls)
+asyncio.run(run("A newborn baby lying in a hospital bed, no X-ray effect", "Pediatriya"))
+check("chaqaloq/bemor — Qwen", calls == [QWEN], calls)
+check("Qwen'ga negative_prompt (rentgen, ortiqcha qo'l), promptda «X-ray» yo'q",
+      "x-ray" in sent[0][2] and "fused legs" in sent[0][2] and "x-ray" not in sent[0][1].lower(), sent)
+asyncio.run(run("Human heart, anterior view with aorta, realistic natural photograph, natural light", "Kardiologiya"))
+check("anatomiya — Gemini", calls == [GEM], calls)
+check("anatomiya prompti: Netter uslubi, yozuvsiz, foto so'zlari olib tashlandi",
+      "Netter" in sent[0][1] and "no labels" in sent[0][1] and "natural photograph" not in sent[0][1], sent[0][1])
+asyncio.run(run("Human heart, anterior view", "Kardiologiya", fail={GEM}))
+check("Gemini ishlamasa — arzon zaxira (avval Qwen), FLUX.2 Pro kabi qimmatlari yo'q",
+      calls == [GEM, QWEN] and not (EXPENSIVE - {GEM}) & set(calls), calls)
+asyncio.run(run("Mountain landscape", "", category="medical_anatomy"))
+check("AI toifasi (category) hisobga olinadi", calls == [GEM], calls)
+asyncio.run(run("A doctor talks with a patient", "Tibbiyot", target="med3d"))
+check("3D xizmatlarda toifa ishlamaydi", calls and calls[0] != QWEN, calls)
+
+print("2c) Model parametrlari")
+check("Qwen: 16:9 o'lchami va negative_prompt", ts._model_params(QWEN, "16:9", "neg")
+      == {"width": 1664, "height": 928, "negative_prompt": "neg"})
+check("Gemini: o'z ro'yxatidagi o'lcham, negative yo'q", ts._model_params(GEM, "16:9", "neg") == {"width": 1376, "height": 768})
+check("Juggernaut: ilgarigidek (parametrsiz)", ts._model_params(JUG, "16:9", "neg") == {})
+check("katalogda Gemini 3.1 va sukut — Juggernaut", ts.image_price(GEM) == 0.047
+      and config.IMAGE_MODELS[config.DEFAULT_IMAGE_MODEL]["id"] == JUG
+      and config.IMAGE_ROUTE_DEFAULTS == {"human_action": QWEN, "medical_anatomy": GEM})
+ts.routing_on = real_routing
 
 print("3) 3D taqdimotlar o'z modellarida qoladi")
 import services.kat3d as kat3d

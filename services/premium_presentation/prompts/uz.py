@@ -625,3 +625,14 @@ QAT'IY QOIDALAR:
 
 # Bugungi sana va yillar qoidasi (timeframe) — o'zbekcha.
 YEAR_RULE = None
+
+# Tibbiy mavzuda rasm tavsifi: rasm modeli tavsifga qarab tanlanadi (`together_service.image_category`).
+PHOTO_CATEGORY = (
+    "TIBBIYOT VA BIOLOGIYADA RASM TAVSIFI (`data-prompt`, doim inglizcha): rasm modeli tavsifga qarab tanlanadi. "
+    "Odamlar sahnasida (shifokor va bemor, kasalxona, yotoqda yotgan bemor yoki chaqaloq, og'riyotgan joyini "
+    "ko'rsatayotgan odam, sport mashqi) kamera rakursini (o'rta plan, yon-orqa ko'rinish yoki ko'z darajasida) va "
+    "har bir odamning aniq holatini yozing, masalan, o'ng qo'lini aynan beli pastiga qo'yib og'riq joyini "
+    "ko'rsatmoqda; bunday sahnada rentgen, skelet, shaffof tana yoki organ so'zlarini yozmang. Organ, miya, yurak va "
+    "qon tomirlar, suyak, bo'g'im, mushak, hujayra yoki jarrohlik uchun tuzilma va ko'rinishni aniq yozing (masalan, "
+    "inson yuragi, aorta va toj arteriyalari bilan old ko'rinish) — u yozuvsiz, toza ilmiy anatomik rasm bo'lib "
+    "chiziladi.")

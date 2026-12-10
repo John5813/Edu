@@ -507,6 +507,9 @@ AI_MODEL_FALLBACKS = [
 # `steps` faqat uni qabul qiladigan modellarga yoziladi: FLUX.2-pro va
 # boshqa "pro" modellar uni noma'lum parametr deb rad etadi, Schnell esa
 # 4 dan ortig'ini rad etadi. Yozilmagan modelda sukut qiymati ishlaydi.
+# `sizes` — model qabul qiladigan o'lchamlar (kenglik, balandlik) rasm nisbati bo'yicha: Gemini faqat o'z ro'yxatidagi
+# o'lchamlarni oladi (1344x768 rad etildi, 1376x768 ishladi), Qwen 16:9 uchun o'z presetini (1664x928). Yozilmagan
+# modelga o'lcham yuborilmaydi (sukut 1024x1024 — ilgarigidek). `negative` — `negative_prompt` ni qabul qiladi.
 IMAGE_MODELS = {
     "flux2_pro": {
         "id": "black-forest-labs/FLUX.2-pro",
@@ -581,6 +584,13 @@ IMAGE_MODELS = {
         "price": "~$0.02",
         "description": "Imagen 4 ning tez va arzon varianti",
     },
+    "nano_banana2": {
+        "id": "google/flash-image-3.1",
+        "name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+        "price": "~$0.047",
+        "description": "Ilmiy bilimga ega: ichki organlar, anatomiya, biologiya aniq chiziladi",
+        "sizes": {"16:9": (1376, 768), "4:3": (1264, 848), "1:1": (1024, 1024)},
+    },
     "nano_banana": {
         "id": "google/flash-image-2.5",
         "name": "Gemini 2.5 Flash Image (Nano Banana)",
@@ -609,7 +619,9 @@ IMAGE_MODELS = {
         "id": "Qwen/Qwen-Image",
         "name": "Qwen Image",
         "price": "~$0.006",
-        "description": "Arzon, sifati yaxshi",
+        "description": "Arzon; odam tanasi, yotgan bemor va chaqaloqlarni to'g'ri chizadi",
+        "sizes": {"16:9": (1664, 928), "4:3": (1472, 1104), "1:1": (1328, 1328)},
+        "negative": True,
     },
     "hidream_full": {
         "id": "HiDream-ai/HiDream-I1-Full",
@@ -631,7 +643,20 @@ IMAGE_MODELS = {
     },
 }
 
-DEFAULT_IMAGE_MODEL = "flux2_pro"
+DEFAULT_IMAGE_MODEL = "juggernaut_pro"
+
+# ── Aqlli model tanlash (rasm mavzusiga qarab)
+# Hujjat va taqdimot rasmlari 3 toifaga bo'linadi (toifani matn yozuvchi AI beradi, bermasa kalit so'zlardan):
+#   general          — tarix, iqtisod, biznes, tabiat, oddiy portret: xizmatning o'z modeli (sukut — Juggernaut, $0.005);
+#   human_action     — shifokor va bemor, kasalxona, yotgan bemor/chaqaloq, og'riq nuqtasini ko'rsatish, sport:
+#                      Qwen Image ($0.006) — oyoq-qo'llarni birlashtirmaydi, tana proporsiyasini ushlaydi;
+#   medical_anatomy  — miya, yurak, qon tomirlar, suyak, pay, mushak, ichki organlar, jarrohlik, biologiya:
+#                      Gemini 3.1 Flash Image ($0.047) — organlar joylashuvini to'g'ri chizadi.
+# Admin paneldan har toifa modelini almashtirish va aqlli tanlashni o'chirish mumkin (bazada saqlanadi).
+IMAGE_ROUTE_DEFAULTS = {
+    "human_action": os.getenv("IMAGE_ROUTE_HUMAN_MODEL") or "Qwen/Qwen-Image",
+    "medical_anatomy": os.getenv("IMAGE_ROUTE_ANATOMY_MODEL") or "google/flash-image-3.1",
+}
 
 # Tibbiy mavzu (shifokor, bemor, anatomiya...) da arzon modellar tana tuzilishini buzadi (masalan, bemorning oyog'i
 # shifokorning qo'liga ulanib qoladi). Shunda admin tanlagan model arzon bo'lsa, rasm undan BIR POG'ONA yuqori, o'rta

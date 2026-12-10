@@ -122,7 +122,9 @@ def shell_rules(theme, language: str) -> str:
     # So'z chegarasi koddagi tekshiruv bilan bir xil (`deck_compose.WORD_LIMIT`): ilgari promptda 90, kodda 100 edi.
     rules = prompts.fill(P.SHELL, target=prompts.target(language), blocks=P.BLOCKS, icons=icon_list(),
                          marker=MARKER, words=deck_compose.WORD_LIMIT["kop"])
+    rules += "\n\n" + P.PHOTO_CATEGORY        # tibbiy rasm tavsifi (model shunga qarab tanlanadi)
     return rules + "\n\n" + PROSE_RULE if prose_style(theme) else rules
+
 
 
 # ───────────────────────────────────────────── yaxlit matnli uslub (jurnal)
