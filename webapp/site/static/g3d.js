@@ -377,6 +377,7 @@
       c_q6: 'How do I get the file?', c_a6: 'Only by downloading it here: press “Download .pptx” and save it to your phone or computer. We cannot send it by Telegram or email. Every presentation stays in “My files” for a year — you can download it again any time.',
       foot_c: 'AI writes the slides; 3D models come from open museum and Sketchfab collections (CC0 / CC BY) — authors are credited on the last slide.',
       dl_note: '📥 <b>Download the file to your phone or computer.</b> We can’t send it by Telegram or email — it is only here. It stays in “My files” for a year, so you can download it again any time.',
+      sh_btn: 'Share link', sh_t: 'Share link', sh_p: 'Anyone with this link can watch the presentation in the browser — with 3D models and smooth Morph — without signing in. Your later edits appear in the link too.', sh_on: 'Link is on', sh_off: 'Link is off — it shows “not available”.', sh_open: 'Open', sh_make: 'Creating the link…', sh_err: 'Could not create the link. Please try again later.', sh_close: 'Close', 
       ed_btn: 'Edit text', ed_t: 'Edit text', ed_sub: 'Change any text on the slides. 3D models, pictures and transitions stay as they are.',
       ed_open: 'Opening the editor…', ed_slide: 'Slide {n}', ed_save: 'Save changes', ed_saving: 'Saving…',
       ed_saved: '✓ Saved. Press “Download” to get the updated file.', ed_none: 'There is no text to edit on this slide.',
@@ -408,6 +409,7 @@
       c_q6: 'Как получить файл?', c_a6: 'Только скачав его здесь: нажмите «Скачать .pptx» и сохраните на телефон или компьютер. Отправить его в Telegram или на почту мы не можем. Каждая презентация хранится в «Мои файлы» год — скачать заново можно в любое время.',
       foot_c: 'Слайды пишет ИИ; 3D-модели — из открытых коллекций музеев и Sketchfab (CC0 / CC BY), авторы указаны на последнем слайде.',
       dl_note: '📥 <b>Скачайте файл на телефон или компьютер.</b> Отправить его в Telegram или на почту мы не можем — он есть только здесь. Файл хранится в «Мои файлы» год, скачать заново можно в любое время.',
+      sh_btn: 'Поделиться ссылкой', sh_t: 'Ссылка на просмотр', sh_p: 'Любой, у кого есть ссылка, может посмотреть презентацию в браузере — с 3D-моделями и плавным Morph — без входа. Ваши правки тоже появятся по ссылке.', sh_on: 'Ссылка включена', sh_off: 'Ссылка выключена — откроется «недоступно».', sh_open: 'Открыть', sh_make: 'Создаём ссылку…', sh_err: 'Не удалось создать ссылку. Попробуйте позже.', sh_close: 'Закрыть', 
       ed_btn: 'Изменить текст', ed_t: 'Изменить текст', ed_sub: 'Измените любой текст на слайдах. 3D-модели, картинки и переходы останутся как есть.',
       ed_open: 'Открываем редактор…', ed_slide: 'Слайд {n}', ed_save: 'Сохранить', ed_saving: 'Сохраняем…',
       ed_saved: '✓ Сохранено. Нажмите «Скачать», чтобы получить обновлённый файл.', ed_none: 'На этом слайде нет текста для правки.',
@@ -439,6 +441,7 @@
       c_q6: 'Файлды қалай аламын?', c_a6: 'Тек осы жерден жүктеп алу арқылы: «.pptx жүктеу» басып, телефонға немесе компьютерге сақтаңыз. Оны Telegram-ға немесе поштаға жібере алмаймыз. Әр презентация «Файлдарым» бөлімінде бір жыл сақталады — кез келген уақытта қайта жүктей аласыз.',
       foot_c: 'Слайдтарды AI жазады; 3D модельдер — мұражайлар мен Sketchfab ашық жинақтарынан (CC0 / CC BY), авторлары соңғы слайдта.',
       dl_note: '📥 <b>Файлды телефонға немесе компьютерге жүктеп алыңыз.</b> Оны Telegram-ға немесе поштаға жібере алмаймыз — ол тек осында. Файл «Файлдарым» бөлімінде бір жыл сақталады, қайта жүктей аласыз.',
+      sh_btn: 'Сілтемемен бөлісу', sh_t: 'Көру сілтемесі', sh_p: 'Сілтемесі бар кез келген адам презентацияны браузерде — 3D модельдермен және біркелкі Morph-пен — кірмей-ақ көре алады. Кейінгі өзгерістеріңіз де сілтемеде көрінеді.', sh_on: 'Сілтеме қосулы', sh_off: 'Сілтеме өшірулі — «қолжетімсіз» деп көрсетеді.', sh_open: 'Ашу', sh_make: 'Сілтеме жасалуда…', sh_err: 'Сілтеме жасалмады. Кейінірек қайталаңыз.', sh_close: 'Жабу', 
       ed_btn: 'Мәтінді өзгерту', ed_t: 'Мәтінді өзгерту', ed_sub: 'Слайдтардағы кез келген мәтінді өзгертіңіз. 3D модельдер, суреттер мен ауысулар өзгермейді.',
       ed_open: 'Редактор ашылуда…', ed_slide: '{n}-слайд', ed_save: 'Сақтау', ed_saving: 'Сақталуда…',
       ed_saved: '✓ Сақталды. Жаңартылған файлды алу үшін «Жүктеу» басыңыз.', ed_none: 'Бұл слайдта түзететін мәтін жоқ.',
@@ -470,6 +473,7 @@
       c_q6: 'Faylni qanday olaman?', c_a6: "Faqat shu yerdan yuklab olib: «.pptx yuklab olish» ni bosing va telefon yoki kompyuteringizga saqlang. Uni Telegram yoki pochta orqali yubora olmaymiz. Har taqdimot «Fayllarim»da bir yil turadi — istagan paytda qayta yuklab olasiz.",
       foot_c: "Slaydlarni AI yozadi; 3D modellar muzeylar va Sketchfab'ning ochiq to'plamlaridan (CC0 / CC BY) — mualliflar oxirgi slaydda.",
       dl_note: "📥 <b>Faylni telefon yoki kompyuteringizga yuklab oling.</b> Uni Telegram yoki pochta orqali yubora olmaymiz — u faqat shu yerda. Fayl «Fayllarim»da bir yil turadi, istagan paytda qayta yuklab olasiz.",
+      sh_btn: 'Havola bilan ulashish', sh_t: 'Ko‘rish havolasi', sh_p: 'Havolasi bor har kim taqdimotni brauzerda — 3D modellar va silliq Morph bilan — kirmasdan ko‘ra oladi. Keyingi tahrirlaringiz ham havolada ko‘rinadi.', sh_on: 'Havola yoqilgan', sh_off: 'Havola o‘chirilgan — «mavjud emas» deb ko‘rsatadi.', sh_open: 'Ochish', sh_make: 'Havola yaratilmoqda…', sh_err: 'Havola yaratilmadi. Keyinroq urinib ko‘ring.', sh_close: 'Yopish', 
       ed_btn: 'Matnni tahrirlash', ed_t: 'Matnni tahrirlash', ed_sub: "Slaydlardagi istalgan matnni o'zgartiring. 3D modellar, rasmlar va o'tishlar o'z holicha qoladi.",
       ed_open: 'Tahrirlash oynasi ochilmoqda…', ed_slide: '{n}-slayd', ed_save: 'Saqlash', ed_saving: 'Saqlanmoqda…',
       ed_saved: "✓ Saqlandi. Yangilangan faylni olish uchun «Yuklab olish» ni bosing.", ed_none: "Bu slaydda tahrirlanadigan matn yo'q.",
@@ -1364,7 +1368,8 @@
     }
     view.innerHTML = '<div class="g-wrap g-ws g-ed"><div class="g-head"><div><a class="g-ed-back" href="' + ed.back + '" id="ed-back">← ' + t('ed_back') + '</a>' +
       '<h1>' + esc(ed.title || t('ed_t')) + '</h1><div class="g-sub">' + t('ed_hint') + '</div></div>' +
-      '<a class="g-btn" href="/api/v1/jobs/' + ed.id + '/file" id="ed-dl">⬇ ' + t('download') + '</a></div>' +
+      '<span class="g-ed-acts"><button type="button" class="g-btn g-ghost" id="ed-share">🔗 ' + t('sh_btn') + '</button>' +
+      '<a class="g-btn" href="/api/v1/jobs/' + ed.id + '/file" id="ed-dl">⬇ ' + t('download') + '</a></span></div>' +
       '<div class="g-ed-grid"><div class="g-ed-main"><div class="g-ed-img" id="ed-box"><img id="ed-img" src="' + shot(ed.n || 1) + '" alt="">' +
       '<div class="g-ed-stage" id="ed-stage"></div><div class="g-ed-tx" id="ed-tx"></div></div>' +
       '<div class="g-ed-bar" id="ed-bar" hidden><span id="ed-count"></span><button type="button" class="g-btn g-ghost g-btn-sm" id="ed-discard">↺ ' + t('ed_discard') + '</button>' +
@@ -1373,6 +1378,7 @@
       '<div class="g-ed-thumbs" id="ed-thumbs">' + thumbs + '</div><div class="g-dlnote">' + t('dl_note') + '</div></div>';
     $$('.g-ed-th').forEach(function (b) { b.addEventListener('click', function () { slideTo(+b.getAttribute('data-n')); }); });
     $('#ed-save').addEventListener('click', saveAll);
+    $('#ed-share').addEventListener('click', function () { share(state.ed.id); });
     $('#ed-discard').addEventListener('click', function () { if (state.ed.dirty) loadSlide(state.ed.n); });
     $('#ed-box').addEventListener('pointerdown', function (e) {        // bo'sh joy bosilsa — tanlov olinadi
       if (e.target.id === 'ed-tx' || e.target.id === 'ed-stage' || e.target.id === 'ed-img') choose(null);
@@ -1820,6 +1826,41 @@
   }
   function loading(title) { view.innerHTML = page(title, '', '<div class="g-skel"></div><div class="g-skel"></div>'); }
 
+  // ───────────────────────────────────────────── ko'rish havolasi (slides3d.cloud/p/...): yoqish / o'chirish / nusxalash
+  function share(id) {
+    var old = $('#g-share'); if (old) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = 'g-share'; box.className = 'g-share-bg';
+    box.innerHTML = '<div class="g-share" role="dialog" aria-modal="true" aria-labelledby="sh-h"><button type="button" class="g-share-x" aria-label="' + esc(t('sh_close')) + '">✕</button>' +
+      '<h3 id="sh-h">🔗 ' + t('sh_t') + '</h3><p class="g-note">' + t('sh_p') + '</p><div id="sh-body"><div class="g-alert info">' + t('sh_make') + '</div></div></div>';
+    document.body.appendChild(box);
+    function close() { if (box.parentNode) box.parentNode.removeChild(box); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    box.addEventListener('click', function (e) { if (e.target === box || e.target.closest('.g-share-x')) close(); });
+    function draw(d) {
+      var body = $('#sh-body', box); if (!body) return;
+      if (!d.ok) { body.innerHTML = '<div class="g-alert bad">' + esc(d.code === 'gone' ? t('ed_gone') : d.code === 'too_big' ? t('ed_big') : (d.error || t('sh_err'))) + '</div>'; return; }
+      body.innerHTML = '<label class="g-share-sw"><input type="checkbox" id="sh-on"' + (d.on ? ' checked' : '') + '><span></span><b>' + (d.on ? t('sh_on') : t('sh_off')) + '</b></label>' +
+        (d.on ? '<div class="g-share-row"><input readonly id="sh-url" value="' + esc(d.url) + '"><button type="button" class="g-btn g-btn-sm" id="sh-copy">' + t('copy') + '</button>' +
+          '<a class="g-btn g-btn-sm g-ghost" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + t('sh_open') + ' ↗</a></div>' : '');
+      $('#sh-on', box).addEventListener('change', function (e) { set(e.target.checked); });
+      var c = $('#sh-copy', box), u = $('#sh-url', box);
+      if (u) u.addEventListener('focus', function () { u.select(); });
+      if (c) c.addEventListener('click', function () {
+        var done = function () { c.textContent = t('copied'); };
+        if (navigator.clipboard) navigator.clipboard.writeText(d.url).then(done, function () { u.select(); });
+        else { u.select(); try { document.execCommand('copy'); done(); } catch (e) {} }
+      });
+    }
+    function set(on) {
+      var body = $('#sh-body', box); if (on && body) body.innerHTML = '<div class="g-alert info">' + t('sh_make') + '</div>';
+      api('/g3d/deck/' + id + '/share', {method: 'POST', json: {on: on}}).then(draw);
+    }
+    // Birinchi bosilishda havola darhol yaratiladi; avval o'chirilgan bo'lsa — holati ko'rsatiladi.
+    api('/g3d/deck/' + id + '/share').then(function (d) { if (d.ok && !d.url) set(true); else draw(d); });
+  }
+
   function files() {
     if (!state.user) return needSign(t('f_title'));
     if (!view.querySelector('.g-files')) loading(t('f_title'));
@@ -1835,6 +1876,7 @@
         var pic = f.thumb ? '<img loading="lazy" src="' + esc(f.thumb) + '" alt="">' : '<span class="g-ph-ico">' + (f.type === 'new' ? '✨' : '⬆') + '</span>';
         var go = (f.ready ? '<a class="g-btn g-btn-sm" href="/api/v1/jobs/' + f.id + '/file">⬇ <span>' + t('f_download') + '</span></a>' : '') +
           (f.ready && f.type === 'new' ? '<a class="g-btn g-btn-sm g-ghost" href="#/e/' + f.id + '">✏️ <span>' + t('ed_btn') + '</span></a>' : '') +
+          (f.ready && f.type === 'new' ? '<button type="button" class="g-btn g-btn-sm g-ghost" data-share="' + f.id + '">🔗 <span>' + t('sh_btn') + '</span></button>' : '') +
           (f.open ? '<a class="g-btn g-btn-sm g-ghost" href="#/u/' + f.open + '">' + t('f_open') + '</a>' : '');
         // Karta rasmi bosilsa: tayyor taqdimot — ko'rish/tahrirlash oynasi, aks holda — ish sahifasi.
         var href = f.ready && f.type === 'new' ? '#/e/' + f.id : f.open ? '#/u/' + f.open : '';
@@ -1852,6 +1894,7 @@
       var empty = !cards && !drafts ? '<div class="g-card g-empty"><p>' + t('empty') + '</p><a class="g-btn" href="#/">＋ ' + t('f_start') + '</a></div>' : '';
       view.innerHTML = page(t('f_title'), t('f_sub'), (cards ? '<div class="g-dlnote">' + t('dl_note') + '</div>' : '') + empty + (cards ? '<div class="g-files">' + cards + '</div>' : '') +
         (drafts ? '<h2 class="g-h3">' + t('f_drafts') + '</h2><div class="g-list">' + drafts + '</div>' : ''));
+      $$('[data-share]').forEach(function (b) { b.addEventListener('click', function () { share(b.getAttribute('data-share')); }); });
       if (busy) state.timer = setTimeout(function () { if (location.hash === '#/my') files(); }, 8000);
     });
   }

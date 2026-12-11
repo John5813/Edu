@@ -36,36 +36,53 @@ function lights(scene) {
 }
 
 // host — ramka (kvadrat div), m — slide_models dagi bitta model (url, rot, camera, mpu, pre, post, scale).
-export async function view(host, m) {
+// opts.fill — ko'rish sahifasi (/p/...): canvas ramkani CSS bilan to'ldiradi, chizish o'lchami faqat resize(px) da
+// o'zgaradi — Morph paytida ramka har kadrda kattalashsa ham WebGL bufer qayta yaratilmaydi.
+export async function view(host, m, opts = {}) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  if (opts.fill) Object.assign(renderer.domElement.style, { width: '100%', height: '100%', display: 'block' });
   host.appendChild(renderer.domElement);
   const scene = new Scene();
   lights(scene);
-  // Muhit aksi faqat metall materiallarga: usiz metall modellar (dvigatel, asboblar) WebGL'da qop-qora chiqardi, saqlashda
-  // esa shu qora holatning rasmi zaxira rasm bo'lib qolardi. Metall bo'lmagan modellar ilgarigidek (PowerPoint'ga yaqin).
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  const cam = m.camera || { x: 0, y: 0, z: 2, fov: 45 };
-  const camera = new PerspectiveCamera(cam.fov || 45, 1, 0.01, 1000);
-  camera.position.set(cam.x || 0, cam.y || 0, cam.z || 2);
+  const camera = new PerspectiveCamera(45, 1, 0.01, 1000);
   camera.up.set(0, 1, 0);
-  camera.lookAt(0, 0, 0);
   const outer = new Group();               // burilish va postTrans
   const mid = new Group();                 // am3d:scale
   const inner = new Group();               // meterPerModelUnit va preTrans
-  outer.position.set(...(m.post || [0, 0, 0]));
-  mid.scale.set(...(m.scale || [1, 1, 1]));
-  inner.position.set(...(m.pre || [0, 0, 0]));
-  inner.scale.setScalar(m.mpu || 1);
+  function place(p) {
+    const cam = p.camera || { x: 0, y: 0, z: 2, fov: 45 };
+    camera.fov = cam.fov || 45;
+    camera.position.set(cam.x || 0, cam.y || 0, cam.z || 2);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    outer.position.set(...(p.post || [0, 0, 0]));
+    mid.scale.set(...(p.scale || [1, 1, 1]));
+    inner.position.set(...(p.pre || [0, 0, 0]));
+    inner.scale.setScalar(p.mpu || 1);
+  }
+  place(m);
   outer.add(mid); mid.add(inner); scene.add(outer);
   const model = (await load(m.url)).clone(true);
+  // Muhit aksi faqat metall materiallarga: usiz metall modellar (dvigatel, asboblar) WebGL'da qop-qora chiqardi, saqlashda
+  // esa shu qora holatning rasmi zaxira rasm bo'lib qolardi. Metall bo'lmagan modellar ilgarigidek (PowerPoint'ga yaqin).
+  // Aks teksturasi faqat metall bo'lsa yasaladi — u qimmat (har oynada alohida), ko'rish sahifasida Morph oldidan kutiladi.
+  const isMetal = (mat) => mat && ((mat.metalness || 0) > 0.3 || mat.metalnessMap);
+  let hasMetal = false;
+  model.traverse((node) => {
+    [].concat(node.material || []).forEach((mat) => { if (isMetal(mat)) hasMetal = true; });
+  });
+  let env = null;
+  if (hasMetal) {
+    const pmrem = new PMREMGenerator(renderer);
+    env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
   // Material keshdagi model bilan umumiy, muhit teksturasi esa shu oynaning WebGL kontekstiga tegishli — nusxasiga beriladi.
   const metal = (mat) => {
-    if (!mat || !((mat.metalness || 0) > 0.3 || mat.metalnessMap)) return mat;
+    if (!isMetal(mat)) return mat;
     const own = mat.clone();
     own.envMap = env;
     own.envMapIntensity = 0.8;
@@ -77,16 +94,19 @@ export async function view(host, m) {
   });
   inner.add(model);
 
-  let size = 0;
+  let size = 0, want = 0;
   function fit() {
-    const px = Math.max(16, Math.round(host.clientWidth));
-    if (px !== size) { size = px; renderer.setSize(px, px, true); }
+    const px = Math.max(16, Math.round(opts.fill ? (want || host.clientWidth) : host.clientWidth));
+    if (px !== size) { size = px; renderer.setSize(px, px, !opts.fill); }
   }
+  function resize(px) { want = Math.round(px); fit(); renderer.render(scene, camera); }
   function draw() { fit(); renderer.render(scene, camera); }
-  function setRot(rot) {
+  function turn(rot) {
     outer.rotation.set(MathUtils.degToRad(rot[0]), MathUtils.degToRad(rot[1]), MathUtils.degToRad(rot[2]), 'XYZ');
-    draw();
   }
+  function setRot(rot) { turn(rot); draw(); }
+  // Morph: kamera, masshtab, siljish va burilish birdaniga (oraliq qiymatlar ko'rish sahifasida hisoblanadi).
+  function setPose(p) { place(p); turn(p.rot || [0, 0, 0]); draw(); }
   function snapshot(px) {
     // Zaxira rasm: o'sha holat, shaffof fon, kvadrat px×px.
     const keep = size, ratio = renderer.getPixelRatio();
@@ -99,10 +119,11 @@ export async function view(host, m) {
     }, 'image/png'));
   }
   function dispose() {
-    env.dispose();
+    if (env) env.dispose();
     renderer.dispose();
+    if (opts.fill) renderer.forceContextLoss();          // brauzer bir vaqtda ~16 ta WebGL oynasiga ruxsat beradi
     renderer.domElement.remove();
   }
   setRot(m.rot || [0, 0, 0]);
-  return { setRot, draw, snapshot, dispose };
+  return { setRot, setPose, resize, draw, snapshot, dispose };
 }

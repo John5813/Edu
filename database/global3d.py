@@ -47,6 +47,15 @@ _SCHEMA = (
         created_at REAL NOT NULL
     )""",
     "CREATE INDEX IF NOT EXISTS idx_g3d_uploads_user ON g3d_uploads (telegram_id, created_at)",
+    # Taqdimotni havola orqali ko'rsatish (slides3d.cloud/p/<token>): bitta taqdimotga bitta havola, egasi o'chirib
+    # qo'ysa — 404, qayta yoqsa — o'sha havola yana ishlaydi.
+    """CREATE TABLE IF NOT EXISTS g3d_shares (
+        job_id TEXT PRIMARY KEY,
+        token TEXT NOT NULL UNIQUE,
+        telegram_id INTEGER NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at REAL NOT NULL
+    )""",
 )
 
 
@@ -63,6 +72,40 @@ async def _create(conn) -> None:
     except aiosqlite.OperationalError:
         pass
     _ready["db"] = _db.DATABASE_FILE
+
+
+# ───────────────────────────────────────────── havola orqali ko'rsatish
+
+async def share_of(job_id: str) -> Optional[Dict]:
+    rows = await _rows("SELECT * FROM g3d_shares WHERE job_id = ?", (job_id,))
+    return rows[0] if rows else None
+
+
+async def share_by_token(token: str) -> Optional[Dict]:
+    rows = await _rows("SELECT * FROM g3d_shares WHERE token = ?", (token,))
+    return rows[0] if rows else None
+
+
+async def set_share(job_id: str, telegram_id: int, enabled: bool, token: str) -> Dict:
+    """Havolani yoqadi/o'chiradi. Birinchi marta yoqilganda `token` saqlanadi, keyin o'sha token qoladi."""
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("INSERT OR IGNORE INTO g3d_shares (job_id, token, telegram_id, enabled, created_at) "
+                           "VALUES (?, ?, ?, ?, ?)", (job_id, token, int(telegram_id), int(bool(enabled)), time.time()))
+        await conn.execute("UPDATE g3d_shares SET enabled = ? WHERE job_id = ?", (int(bool(enabled)), job_id))
+        await conn.commit()
+    return await share_of(job_id)
+
+
+async def shares() -> List[Dict]:
+    return await _rows("SELECT * FROM g3d_shares")
+
+
+async def drop_share(job_id: str) -> None:
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("DELETE FROM g3d_shares WHERE job_id = ?", (job_id,))
+        await conn.commit()
 
 
 # ───────────────────────────────────────────── birinchi taqdimot — bepul (tayyor taqdimotga 3D qo'shish)

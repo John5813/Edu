@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1220">
+<title>{{title}} · 3D Slides</title>
+<meta name="description" content="{{desc}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="3D Slides">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{image}}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:image" content="{{image}}">
+<link rel="icon" href="/static/g3d/icon.png">
+<link rel="preload" href="{{first}}" as="image">
+<link rel="stylesheet" href="/static/p3d.css">
+</head>
+<body>
+<div class="pv" id="pv" style="--r:{{ratio}}">
+  <header class="pv-top">
+    <a class="pv-logo" href="{{home}}" target="_blank" rel="noopener"><span class="pv-cube" aria-hidden="true"></span><b>3D Slides</b></a>
+    <h1 class="pv-title">{{title}}</h1>
+    <button type="button" class="pv-btn" id="pv-play">▶ <span>{{show}}</span></button>
+  </header>
+  <main class="pv-wrap" id="pv-wrap">
+    <div class="pv-stage" id="pv-stage" role="region" aria-roledescription="carousel" aria-label="{{title}}">
+      <div class="pv-bg" id="pv-bg"><img src="{{first}}" alt="" class="on"></div>
+      <div class="pv-m3" id="pv-m3"></div>
+      <div class="pv-ov" id="pv-ov">
+        <button type="button" class="pv-x" id="pv-exit">✕ <span>{{exit}}</span></button>
+        <div class="pv-ovbar"><button type="button" class="pv-arr" data-go="-1" aria-label="{{prev}}">◀</button><span class="pv-n" data-n>1 / {{count}}</span><button type="button" class="pv-arr" data-go="1" aria-label="{{next}}">▶</button></div>
+      </div>
+    </div>
+  </main>
+  <nav class="pv-bar">
+    <button type="button" class="pv-arr" data-go="-1" aria-label="{{prev}}">◀</button>
+    <span class="pv-n" data-n aria-live="polite">1 / {{count}}</span>
+    <button type="button" class="pv-arr" data-go="1" aria-label="{{next}}">▶</button>
+  </nav>
+  <p class="pv-hint" id="pv-hint">{{hint}}</p>
+  <footer class="pv-foot"><span>{{made}}</span> <a href="{{home}}" target="_blank" rel="noopener">→ {{create}}</a></footer>
+</div>
+<script id="pv-data" type="application/json">{{data}}</script>
+<script src="/static/p3d.js" defer></script>
+</body>
+</html>

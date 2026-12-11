@@ -986,7 +986,10 @@ async def deck_model_swap(request: web.Request) -> web.Response:
 
 
 def _schedule_archive(job_id: str) -> None:
-    """Tahrirdan keyin faylni omborga qayta yuklash — bir necha saqlash bitta yuklash bo'ladi."""
+    """Tahrirdan keyin faylni omborga qayta yuklash — bir necha saqlash bitta yuklash bo'ladi. Ko'rish havolasi
+    yoqilgan bo'lsa — uning nusxasi ham yangilanadi (havolada oxirgi versiya ko'rinadi)."""
+    from services import g3d_share
+    g3d_share.schedule(job_id)
     old = _archive_tasks.pop(job_id, None)
     if old and not old.done():
         old.cancel()
@@ -1052,3 +1055,5 @@ def setup(app: web.Application) -> None:
     add("GET", "/api/v1/g3d/thumb/{id}.jpg", deck_thumb)
     add("GET", "/api/v1/g3d/deck/{id}/bare/{n}.jpg", deck_bare)
     add("GET", "/api/v1/g3d/deck/{id}/glb/{name}", deck_glb)
+    from webapp import g3d_share                        # havola orqali ko'rish: /p/<token>, slayd-shou, 3D Morph
+    g3d_share.setup(app)

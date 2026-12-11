@@ -627,6 +627,11 @@ async def purge() -> int:
         await web_decks.purge_orphans()
     except Exception as exc:
         log.warning("Taqdimot nusxalarini tozalab bo'lmadi: %s", exc)
+    try:
+        from services import g3d_share                 # o'chirilgan buyurtmaning ko'rish havolasi va nusxasi
+        await g3d_share.purge_orphans()
+    except Exception as exc:
+        log.warning("Ko'rish havolalarini tozalab bo'lmadi: %s", exc)
     removed = 0
     for path in paths:
         try:
