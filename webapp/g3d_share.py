@@ -107,8 +107,9 @@ async def _live(token: str):
     if not share or not share["enabled"]:
         return None, None
     data = g3d_share.manifest(share["job_id"])
-    if data is None:                       # nusxa yo'qolgan (masalan, server ko'chirilgan) — qayta yig'iladi
-        data = await _rebuild(share["job_id"])
+    if data is None or data.get("format") != g3d_share.FORMAT:
+        # Nusxa yo'qolgan (server ko'chirilgan) yoki eski turdagi — qayta yig'iladi (bo'lmasa eskisi ko'rsatiladi).
+        data = await _rebuild(share["job_id"]) or data
     return (share, data) if data and data.get("slides") else (None, None)
 
 
@@ -204,7 +205,8 @@ async def share_set(request: web.Request) -> web.Response:
         if error:
             return error
         have = g3d_share.manifest(job["id"])
-        if not have or have.get("source") != await asyncio.to_thread(g3d_share.source_tag, path):
+        if not have or have.get("format") != g3d_share.FORMAT \
+                or have.get("source") != await asyncio.to_thread(g3d_share.source_tag, path):
             try:
                 await g3d_share.build(job, path)
             except Exception:                                      # noqa: BLE001

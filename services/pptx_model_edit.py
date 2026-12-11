@@ -82,8 +82,11 @@ def _labels(slide, width: int, height: int) -> int:
     return count
 
 
-def slide_models(path: str, number: int) -> Dict:
-    """Sahifadagi 3D modellar: ramka (slayd ulushida), burilish (gradus), kamera va GLB fayl nomi."""
+def slide_models(path: str, number: int, outside: bool = False) -> Dict:
+    """Sahifadagi 3D modellar: ramka (slayd ulushida), burilish (gradus), kamera va GLB fayl nomi.
+
+    `outside` — slayd tashqarisida kutib turgan Morph nusxalari ham (`"out": True` bilan): PowerPoint model shu
+    joydan uchib kiradi / shu joyga uchib chiqadi. Ko'rish sahifasidagi Morph uchun; tahrirlash oynasida ular yo'q."""
     prs = _open(path)
     slide = _slide(prs, number)
     W, H = int(prs.slide_width), int(prs.slide_height)
@@ -91,7 +94,8 @@ def slide_models(path: str, number: int) -> Dict:
     for _alt, frame in _frames(slide):
         off, ext = frame.find("p:xfrm/a:off", NS), frame.find("p:xfrm/a:ext", NS)
         x, y, cx, cy = _num(off, "x"), _num(off, "y"), _num(ext, "cx"), _num(ext, "cy")
-        if cx <= 0 or cy <= 0 or x + cx <= 0 or y + cy <= 0 or x >= W or y >= H:
+        out = x + cx <= 0 or y + cy <= 0 or x >= W or y >= H
+        if cx <= 0 or cy <= 0 or (out and not outside):
             continue                                           # Morph uchun slayd tashqarisida kutib turgan nusxa
         model = frame.find(".//am3d:model3d", NS)
         rel = slide.part.rels.get(model.get(R_EMBED))
@@ -105,7 +109,7 @@ def slide_models(path: str, number: int) -> Dict:
         scale = trans.find("am3d:scale", NS) if trans is not None else None
         name_el = frame.find("p:nvGraphicFramePr/p:cNvPr", NS)
         models.append({
-            "id": int(name_el.get("id")), "name": name_el.get("name") or "",
+            "id": int(name_el.get("id")), "name": name_el.get("name") or "", **({"out": True} if out else {}),
             "x": x / W, "y": y / H, "w": cx / W, "h": cy / H,
             "rot": [round(_num(rot, a) / 60000.0, 3) for a in ("ax", "ay", "az")],
             "glb": rel.target_part.partname.split("/")[-1],
@@ -119,7 +123,8 @@ def slide_models(path: str, number: int) -> Dict:
             "post": [_num(post, a) / UNIT for a in ("dx", "dy", "dz")],
             "scale": [_ratio(scale.find(f"am3d:{a}", NS)) if scale is not None else 1.0 for a in ("sx", "sy", "sz")],
         })
-    return {"slide": {"w": W, "h": H}, "models": models, "labels": _labels(slide, W, H) if models else 0}
+    shown = [m for m in models if not m.get("out")]
+    return {"slide": {"w": W, "h": H}, "models": models, "labels": _labels(slide, W, H) if shown else 0}
 
 
 def glb_bytes(path: str, name: str) -> bytes:

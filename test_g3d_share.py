@@ -113,6 +113,13 @@ async def main():
             m6 = {mm["name"] for mm in man["slides"][5]["models"]}
             check("5→6 (3 → 4 model): 2 tasining nomi bir xil (Morph), 2 tasi yangi, 1 tasi yo'qoladi",
                   len(m5 & m6) == 2 and len(m6 - m5) == 2 and len(m5 - m6) == 1, (m5, m6))
+            g3 = {g["name"] for g in man["slides"][2]["ghosts"]}
+            m4 = {mm["name"] for mm in man["slides"][3]["models"]}
+            g4 = {g["name"] for g in man["slides"][3]["ghosts"]}
+            m3 = {mm["name"] for mm in man["slides"][2]["models"]}
+            check("slayd tashqarisidagi Morph nusxalari saqlandi: 4-slayd modeli 3-slaydda chetda kutadi, "
+                  "3-slayd modeli 4-slaydda chetga chiqadi", m4 <= g3 and m3 <= g4 and man.get("format") == g3d_share.FORMAT,
+                  (g3, m4, g4, m3))
 
             st, headers, body = await call("GET", f"/p/{token}", headers={"Accept-Language": "en-US,en;q=0.9"})
             html = body.decode()
@@ -307,6 +314,24 @@ async def browser_checks(base, port, token, job_id, cookie):
         back = await page.evaluate("__pv.views().map(v => [v.name, getComputedStyle(v.box).opacity])")
         await live(page, 3)
         check("orqaga (◀ 6→5): 4 → 3 model, ortiqchasi so'ndi", len(back) == 3 and "5 / 6" in await page.inner_text(".pv-bar"), back)
+        # 3→4: har slaydda bitta, boshqa model. PowerPoint'dagidek: eskisi chetga uchib chiqadi, yangisi chetdan uchib kiradi.
+        await page.evaluate("__pv.go(2, true)")
+        await live(page, 1)
+        await page.evaluate("""window.__fly = []; const raf2 = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => raf2((t) => { if (typeof cb === 'function') cb(t);
+            if (__pv.trans()) __fly.push([...document.querySelectorAll('#pv-m3 .pv-mdl')].map(b => [b.style.top, getComputedStyle(b).opacity])); });""")
+        old_top = await page.evaluate("__pv.views()[0].box.style.top")
+        await page.keyboard.press("ArrowRight")
+        await page.wait_for_timeout(900)
+        await page.screenshot(path=os.path.join(SHOTS, "2b_desktop_fly_3to4.png"))
+        await live(page, 1)
+        fly = await page.evaluate("__fly")
+        two = [f for f in fly if len(f) == 2]
+        tops = sorted({float(b[0].rstrip('%')) for f in two for b in f})
+        check("3→4: ikkala model bir vaqtda uchadi (biri chiqadi, biri kiradi), so'nmaydi",
+              len(two) >= 10 and all(o == "1" for f in two for _, o in f), (len(two), two[:2]))
+        check("3→4: yangi model yuqoridan (slayd tashqarisidan, top < 0) kirib keladi", tops and tops[0] < -20 and len(tops) > 10,
+              tops[:5])
         await page.keyboard.press("Home")
         await live(page, 2)
         check("Home → 1-slayd", "1 / 6" in await page.inner_text(".pv-bar"))

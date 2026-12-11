@@ -28,6 +28,7 @@ _FILE = re.compile(r"^[0-9a-f]{20}\.(?:jpg|glb)$")
 _locks: Dict[str, asyncio.Lock] = {}
 _pending: Dict[str, asyncio.Task] = {}
 REBUILD_DELAY = 8.0          # tahrirdan keyin shuncha soniya kutib yig'iladi (ketma-ket saqlashlar — bitta yig'ish)
+FORMAT = 2                   # 2 — slayd tashqarisidagi Morph nusxalari ham bor (eski nusxa ochilganda qayta yig'iladi)
 MODEL_KEYS = ("name", "x", "y", "w", "h", "rot", "camera", "mpu", "pre", "post", "scale")
 
 
@@ -115,20 +116,21 @@ def _collect(job_id: str, pptx_path: str, deck: dict, infos: List[dict], title: 
             continue
         number += 1
         slide = {"n": number, "src": index, "kind": kind, "shot": _put(folder, "i", _read(shot_path), ".jpg", keep),
-                 "models": []}
+                 "models": [], "ghosts": []}
         bare_path = web_decks.bare_path(job_id, index)
-        if info["models"] and os.path.exists(bare_path):
+        shown = [m for m in info["models"] if not m.get("out")]
+        if shown and os.path.exists(bare_path):
             slide["bare"] = _put(folder, "i", _read(bare_path), ".jpg", keep)
-            for model in info["models"]:
-                if model["glb"] not in glbs:
-                    glbs[model["glb"]] = _put(folder, "g", pptx_model_edit.glb_bytes(pptx_path, model["glb"]),
-                                              ".glb", keep)
-                item = {key: model[key] for key in MODEL_KEYS if key in model}
-                item["glb"] = glbs[model["glb"]]
-                slide["models"].append(item)
+        # Slayd tashqarisidagi nusxalar («ghosts»): Morph model shu joydan uchib kiradi yoki shu joyga uchib chiqadi.
+        for model in info["models"] if slide.get("bare") or not shown else []:
+            if model["glb"] not in glbs:
+                glbs[model["glb"]] = _put(folder, "g", pptx_model_edit.glb_bytes(pptx_path, model["glb"]), ".glb", keep)
+            item = {key: model[key] for key in MODEL_KEYS if key in model}
+            item["glb"] = glbs[model["glb"]]
+            slide["ghosts" if model.get("out") else "models"].append(item)
         slides.append(slide)
     first = infos[0]["slide"] if infos else {"w": 16, "h": 9}
-    data = {"title": title, "source": source_tag(pptx_path), "built": time.time(),
+    data = {"title": title, "format": FORMAT, "source": source_tag(pptx_path), "built": time.time(),
             "ratio": round(float(first["w"]) / float(first["h"] or 1), 5), "slides": slides}
     tmp = os.path.join(folder, "manifest.json.tmp")
     with open(tmp, "w", encoding="utf-8") as handle:
@@ -163,10 +165,10 @@ async def build(job: dict, pptx_path: str) -> dict:
         infos = []
         for number in range(1, count + 1):
             try:
-                infos.append(await asyncio.to_thread(pptx_model_edit.slide_models, pptx_path, number))
+                infos.append(await asyncio.to_thread(pptx_model_edit.slide_models, pptx_path, number, True))
             except pptx_model_edit.ModelEditError:
                 infos.append({"slide": {"w": 16, "h": 9}, "models": []})
-        if any(info["models"] for info in infos):
+        if any(not m.get("out") for info in infos for m in info["models"]):
             deck = await web_decks.ensure_bare(job_id, pptx_path)
         async with web_decks.lock(job_id):              # tahrir bilan bir vaqtda rasm almashmasin
             return await asyncio.to_thread(_collect, job_id, pptx_path, deck, infos, job.get("title") or "")

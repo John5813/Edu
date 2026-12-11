@@ -145,7 +145,7 @@
       neighbours(i);
       return;
     }
-    morph(s, instant || from < 0);
+    morph(s, instant || from < 0, S[from]);
     neighbours(i);
   }
   function neighbours(i) { preload(i + 1); preload(i - 1); setTimeout(function () { preload(i + 2); }, 1200); }
@@ -167,13 +167,28 @@
     }, function () {});
   }
 
-  function morph(s, instant) {
-    var old = views, keep = [], fresh = [], pairs = [];
+  // Slayd tashqarisida kutib turgan nusxa (PowerPoint Morph shu joydan uchirib kiradi / shu joyga uchirib chiqaradi).
+  function ghostOf(sl, m) {
+    var g = (sl && sl.ghosts) || [];
+    for (var k = 0; k < g.length; k++) if (g[k].name === m.name && g[k].glb === m.glb) return g[k];
+    return null;
+  }
+  function morph(s, instant, prev) {
+    var old = views, keep = [], fresh = [], pairs = [], outs = [];
     s.models.forEach(function (m) {
       var k = -1;
       for (var j = 0; j < old.length; j++) if (old[j] && old[j].name === m.name && old[j].glb === m.glb && old[j].view) { k = j; break; }
-      if (k >= 0 && !instant) { pairs.push({v: old[k], a: old[k].pose, b: m}); keep.push(old[k]); old[k] = null; }
-      else { var v = makeView(m, true); fresh.push(v); keep.push(v); }
+      if (k >= 0 && !instant) { pairs.push({v: old[k], a: old[k].pose, b: m}); keep.push(old[k]); old[k] = null; return; }
+      var g = instant ? null : ghostOf(prev, m);
+      // Oldingi slaydda tashqarida turgan bo'lsa — o'sha joyda (ko'rinmas) yaratiladi va ichkariga uchib kiradi.
+      var v = makeView(g || m, !g);
+      fresh.push(v); keep.push(v);
+      if (g) pairs.push({v: v, a: g, b: m});
+    });
+    // Bu slaydda faqat tashqarida kutib turgan model — o'sha joyga uchib chiqadi (so'nmaydi).
+    old.forEach(function (v, j) {
+      var g = v && !instant && v.view ? ghostOf(s, v) : null;
+      if (g) { pairs.push({v: v, a: v.pose, b: g}); outs.push(v); old[j] = null; }
     });
     var gone = old.filter(Boolean);
     views = keep;
@@ -206,6 +221,7 @@
         cancelAnimationFrame(raf);
         pairs.forEach(function (p) { place(p.v, p.b); if (p.v.view) { p.v.view.resize(pxOf(p.b)); p.v.view.setPose(p.b); } });
         gone.forEach(kill);
+        outs.forEach(kill);
         if (views === keep) {
           if (!started) setBg(url(s.bare), true);
           fresh.forEach(function (v) { reveal(v); if (!v.view) v.ready.then(reveal); });
