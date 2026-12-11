@@ -331,6 +331,40 @@ def model_swap():
         ok = True
     check("yo'q model rad etiladi", ok)
 
+    print("1d) Almashtirishda slayd ostidagi muallif yozuvi va mualliflar slaydi")
+    path2 = os.path.join(TMP, "swap2.pptx")
+    with_model(DECK, path2)
+    prs = Presentation(path2)
+    cap = prs.slides[1].shapes.add_textbox(Inches(1), Inches(6.9), Inches(5), Inches(0.3)); cap.name = "credit"
+    cap.text_frame.text = "3D: Old Author · CC BY 4.0"
+    tl = prs.slides[3].shapes.add_textbox(Inches(1), Inches(1), Inches(8), Inches(0.8)); tl.name = "!!credits"
+    tl.text_frame.text = "3D model credits"
+    cb = prs.slides[3].shapes.add_textbox(Inches(1), Inches(2), Inches(10), Inches(3)); cb.name = "!!body"
+    cb.text_frame.text = "• Planet textures: Solar System Scope, CC BY 4.0"
+    cb.text_frame.add_paragraph().text = ""
+    cb.text_frame.add_paragraph().text = "Models are used under their licenses."
+    prs.save(path2)
+    m = me.slide_models(path2, 2)["models"][0]
+    me.swap(path2, 2, m["id"], data, png, "liver_catalog_model_long_identifier",
+            captions=(("3D: Old Author · CC BY 4.0",), "3D: New Author · CC BY 4.0"),
+            credit_add='"Liver" by New Author, CC BY 4.0')
+    prs = Presentation(path2)
+    caps = [s.text_frame.text for s in prs.slides[1].shapes if s.name == "credit"]
+    check("slayd ostidagi yozuv yangi muallifga almashdi", caps == ["3D: New Author · CC BY 4.0"], caps)
+    paras = [p.text for s in prs.slides[3].shapes if s.name == "!!body" for p in s.text_frame.paragraphs]
+    check("mualliflar slaydiga yangi muallif qo'shildi (eski model o'zimizniki edi)",
+          paras[:2] == ["• Planet textures: Solar System Scope, CC BY 4.0", '• "Liver" by New Author, CC BY 4.0']
+          and paras[-1].startswith("Models"), paras)
+    m = me.slide_models(path2, 2)["models"][0]
+    for shape in list(prs.slides[1].shapes):
+        if shape.name == "credit":
+            shape._element.getparent().remove(shape._element)
+    prs.save(path2)
+    me.swap(path2, 2, m["id"], old_glb, png, "skull_again_catalog_identifier",
+            captions=(("3D: New Author · CC BY 4.0",), "3D: Skull Author · CC BY 4.0"))
+    caps = [s.text_frame.text for s in Presentation(path2).slides[1].shapes if s.name == "credit"]
+    check("yozuv bo'lmagan slaydga yangi muallif yozuvi qo'shiladi (CC BY)", caps == ["3D: Skull Author · CC BY 4.0"], caps)
+
 
 def etree_tostring(el):
     from lxml import etree
@@ -870,6 +904,7 @@ async def only_create(page_for, base, bot):
     check("nomzodlar: mavzu bo'yicha, joriy model ro'yxatda yo'q", await page.locator(f'.g-m3-card[data-m="{A}"]').count() == 0)
     await page.screenshot(path=os.path.join(TMP, "m3d_swap_list.png"))
     v0 = int(web_decks.load(job["id"])["version"])
+    url0 = (await page.evaluate("fetch('/api/v1/g3d/deck/' + %r + '/models/2').then(r => r.json())" % job["id"]))["models"][0]["url"]
     await page.click(f'.g-m3-card[data-m="{B}"]')
     await page.wait_for_selector("#ed-msg .g-alert.ok", timeout=120000)
     await page.wait_for_selector(".g-ed-stage.live .g-m3d canvas", timeout=90000)
@@ -879,6 +914,9 @@ async def only_create(page_for, base, bot):
     check("model almashdi: yangi nom, joy saqlandi, 3-slayddagi nusxa ham (Morph)",
           swapped["name"] == "!!m_" + B[:24] and abs(swapped["x"] - saved["x"]) < 1e-3
           and ('name="!!m_' + B[:24] + '"').encode() in s3 and int(web_decks.load(job["id"])["version"]) == v0 + 1, swapped)
+    url1 = (await page.evaluate("fetch('/api/v1/g3d/deck/' + %r + '/models/2').then(r => r.json())" % job["id"]))["models"][0]["url"]
+    check("GLB manzili versiyali va almashtirishdan keyin o'zgardi (brauzer keshi eski modelni bermaydi)",
+          "?v=" in url0 and "?v=" in url1 and url0 != url1, (url0, url1))
     _txt = [s.text_frame.text for s in _P(path).slides[3].shapes if s.name == "!!body"]
     check("mualliflar slaydida manba qatori ham almashdi", _txt and "Kelisei Ventura" in _txt[0] and "Yamahata" not in _txt[0], _txt)
     await page.screenshot(path=os.path.join(TMP, "m3d_swapped.png"))

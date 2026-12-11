@@ -532,7 +532,7 @@ async def pptx_swap(job_id: str, pptx_path: str, number: int, version: int, fram
     """3D modelni katalogdagi boshqasiga almashtiradi (shu model turgan hamma slaydlarda), sahifa suratlarini qayta
     chizadi. Faqat katalog modellari (anatomiya modellarining qismlari va yozuvlari bor — ular almashtirilmaydi)."""
     from services import katalog3d, pptx_model_edit
-    from services.kat3d.deck import credit_text, model_assets
+    from services.kat3d.deck import caption_text, credit_text, model_assets
     from services.med3d import design
 
     katalog = katalog3d.katalog()
@@ -559,7 +559,13 @@ async def pptx_swap(job_id: str, pptx_path: str, number: int, version: int, fram
         new_line = credit_text(katalog[new_key].get("attribution_full") or "")
         credits = [(design.license_line(old_line), design.license_line(new_line) if new_line else ""),
                    (old_line, new_line)] if old_line else []
-        done = await asyncio.to_thread(pptx_model_edit.swap, pptx_path, number, frame_id, data, png, new_key, credits)
+        add = design.license_line(new_line) if new_line and not old_line else ""     # eskisi o'zimizniki edi
+        # Slayd ostidagi kichik yozuv (CC BY talab qiladi): eski muallif o'rniga yangisi.
+        old_short = str(katalog[old_key].get("attribution") or "")
+        captions = (tuple(x for x in dict.fromkeys((caption_text(old_short), old_short)) if x),
+                    caption_text(str(katalog[new_key].get("attribution") or "")))
+        done = await asyncio.to_thread(pptx_model_edit.swap, pptx_path, number, frame_id, data, png, new_key, credits,
+                                       captions, add)
         if not done:
             return deck
         work = tempfile.mkdtemp(prefix="deckview_")

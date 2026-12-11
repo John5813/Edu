@@ -5,6 +5,7 @@ bilan) alohida. Kirish — Google (asosiy) yoki Telegram; akkaunt «global» deb
 qaysi reklamadan kelgani (`?src=`) saqlanadi.
 """
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -229,7 +230,7 @@ def _cutout(mid: str) -> str:
     from services import katalog3d
 
     out = os.path.join(g3d.STORE, "_cut", f"{mid}.png")
-    if os.path.isfile(out):
+    if os.path.isfile(out) and os.path.getsize(out) > 200:      # bo'sh/buzuq fayl qayta yasaladi
         return out
     pic, mask = katalog3d.preview_yoli(mid), katalog3d.maska_yoli(mid)
     if not pic or not mask:
@@ -238,8 +239,9 @@ def _cutout(mid: str) -> str:
     alpha = Image.open(mask).convert("L").resize(image.size)
     image.putalpha(alpha)
     box = alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
-    if box:
-        image = image.crop(box)
+    if not box or (box[2] - box[0]) * (box[3] - box[1]) < 0.01 * image.size[0] * image.size[1]:
+        return ""                                       # niqob bo'sh — karta oddiy rasmni ko'rsatadi
+    image = image.crop(box)
     image.thumbnail((360, 360))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + f".{os.getpid()}.tmp"
@@ -823,7 +825,10 @@ async def deck_models(request: web.Request) -> web.Response:
     deck = await web_decks.ensure_bare(job["id"], path) if info["models"] else web_decks.load(job["id"])
     base = f"/api/v1/g3d/deck/{job['id']}"
     for model in info["models"]:
-        model["url"] = f"{base}/glb/{model['glb']}"
+        # Fayl nomi (model3d1.glb) almashtirishdan keyin boshqa modelga qayta berilishi mumkin — manzilga model
+        # belgisi qo'shiladi, aks holda brauzer (va m3d.js xotirasi) eski modelni ko'rsatardi.
+        tag = hashlib.sha1(f"{model['glb']}|{model.get('name') or ''}".encode()).hexdigest()[:10]
+        model["url"] = f"{base}/glb/{model['glb']}?v={tag}"
         model["swap"] = bool(pptx_model_edit.model_key(model.get("name") or ""))   # faqat katalog modeli almashadi
     version = int(deck.get("version") or 1)
     return web.json_response({"ok": True, "version": version, **info,
@@ -917,7 +922,7 @@ async def deck_candidates(request: web.Request) -> web.Response:
     if query:
         if api._limited(f"g3dcand:{telegram_id}", 30, 60):
             return api._error("Too many searches. Please wait a minute.", 429, "rate")
-        ids = [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, query, None, 40)]
+        ids = [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, query, None, 40, False, True)]
     else:
         from services import web_decks
 
@@ -934,10 +939,13 @@ async def deck_candidates(request: web.Request) -> web.Response:
         result = result or {}
         ids = list(params.get("models") or []) + list(result.get("ids") or []) + list(result.get("choices") or [])
         if len(ids) < 6 and topic:
-            ids += [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, topic, None, 20)]
+            ids += [m["id"] for m in await asyncio.to_thread(katalog3d.qidir, topic, None, 20, False, True)]
     seen, out = set(), []
     for mid in ids:
         if mid in seen or mid not in have or mid[:24] == skip[:24]:
+            continue
+        seen.add(mid)
+        if not katalog3d.preview_yoli(mid) or katalog3d.sahna(mid):   # rasmsiz yoki ko'cha/xona skani
             continue
         seen.add(mid)
         out.append(_model_card(mid))

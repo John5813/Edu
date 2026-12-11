@@ -11,6 +11,7 @@ Slayd tashqarisida kutib turgan nusxalar (Morph uchun uchib kiradigan/chiqadigan
 import io
 import math
 import zipfile
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from lxml import etree
@@ -292,8 +293,74 @@ def _paragraph_replace(text_frame, old: str, new: str) -> bool:
     return changed
 
 
+def _caption_fix(slide, olds: Sequence[str], new: str, box: Tuple[int, int, int, int], width: int, height: int) -> None:
+    """Slayd ostidagi muallif yozuvida (`credit`) eski modelnikini yangisiga almashtiradi. Yozuv bo'lmasa va yangi
+    model muallifni ko'rsatishni talab qilsa — modelning ostiga kichik yozuv qo'shiladi."""
+    from pptx.dml.color import RGBColor
+    from pptx.util import Pt
+
+    boxes = [s for s in slide.shapes if getattr(s, "has_text_frame", False) and (s.name or "").startswith("credit")]
+    for shape in boxes:
+        whole = shape.text_frame.text
+        old = next((o for o in olds if o and o in whole), "")
+        if old:
+            text = re.sub(r"\s{4,}", "   ", whole.replace(old, new)).strip()
+            para = shape.text_frame.paragraphs[0]
+            runs = list(para.runs)
+            if runs:
+                runs[0].text = text
+                for run in runs[1:]:
+                    run.text = ""
+            return
+    if not new:
+        return
+    if boxes:                                   # boshqa modellarning yozuvi bor — yoniga qo'shiladi
+        runs = list(boxes[0].text_frame.paragraphs[0].runs)
+        if runs and new not in boxes[0].text_frame.text:
+            runs[-1].text = runs[-1].text + "   " + new
+        return
+    x, y, cx, cy = box
+    w = max(cx, int(3 * 914400))
+    x = max(0, min(x, width - w))
+    top = min(y + cy + int(0.02 * 914400), height - int(0.36 * 914400))
+    tb = slide.shapes.add_textbox(x, top, w, int(0.26 * 914400))
+    tb.name = "credit"
+    tf = tb.text_frame
+    tf.word_wrap = True
+    run = tf.paragraphs[0].add_run()
+    run.text = new
+    run.font.size = Pt(8)
+    run.font.color.rgb = RGBColor(0x7A, 0x84, 0x9E)
+
+
+def _credits_add(prs, line: str) -> None:
+    """Mualliflar slaydiga yangi qator (eski model o'zimizniki bo'lib, ro'yxatda yo'q edi)."""
+    import copy
+
+    for sl in prs.slides:
+        names = {s.name for s in sl.shapes}
+        if "!!credits" not in names:
+            continue
+        body = next((s for s in sl.shapes if s.name == "!!body" and getattr(s, "has_text_frame", False)), None)
+        if body is None or line in body.text_frame.text:
+            return
+        paras = body.text_frame.paragraphs
+        last = max((i for i, p in enumerate(paras) if p.text.strip().startswith(("•", "\u2022"))), default=-1)
+        if last < 0:
+            return
+        new = copy.deepcopy(paras[last]._p)
+        paras[last]._p.addnext(new)
+        runs = new.findall(".//a:r", NS)
+        for i, r in enumerate(runs):
+            t = r.find("a:t", NS)
+            if t is not None:
+                t.text = ("• " + line) if i == 0 else ""
+        return
+
+
 def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key: str,
-         credits: Sequence[Tuple[str, str]] = ()) -> int:
+         credits: Sequence[Tuple[str, str]] = (), captions: Tuple[Sequence[str], str] = ((), ""),
+         credit_add: str = "") -> int:
     """`number`-sahifadagi `frame_id` modelini boshqa GLB ga almashtiradi — shu model turgan HAMMA slaydlarda
     (Morph uchun slayd tashqarisidagi nusxalar ham), shunda o'tishlar buzilmaydi. Joy, o'lcham va burilish saqlanadi;
     kamera va masshtab yangi modelning o'lchamiga qarab qayta hisoblanadi. Eski modelning ko'rsatkich yozuvlari
@@ -330,6 +397,7 @@ def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key
     for sl in prs.slides:
         rid_model = rid_png = None
         here = False
+        place = None
         for alt, frame in _frames(sl):
             name_el = frame.find("p:nvGraphicFramePr/p:cNvPr", NS)
             if (name_el.get("name") or "") != target:
@@ -361,6 +429,8 @@ def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key
             off, ext = frame.find("p:xfrm/a:off", NS), frame.find("p:xfrm/a:ext", NS)
             x, y, cx, cy = _num(off, "x"), _num(off, "y"), _num(ext, "cx"), _num(ext, "cy")
             on_slide = cx > 0 and x + cx > 0 and y + cy > 0 and x < W and y < H
+            if on_slide and place is None:
+                place = (x, y, cx, cy)
             if on_slide and png:
                 here = True
                 if rid_png is None:
@@ -379,6 +449,8 @@ def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key
             for shape in list(sl.shapes):
                 if (shape.name or "").startswith("lbl_"):
                     shape._element.getparent().remove(shape._element)
+        if place is not None and (captions[0] or captions[1]):
+            _caption_fix(sl, captions[0], captions[1], place, W, H)
     if not count:
         return 0
     pairs = [(a, b or "") for a, b in credits if a and a != b]
@@ -391,6 +463,8 @@ def swap(path: str, number: int, frame_id: int, data: bytes, png: bytes, new_key
             for old, new in pairs:
                 if _paragraph_replace(frame, old, new):
                     break
+    if credit_add:
+        _credits_add(prs, credit_add)
     prs.save(path)
     return count
 

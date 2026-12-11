@@ -65,15 +65,40 @@ def _norm(s: str) -> str:
     return re.sub(r"[ʻʼ'`‘’]", "", s.lower())
 
 
-def qidir(soz: str, fan: Optional[str] = None, limit: int = 10, bolalar: bool = False) -> List[dict]:
+def _sozlar(text: str) -> List[str]:
+    return re.findall(r"\w+", _norm(text))
+
+
+def _soz_ball(w: str, nom: List[str], kalit: List[str]) -> float:
+    """Butun so'z mosligi; 4+ harfli so'z boshi ham (hujayra → hujayrasi, engine → engines). So'z ichidagi bo'lak
+    (car → «Carbon», «Arktocara») hisoblanmaydi."""
+    long = len(w) >= 4
+    a = 4 if w in nom else 2 if long and any(x.startswith(w) for x in nom) else 0
+    b = 2 if w in kalit else 1 if long and any(x.startswith(w) for x in kalit) else 0
+    return a + b                                # nomda ham, teglarda ham — eng ishonchli
+
+
+def qidir(soz: str, fan: Optional[str] = None, limit: int = 10, bolalar: bool = False,
+          sozma_soz: bool = False) -> List[dict]:
     """O'zbekcha (yoki inglizcha) so'z bo'yicha qidirish; nomdagi moslik kalit so'zdagidan ustun.
 
     Bolalar modellari (`tur` = "bolalar": o'yinchoq, chaqaloq buyumlari...) faqat `bolalar=True` bo'lganda chiqadi —
-    ular jiddiy modellarga aralashib ketmasligi uchun."""
+    ular jiddiy modellarga aralashib ketmasligi uchun. `sozma_soz` — mijoz qidiruvi (muharrir): faqat butun so'z va
+    so'z boshi bo'yicha, ko'proq so'zi mos kelgani yuqorida."""
     words = [w for w in _norm(soz).split() if len(w) > 1]
     if not words:
         return []
     found = []
+    if sozma_soz:
+        for m in katalog().values():
+            if fan and m["fan"] != fan or m.get("tur") == "bolalar" and not bolalar:
+                continue
+            nom, kalit = _sozlar(m["nom_uz"] + " " + m["nom"]), _sozlar(" ".join(m.get("kalit", [])))
+            scores = [_soz_ball(w, nom, kalit) for w in words]
+            if any(scores):
+                found.append((sum(1 for s in scores if s), sum(scores), m.get("sifat", 0), -len(nom), m))
+        found.sort(key=lambda t: t[:4], reverse=True)       # teng bo'lsa — sifatli, so'ng qisqa nomli
+        return [t[-1] for t in found[:limit]]
     for m in katalog().values():
         if fan and m["fan"] != fan:
             continue
@@ -86,6 +111,33 @@ def qidir(soz: str, fan: Optional[str] = None, limit: int = 10, bolalar: bool = 
             found.append((ball, m.get("sifat", 0), m))
     found.sort(key=lambda t: (t[0], t[1]), reverse=True)
     return [m for _, _, m in found[:limit]]
+
+
+_SKAN = {"3dscan", "scan", "photogrammetry", "photoscan", "realitycapture", "agisoft", "metashape", "lidar",
+         "polycam", "scaniverse", "kiri", "drone"}
+_sahna: Dict[str, bool] = {}
+
+
+def sahna(model_id: str) -> bool:
+    """Skan qilingan «sahna»mi: ichida ko'cha, xona yoki yer bo'lagi bor, asosiy narsa kichkina (masalan, ko'chada
+    turgan mashina skani). Belgisi: skan teglari va rasmda narsa juda kam joy egallaydi (niqob < 10%)."""
+    if model_id in _sahna:
+        return _sahna[model_id]
+    m = katalog().get(model_id) or {}
+    tags = {_norm(k).replace(" ", "") for k in m.get("kalit", [])}
+    result = False
+    path = maska_yoli(model_id)
+    if tags & _SKAN and path:
+        try:
+            from PIL import Image
+            with Image.open(path) as im:
+                alpha = im.convert("L")
+                hist = alpha.histogram()
+                result = sum(hist[25:]) / float(alpha.size[0] * alpha.size[1]) < 0.10
+        except Exception:                                    # noqa: BLE001
+            result = False
+    _sahna[model_id] = result
+    return result
 
 
 def model_yoli(model_id: str) -> Optional[str]:

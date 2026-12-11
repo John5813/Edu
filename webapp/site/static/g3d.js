@@ -1715,7 +1715,8 @@
         if (!$('#m3-grid')) return;
         var list = (d && d.ok && d.models) || [];
         grid.innerHTML = list.length ? list.map(function (m) {
-          return '<button type="button" class="g-m3-card" data-m="' + esc(m.id) + '" title="' + esc(m.name) + '"><img loading="lazy" alt="' + esc(m.name) + '" src="' + esc(m.cut || m.thumb) + '"><span>' + esc(m.name) + '</span></button>';
+          return '<button type="button" class="g-m3-card" data-m="' + esc(m.id) + '" title="' + esc(m.name) + '"><img loading="lazy" alt="' + esc(m.name) + '" src="' + esc(m.cut || m.thumb) + '"' + (m.cut ? ' data-t="' + esc(m.thumb) + '"' : '') +
+            ' onerror="var t=this.getAttribute(\'data-t\');this.removeAttribute(\'data-t\');if(t){this.src=t}else{this.parentNode.remove()}"><span>' + esc(m.name) + '</span></button>';
         }).join('') : '<p class="g-note">' + t('m3_swap_none') + '</p>';
         $$('.g-m3-card', grid).forEach(function (b) { b.addEventListener('click', function () { m3Swap(i, b.getAttribute('data-m')); }); });
       });
