@@ -39,9 +39,9 @@ async def handle_go(request: web.Request) -> web.StreamResponse:
     agent = request.headers.get("User-Agent", "")
     target = ""
     try:
-        from webapp.store import _bot_url
+        from webapp.site_pages import bot_url
 
-        target = _bot_url(ad_links.PREFIX + code if ad_links.valid(code) else "")
+        target = bot_url(ad_links.PREFIX + code if ad_links.valid(code) else "")
     except Exception as exc:                                           # noqa: BLE001
         log.warning("Reklama havolasi: bot manzili olinmadi: %s", exc)
     if ad_links.valid(code) and not ad_links.is_bot_agent(agent):

@@ -32,7 +32,7 @@ def check(name, cond, detail=""):
 
 from config import STARS_RATE, som_to_stars
 from bot import checkout as pay
-from bot.handlers import converter, premium_presentation as pp, project_work, store, payments
+from bot.handlers import converter, premium_presentation as pp, project_work, payments
 from bot.handlers import documents, book_translate, test as test_service  # noqa: F401 — xizmat belgilari ro'yxatga olinadi
 
 UID = 777
@@ -72,7 +72,7 @@ def texts():
 async def main():
     dp = Dispatcher(storage=MemoryStorage())
     # main.py dagi tartib (Stars ishlovchilari bor routerlar)
-    for r in (converter.router, pp.router, project_work.router, store.router, payments.router):
+    for r in (converter.router, pp.router, project_work.router, payments.router):
         dp.include_router(r)
     bot = Bot("123456:abc")
     db = DB()
@@ -90,16 +90,6 @@ async def main():
     await feed(paid(f"topup_{stars}_{stars * STARS_RATE}", stars))
     check("Stars balansga tushdi (ilgari «Loyiha ishi» ishlovchisi yutib yuborardi)",
           balance["v"] == stars * STARS_RATE, (balance["v"], texts()))
-
-    print("2) Do'kon xaridi Stars bilan")
-    sold = {}
-    async def fake_pending(state, uid): return {"id": 5, "price": 8000}
-    async def fake_sell(message, item, lang, uid, state, db_, charge=True):
-        sold.update(item=item, charge=charge)
-    with mock.patch.object(store, "_pending", fake_pending), mock.patch.object(store, "_sell", fake_sell):
-        await feed(paid(store.CHECKOUT.payload(UID, 8000), som_to_stars(8000)))
-    check("do'kon ishlovchisi ishladi, ish yuborildi (balansdan qayta yechilmadi)",
-          sold.get("item", {}).get("id") == 5 and sold.get("charge") is False, sold)
 
     print("3) Taqdimot — holat (FSM) yo'qolgan bo'lsa ham saqlangan buyurtmadan davom etadi")
     started = {}
@@ -126,9 +116,10 @@ async def main():
     await feed(paid(project_work.CHECKOUT.payload(UID, 12000), som_to_stars(12000)))
     check("loyiha ishi: summa balansga qaytdi", balance["v"] == 12000, (balance["v"], texts()))
     balance["v"] = 0
-    with mock.patch.object(store, "_pending", lambda *a: asyncio.sleep(0, None)):
-        await feed(paid(store.CHECKOUT.payload(UID, 8000), som_to_stars(8000)))
-    check("do'kon: summa balansga qaytdi", balance["v"] == 8000, (balance["v"], texts()))
+    await feed(paid(f"store:{UID}:8000", som_to_stars(8000)))
+    check("eski do'kon to'lovi (do'kon olib tashlangan) — Stars balansga tushadi",
+          balance["v"] == som_to_stars(8000) * STARS_RATE,
+          (balance["v"], texts()))
 
     print("5) Hech bir xizmat tanimagan to'lov — balansga yoziladi")
     balance["v"] = 0

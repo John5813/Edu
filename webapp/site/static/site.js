@@ -223,7 +223,6 @@
     box.innerHTML = '<div class="langsw" id="langsw"><button type="button" class="chip sm" id="langbtn" aria-haspopup="true">' +
       '<span class="gl">🌐</span> ' + Edu.langs().find((l) => l.key === Edu.lang()).short + '</button>' +
       '<div class="langmenu" id="langmenu" hidden>' + langChips('menu') + '</div></div>' +
-      '<a class="btn sm out" href="/shop">Tayyor mavzular</a>' +
       // «To'lov» — har sahifada, kirgan-kirmaganidan qat'i nazar (sarlavha yuqorida yopishib turadi).
       '<a class="btn sm pay" id="hd-pay" href="/app#/wallet"><span class="pl">💳 To‘lov</span>' +
         (me ? '<span class="pb">' + Edu.fmt(me.balance) + ' so‘m</span>' : '') + '</a>' + (me

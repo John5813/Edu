@@ -710,75 +710,11 @@ PRESENTATION_IMAGE_FALLBACKS = [
 DOCUMENTS_DIR = "generated_documents"
 TEMP_DIR = "temp"
 
-# Do'kon (qayta sotuv sayti)
-# Tayyor ishlarning o'zi yopiq Telegram kanalida saqlanadi — bazada faqat
-# file_id turadi. Kanal ID'si "-100..." ko'rinishida bo'ladi va bot o'sha
-# kanalda administrator bo'lishi shart.
+# Yopiq Telegram ombori (guruh yoki kanal): saytdagi tayyor fayllar va 3D ko'rish paketlari shu yerda turadi,
+# bazada faqat file_id saqlanadi (services/web_archive.py). Bot o'sha chatda administrator bo'lishi shart.
+# Nomi tarixiy (avval do'kon uchun ochilgan edi) — serverdagi .env o'zgarmasin deb shunday qoldirildi.
 STORE_VAULT_CHAT_ID = os.getenv("STORE_VAULT_CHAT_ID", "")
-# Ko'rgazma rasmlari — yagona ommaviy ko'rinadigan qism. Bu katalog
-# `temp/` dan tashqarida, chunki davriy tozalash uni o'chirib yuborardi.
-STORE_PREVIEW_DIR = os.getenv("STORE_PREVIEW_DIR", "store_previews")
-# Saytda ishning faqat boshlanishi ko'rsatiladi: dastlabki shuncha varaq
-# rasmga aylantirilib saqlanadi, qolganlari umuman chizilmaydi — ular
-# hostda joy egallamasin. Sahifada "yana X ta varaq bor" deb yoziladi,
-# to'liq ish esa to'lovdan keyin fayl ko'rinishida beriladi.
-STORE_PREVIEW_MAX = int(os.getenv("STORE_PREVIEW_MAX", "8"))
-# Rasm ustidagi shaffof shtamp — ko'rgazma xaridning o'rnini bosmasligi uchun.
-STORE_WATERMARK = os.getenv("STORE_WATERMARK", "NAMUNA")
-
-# Tayyor ish mijozga yuborilgach o'zi katalogga tushadimi.
-STORE_AUTO_PUBLISH = os.getenv("STORE_AUTO_PUBLISH", "1") not in ("0", "false", "no")
-
-# Qayta sotuv narxlari (so'm). Bular yaratish narxidan ancha past: ish
-# allaqachon tayyor, har xarid uchun yangi generatsiya ketmaydi. Zinapoya
-# ish hajmi va murakkabligiga qarab ko'tariladi.
-STORE_PRICES = {
-    "taqdimot":         3000,
-    "referat":          3000,
-    "tezis":            3000,
-    "mustaqil_ish":     4000,
-    "maqola":           4000,
-    "mahsus_ishlanma":  4000,
-    "premium_taqdimot": 5000,
-    "kurs_ishi":        5000,
-    "loyiha_ishi":      5000,
-    "bitiruv_ishi":     7000,
-    "diplom_ishi":      7000,
-    "dissertatsiya":    9000,
-}
-STORE_DEFAULT_PRICE = int(os.getenv("STORE_DEFAULT_PRICE", "4000"))
-
-# Saytda ko'rinadigan nomlar. Tartib muhim: filtrlar shu ketma-ketlikda
-# chiqadi, shuning uchun eng ko'p so'raladigani boshida turadi.
-STORE_WORK_LABELS = {
-    "taqdimot":         "Taqdimot",
-    "premium_taqdimot": "Zamonaviy taqdimot",
-    "referat":          "Referat",
-    "mustaqil_ish":     "Mustaqil ish",
-    "kurs_ishi":        "Kurs ishi",
-    "loyiha_ishi":      "Loyiha ishi",
-    "maqola":           "Maqola",
-    "tezis":            "Tezis",
-    "mahsus_ishlanma":  "Mahsus ishlanma",
-    "bitiruv_ishi":     "Bitiruv ishi",
-    "diplom_ishi":      "Diplom ishi",
-    "dissertatsiya":    "Dissertatsiya",
-}
-
-
-def store_price(work_type: str) -> int:
-    """Ish turiga ko'ra katalog narxi."""
-    return STORE_PRICES.get(work_type, STORE_DEFAULT_PRICE)
-
-
-def work_label(work_type: str) -> str:
-    """Ish turining saytda ko'rinadigan nomi."""
-    if not work_type:
-        return ""
-    return (STORE_WORK_LABELS.get(work_type)
-            or work_type.replace("_", " ").capitalize())
 
 # Ensure directories exist
 os.makedirs(DOCUMENTS_DIR, exist_ok=True)
 os.makedirs(TEMP_DIR, exist_ok=True)
-os.makedirs(STORE_PREVIEW_DIR, exist_ok=True)

@@ -318,18 +318,16 @@ async def flow_tests():
     await db.set_feature_status(R.FEATURE, True)
 
     print("7b) 2-xabar namuna rasmi bilan (rasm bir marta yuklanadi)")
-    import config
     previews = tempfile.mkdtemp()
-    os.makedirs(os.path.join(previews, "ABC1"))
     from PIL import Image
-    Image.new("RGB", (40, 20), (10, 20, 30)).save(os.path.join(previews, "ABC1", "1.jpg"))
+    Image.new("RGB", (40, 20), (10, 20, 30)).save(os.path.join(previews, "home-deck-1.jpg"))
     shots = []
 
     class PhotoBot(Bot):
         async def send_photo(self, chat_id, photo, caption=None, parse_mode=None, reply_markup=None, **kw):
             shots.append(photo)
             return SimpleNamespace(photo=[SimpleNamespace(file_id="FILE-1")])
-    with patch.object(config, "STORE_PREVIEW_DIR", previews):
+    with patch.object(R, "_SAMPLE_DIR", previews):
         for tg in (201, 202):
             await R.deliver(PhotoBot(), R.Due(P(tg=tg, name="Ali"), "new", 1), NOON)
     check("namuna rasmi yuborildi, ikkinchisida file_id ishlatildi",

@@ -3,7 +3,7 @@
 Odamlar Google'da "taqdimot", "mustaqil ish", "referat yozib berish" deb izlaydi. Bosh sahifa bitta —
 har xizmat uchun alohida, serverda chiziladigan, o'zbekcha matnli sahifa bo'lsa, Google har birini
 o'z so'zi bo'yicha ko'rsata oladi. Sahifada: nima qilinadi, qanday ishlaydi, nimalar kiradi, savol-javob,
-shu turdagi tayyor ishlar va «Hoziroq yaratish» tugmasi (bosh sahifadagi yaratish oynasi shu xizmat bilan ochiladi).
+«Hoziroq yaratish» tugmasi (bosh sahifadagi yaratish oynasi shu xizmat bilan ochiladi).
 """
 import html
 import json
@@ -32,7 +32,7 @@ COMMON_FAQ = (
                                     "rasmlarini va tartibini o'zingiz o'zgartira olasiz."),
 )
 
-# slug → sahifa ma'lumoti. `kind` — bosh sahifadagi yaratish oynasining xizmati, `types` — do'kondagi ish turlari.
+# slug → sahifa ma'lumoti. `kind` — bosh sahifadagi yaratish oynasining xizmati, `types` — ish turlari (eski /shop/... manzillarini shu sahifaga yo'naltirish uchun).
 LANDINGS = {
     "taqdimot": {
         "kind": "premium_presentation",
@@ -160,41 +160,19 @@ def _esc(value) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
 
 
-async def _ready_items(types, limit: int = 8):
-    from database.database import Database
-
-    found, total = [], 0
-    for work_type in types:
-        result = await Database.list_store_items(work_type=work_type, sort="popular", limit=limit)
-        found += result["items"]
-        total += result["total"]
-    found.sort(key=lambda r: (r.get("sale_count") or 0), reverse=True)
-    return found[:limit], total
-
-
 def _handler(slug: str):
     async def handle(request: web.Request) -> web.Response:
-        from webapp import store
-        from services.store_seo import plural
+        from webapp import site_pages
 
         page = LANDINGS[slug]
-        origin = store._origin(request)
+        origin = site_pages.origin(request)
         canonical = f"{origin}/{slug}"
         create = f"/#yaratish?kind={page['kind']}"
-        items, total = await _ready_items(page["types"])
-        main_type = page["types"][0]
 
         steps = "".join(f"<li><b>{_esc(t)}</b><span>{_esc(d)}</span></li>" for t, d in COMMON_STEPS)
         includes = "".join(f"<li>{_esc(line)}</li>" for line in page["includes"])
         faq = list(page["faq"]) + list(COMMON_FAQ)
         faq_html = "".join(f"<details><summary>{_esc(q)}</summary><p>{_esc(a)}</p></details>" for q, a in faq)
-        ready = ""
-        if items:
-            ready = (f'<section class="related"><h2>Tayyor {_esc(plural(main_type))}</h2>'
-                     f'<p class="cat-intro">Kerakli mavzu tayyor bo\'lsa — ko\'rib, darhol oling ({total} ta).</p>'
-                     f'<div class="grid">{"".join(store._card(r) for r in items)}</div>'
-                     f'<p><a class="more-link" href="{_esc(store._catalog_path(main_type))}">Hammasini ko\'rish →</a>'
-                     f'</p></section>')
         others = " · ".join(f'<a href="/{s}">{_esc(name)}</a>' for s, name in NAV if s != slug)
 
         ld = {"@context": "https://schema.org", "@graph": [
@@ -225,13 +203,12 @@ def _handler(slug: str):
             "{{STEPS}}": steps,
             "{{INCLUDES}}": includes,
             "{{FAQ}}": faq_html,
-            "{{READY}}": ready,
             "{{OTHERS}}": others,
-            "__BOT_URL__": _esc(store._bot_url() or "__nobot__"),
+            "__BOT_URL__": _esc(site_pages.bot_url() or "__nobot__"),
         }
         for token, value in values.items():
             text = text.replace(token, value)
-        return web.Response(text=store._with_style_version(text), content_type="text/html")
+        return web.Response(text=site_pages.with_style_version(text), content_type="text/html")
     return handle
 
 

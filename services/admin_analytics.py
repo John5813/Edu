@@ -29,7 +29,6 @@ SERVICE_LABELS = {
     "diploma_work": "Diplom ishi",
     "bitiruv_ishi": "Bitiruv ishi",
     "dissertatsiya": "Dissertatsiya",
-    "store_sale": "Tayyor ish savdosi",
 }
 _COST_SCHEMA = """
 CREATE TABLE IF NOT EXISTS admin_cost_settings (
@@ -496,15 +495,6 @@ async def dashboard(days: int = 30) -> dict:
                     "GROUP BY day,document_type", (start_day, end_day)) as cur:
                 for row in await cur.fetchall():
                     add_service(str(row["key"]), row["day"], int(row["count"]))
-                    day_rows[row["day"]]["created"] += int(row["count"])
-        if await _has_table(db, "store_orders"):
-            service_keys.add("store_sale")
-            async with db.execute(
-                    "SELECT date(COALESCE(paid_at,created_at),'+5 hours') day,COUNT(*) count "
-                    "FROM store_orders WHERE status='paid' AND date(COALESCE(paid_at,created_at),'+5 hours') "
-                    "BETWEEN ? AND ? GROUP BY day", (start_day, end_day)) as cur:
-                for row in await cur.fetchall():
-                    add_service("store_sale", row["day"], int(row["count"]))
                     day_rows[row["day"]]["created"] += int(row["count"])
 
         image_models: Dict[str, dict] = {}

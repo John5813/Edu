@@ -1211,7 +1211,6 @@ def get_feature_management_keyboard(
     payme_enabled: bool = True,
     uzum_enabled: bool = True,
     reasoning_enabled: bool = True,
-    store_publish_enabled: bool = True,
     site_mode_enabled: bool = False,
     site_card_enabled: bool = True,
 ) -> InlineKeyboardMarkup:
@@ -1308,13 +1307,6 @@ def get_feature_management_keyboard(
         text=f"✨ Yozuv animatsiyasi: {'🟢 Yoqilgan' if text_anim_enabled else '🔴 Ochirilgan'}".replace(
             "Ochirilgan", "O'chirilgan"),
         callback_data=f"toggle_text_anim_{'off' if text_anim_enabled else 'on'}"
-    ))
-
-    # Tayyor fayllarni do'kon katalogiga avtomatik chiqarish (services/store_publisher.py)
-    keyboard.add(InlineKeyboardButton(
-        text=f"🏪 Tayyor fayllar do'konga: {'🟢 Yoqilgan' if store_publish_enabled else '🔴 Ochirilgan'}".replace(
-            "Ochirilgan", "O'chirilgan"),
-        callback_data=f"toggle_store_publish_{'off' if store_publish_enabled else 'on'}"
     ))
 
     # Tekin taqdimot havolalari (Instagram avtojavobi uchun): database/gift_links.py

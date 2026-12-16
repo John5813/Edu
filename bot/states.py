@@ -157,28 +157,6 @@ class PremiumPresentationStates(StatesGroup):
     generating = State()
 
 
-class StoreStates(StatesGroup):
-    """Saytdagi tayyor ishni botda sotib olish."""
-    waiting_for_payment = State()
-
-
-class StoreAdminStates(StatesGroup):
-    """Admin do'kon katalogini boshqaradi."""
-    waiting_for_remove_code = State()
-
-
-class StorePublishStates(StatesGroup):
-    """Admin tayyor ishni do'kon katalogiga qo'yadi."""
-    waiting_for_file = State()
-    waiting_for_work_type = State()
-    waiting_for_customer = State()
-    waiting_for_title = State()
-    waiting_for_price = State()
-    waiting_for_category = State()
-    waiting_for_description = State()
-
-
-
 class AbsStates(StatesGroup):
     waiting_for_file = State()
 

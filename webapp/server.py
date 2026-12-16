@@ -1272,7 +1272,7 @@ async def handle_root(request: web.Request) -> web.StreamResponse:
     # Domen ildiziga oddiy tashrifchi keladi — bosh sahifa (promptdan boshlanadigan sayt).
     # Tahrirlovchi esa Mini App ichidan to'g'ridan-to'g'ri /edit?token=... bilan ochiladi.
     from webapp.api import versioned_html
-    from webapp.store import _origin
+    from webapp.site_pages import origin as _origin
     from webapp import global3d_api
 
     if global3d_api.is_portal_host(request):          # 3d.<domen> — chet elliklar oynasi (o'zbek bosh sahifasi emas)
@@ -1295,7 +1295,7 @@ async def handle_root(request: web.Request) -> web.StreamResponse:
 
 def create_web_app() -> web.Application:
     from webapp.book_upload import setup_book_routes
-    from webapp.store import setup_store_routes
+    from webapp.site_pages import setup_site_routes
 
     app = web.Application(client_max_size=60 * 1024 * 1024)
     app.router.add_get("/", handle_root)
@@ -1305,7 +1305,7 @@ def create_web_app() -> web.Application:
     app.router.add_post("/api/save/{token}", handle_save_api)
     app.router.add_get("/api/templates", handle_templates_api)
     app.router.add_get("/api/template-image/{tid}", handle_template_image_api)
-    setup_store_routes(app)
+    setup_site_routes(app)
     from webapp.landing import setup_landing_routes
     setup_landing_routes(app)
     from webapp.legal import setup_legal_routes

@@ -14,7 +14,6 @@ from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from bot.states import AdminStates
 from bot import ad_buttons
 from services import reengage
-from services.store_publisher import FEATURE as STORE_PUBLISH
 from bot.keyboards import (
     get_admin_keyboard,
     get_admin_statistics_keyboard,
@@ -2343,7 +2342,6 @@ async def _feature_keyboard(db):
                payme_enabled=await db.get_feature_status("payme_pay"),
                uzum_enabled=await db.get_feature_status("uzum_pay"),
                reasoning_enabled=await db.get_feature_status("ai_reasoning"),
-               store_publish_enabled=await db.get_feature_status(STORE_PUBLISH),
                site_mode_enabled=await db.get_feature_status("bot_site_mode", default=False),
                site_card_enabled=await db.get_feature_status("site_card_pay"))
 
@@ -2477,25 +2475,6 @@ async def toggle_click_pay(callback: CallbackQuery, db: Database):
     else:
         text = "⚡ Click o'chirildi: mijozlar faqat karta orqali to'laydi."
     await callback.answer(text, show_alert=True)
-    kb = await _feature_keyboard(db)
-    await callback.message.edit_text(_FEATURES_TITLE, reply_markup=kb)
-
-
-@router.callback_query(F.data.startswith("toggle_store_publish_"))
-async def toggle_store_publish(callback: CallbackQuery, db: Database):
-    """Tayyor fayllarni do'kon katalogiga avtomatik chiqarishni yoqish/o'chirish (bot va sayt).
-
-    O'chiq: mijozga yetkazilgan ishlar do'konga qo'yilmaydi va ko'rgazma rasmlari diskka
-    yozilmaydi (disk to'lib qolmasligi uchun). Katalogdagi eski ishlar va admin qo'lda
-    qo'shadiganlari o'zgarishsiz qoladi.
-    """
-    if not is_admin(callback.from_user.id):
-        return
-    new_status = callback.data.split("_")[-1] == "on"
-    await db.set_feature_status(STORE_PUBLISH, new_status)
-    await callback.answer("🏪 Tayyor fayllar do'konga chiqariladi." if new_status
-                          else "🏪 Tayyor fayllar do'konga chiqarilmaydi: rasmlari ham saqlanmaydi.",
-                          show_alert=True)
     kb = await _feature_keyboard(db)
     await callback.message.edit_text(_FEATURES_TITLE, reply_markup=kb)
 

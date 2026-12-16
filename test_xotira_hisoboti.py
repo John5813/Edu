@@ -39,6 +39,12 @@ async def main():
 
     await init_db()
     async with aiosqlite.connect(dbmod.DATABASE_FILE) as db:
+        # Eski (hali tozalanmagan) server bazasidagi do'kon jadvallari.
+        await db.execute("CREATE TABLE store_items (id INTEGER PRIMARY KEY AUTOINCREMENT, public_code TEXT, title TEXT, "
+                         "file_id TEXT, file_type TEXT, price INTEGER, is_active BOOLEAN DEFAULT 1)")
+        await db.execute("CREATE TABLE store_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER, "
+                         "telegram_id INTEGER, price INTEGER, status TEXT DEFAULT 'pending', "
+                         "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, paid_at TIMESTAMP)")
         for n in range(3):
             await db.execute("INSERT INTO store_items (public_code, title, file_id, file_type, price, is_active) "
                              "VALUES (?, ?, 'f', 'pptx', 5000, ?)", (f"CODE000{n}", f"Ish {n}", 1 if n else 0))

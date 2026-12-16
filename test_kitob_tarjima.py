@@ -340,7 +340,7 @@ from aiogram.types import Update, Message
 from aiogram.methods import SendMessage
 from bot.handlers import book_translate
 from bot.middlewares import CommandResetMiddleware
-from bot.states import BookTranslateStates, StorePublishStates
+from bot.states import BookTranslateStates
 
 replies = []
 class FakeSession(BaseSession):
@@ -361,8 +361,6 @@ handled = []
 tail = Router()
 @tail.message(Command("admin"))
 async def admin(m): handled.append("admin")
-@tail.message(Command("bekor"), StateFilter(StorePublishStates))
-async def bekor(m): handled.append("bekor")
 @tail.message(F.text == "📄 Referat")
 async def menu(m): handled.append("menu")
 @tail.message()
@@ -418,10 +416,6 @@ async def state_main():
           replies and "fayl turi" in replies[0].lower() and await state.get_state() == BookTranslateStates.waiting_for_file.state,
           (replies, await state.get_state()))
 
-    await state.set_state(StorePublishStates.waiting_for_file) if hasattr(StorePublishStates, "waiting_for_file") else await state.set_state(list(StorePublishStates.__states__)[0])
-    handled.clear()
-    await send(text="/bekor", entities=[{"type": "bot_command", "offset": 0, "length": 6}])
-    check("/bekor do'kon holatida ishlaydi (holat saqlanadi)", handled == ["bekor"], handled)
     await bot.session.close()
 asyncio.run(state_main())
 

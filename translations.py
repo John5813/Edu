@@ -1146,12 +1146,6 @@ This document was created with AI assistance and serves as your helper.
         "en": "🌐 This button is outdated: services now open on the website. Choose a service in the menu or open the site.",
         "kk": "🌐 Бұл батырма ескірген: қызметтер енді сайтта ашылады. Мәзірден қызметті таңдаңыз немесе сайтты ашыңыз."
     },
-    "site_mode_store": {
-        "uz": "🛒 <b>{title}</b>\n\nTayyor ish saytda ochiladi. Tugmani bosing — sayt sizni Telegram orqali o'zi taniydi.",
-        "ru": "🛒 <b>{title}</b>\n\nГотовая работа открывается на сайте. Нажмите кнопку — сайт сам узнает вас через Telegram.",
-        "en": "🛒 <b>{title}</b>\n\nThe ready-made work opens on the website. Tap the button — the site recognises you through Telegram.",
-        "kk": "🛒 <b>{title}</b>\n\nДайын жұмыс сайтта ашылады. Батырманы басыңыз — сайт сізді Telegram арқылы өзі таниды."
-    },
     "site_mode_help": {
         "uz": "📞 *Yordam bo'limi*\n\n💡 Edufayl qanday ishlaydi:\n1️⃣ Menyudan kerakli xizmatni tanlang\n2️⃣ Xizmat saytda ochiladi — Telegram orqali o'zi kirasiz\n3️⃣ Mavzu va sozlamalarni tanlang\n4️⃣ Tayyor fayl shu chatga keladi\n\n⚡️ Hujjat 2-5 daqiqada tayyor bo'ladi.\n\n🌐 «Kabinetim» — hujjatlaringiz va profilingiz saytda.\n⚙️ Sozlamalar — tilni o'zgartirish.\n\n📞 Muammo va shikoyatlar uchun:\nhttps://t.me/Edufail ga murojaat qiling",
         "ru": "📞 *Помощь*\n\n💡 Как работает Edufayl:\n1️⃣ Выберите услугу в меню\n2️⃣ Услуга откроется на сайте — вход через Telegram автоматически\n3️⃣ Выберите тему и настройки\n4️⃣ Готовый файл придёт в этот чат\n\n⚡️ Документ готов за 2-5 минут.\n\n🌐 «Мой кабинет» — ваши документы и профиль на сайте.\n⚙️ Настройки — смена языка.\n\n📞 По вопросам и жалобам:\nhttps://t.me/Edufail",

@@ -89,7 +89,7 @@ def _db_tables(path: str) -> List[Tuple[str, int, int]]:
 
 
 def _store_stats(path: str) -> Dict:
-    """Eski do'kon: ishlar, sotuvlar va oxirgi sotuv sanasi."""
+    """Eski do'kon (tozalanmagan bo'lsa): ishlar, sotuvlar va oxirgi sotuv sanasi."""
     stats = {"items": 0, "active": 0, "orders": 0, "paid_sum": 0, "last_sale": ""}
     if not os.path.isfile(path):
         return stats
@@ -112,11 +112,11 @@ def _store_stats(path: str) -> Dict:
 
 
 def collect() -> Dict:
-    from config import STORE_PREVIEW_DIR, TEMP_DIR
-    from services import web_jobs
+    from config import TEMP_DIR
+    from services import store_cleanup, web_jobs
 
     disk = shutil.disk_usage(_ROOT)
-    previews = STORE_PREVIEW_DIR if os.path.isabs(STORE_PREVIEW_DIR) else os.path.join(_ROOT, STORE_PREVIEW_DIR)
+    previews = store_cleanup.preview_dir()
     temp = TEMP_DIR if os.path.isabs(TEMP_DIR) else os.path.join(_ROOT, TEMP_DIR)
     results = web_jobs.RESULTS_DIR
     shares = os.path.join(results, "shares")
@@ -127,7 +127,8 @@ def collect() -> Dict:
         "parts": [
             ("Saytdagi ishlar (data/web_jobs)", _size(results), _count(results)),
             ("  shundan 3D ko'rish nusxalari", _size(shares), _count(shares)),
-            ("Eski do'kon rasmlari (store_previews)", _size(previews), _count(previews)),
+            *([("Eski do'kon rasmlari (store_previews)", _size(previews), _count(previews))]
+              if os.path.isdir(previews) else []),
             ("Vaqtinchalik (temp)", _size(temp), _count(temp)),
             ("Baza (bot.db)", _size(db_file), 0),
             ("Git tarixi (.git)", _size(os.path.join(_ROOT, ".git")), 0),
@@ -154,6 +155,8 @@ def render(data: Dict) -> str:
         part = f"{mb(size)}, " if size else ""
         lines.append(f"• {html.escape(table)}: {part}{count} qator")
     store = data["store"]
+    if not (store["items"] or store["orders"]):
+        return "\n".join(lines)
     lines.append("\n<b>Eski do'kon</b>")
     lines.append(f"• Ishlar: {store['items']} ta (faol {store['active']})")
     sale = f", oxirgisi {store['last_sale']}" if store["last_sale"] else ""

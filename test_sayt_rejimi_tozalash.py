@@ -73,7 +73,7 @@ class Session(BaseSession):
 def build():
     """main.py dagi kabi dispatcher (middleware va routerlar o'sha tartibda)."""
     from bot.handlers import (start, documents, payments, admin, settings, samples, media, converter, pptx_converter,
-                              abs_converter, book_translate, project_work, store)
+                              abs_converter, book_translate, project_work)
     from bot.handlers import prices as prices_handler, test as test_handler
     from bot.handlers import premium_presentation as premium, stray_files as stray_files_handler, reengage as reengage_handler
     from bot.handlers import site_mode as site_mode_handler
@@ -88,7 +88,7 @@ def build():
         kind.middleware(BlockedUserMiddleware()); kind.middleware(UzScriptMiddleware())
     dp.update.outer_middleware(admin_bot.gate)
     for r in (admin.router, site_mode_handler.router, reengage_handler.router, settings.router, converter.router,
-              pptx_converter.router, abs_converter.router, premium.router, project_work.router, store.router,
+              pptx_converter.router, abs_converter.router, premium.router, project_work.router,
               stray_files_handler.router, payments.router, samples.router, prices_handler.router, media.router,
               book_translate.router, test_handler.router, documents.router, start.router):
         dp.include_router(r)
@@ -143,19 +143,16 @@ async def main():
         text, urls = await send(msg(get_text("uz", label)))
         check(f"«{get_text('uz', label)}» → sayt, summasiz", urls and "edufayl.org/go?" in urls[0] and clean(text), (text, urls))
     for data in ("pay_card_start", "pay_20000", "pay_custom", "pay_by_card:20000", "pay_stars_61_10000",
-                 "doc_pay", "prem_stars", "store_pay", "pw_recheck", "book_other", "show_referral"):
+                 "doc_pay", "prem_stars", "pw_recheck", "book_other", "show_referral"):
         text, urls = await send(cb(data))
         check(f"eski tugma «{data}» → eskirgan, sayt", "eskirgan" in text and urls and clean(text.replace("eskirgan", "")), text)
     ctx = dp.fsm.get_context(bot, chat_id=USER, user_id=USER)
     await ctx.set_state("PaymentStates:waiting_for_screenshot")
     text, urls = await send(msg("chek.jpg"))
     check("chek kutib turgan mijoz: bot chek qabul qilmaydi", "eskirgan" in text and await ctx.get_state() is None, text)
-    await Database.create_store_item("ABCD1234", "Samarqand tarixi", "FILE1", 15000, work_type="taqdimot", slide_count=12)
     text, urls = await send(msg("/start buy_ABCD1234"))
-    check("do'kon havolasi (buy_) → saytda sotib olish, narxsiz", "Samarqand tarixi" in text and urls
-          and "to=buy_ABCD1234" in urls[0] and clean(text), (text, urls))
-    text, _ = await send(msg("/start buy_ZZZZ9999"))
-    check("noma'lum ish — bot do'koni javob bermaydi", "Bu ish topilmadi" not in text, text)
+    check("eski do'kon havolasi (buy_) — xato yo'q, do'kon javob bermaydi", "Bu ish topilmadi" not in text
+          and "buy_" not in " ".join(urls or []), (text, urls))
     for label in ("📚 Kitob tarjimasi", "📄 PDF → DOCX", get_text("uz", "main_menu.test")):
         text, _ = await send(msg(label))
         check(f"«{label}» → tez orada saytda", "tez orada" in text.lower() and clean(text), text)
@@ -192,7 +189,8 @@ async def main():
     text, _ = await send(msg("💰 Pul ishlab topish"))
     check("referal: avvalgi matn (summalar bilan)", "so'm" in text, text[:80])
     text, _ = await send(msg("/start buy_ABCD1234"))
-    check("do'kon havolasi → botdagi xarid (narx bilan)", "Samarqand tarixi" in text and "so'm" in text, text[:120])
+    check("eski do'kon havolasi → oddiy kutib olish (do'kon yo'q)", "Samarqand tarixi" not in text
+          and "Xush kelibsiz" in text, text[:120])
     text, _ = await send(msg(get_text("uz", "site_mode_cabinet_btn")))
     check("eski «Kabinetim» → hisob va to'liq menyu", "hisob" in text.lower(), text[:80])
     text, urls = await send(msg(None, photo=[PhotoSize(file_id="p2", file_unique_id="pu2", width=90, height=160)]))
@@ -233,33 +231,16 @@ async def main():
     check("bot: chek o'rnida video — qabul qilinmaydi", "faqat bitta rasm" in text, text)
     await ctx.clear()
 
-    print("3) Do'kon: saytda sotib olish (sayt rejimi)")
+    print("3) Do'kon olib tashlangan: sayt API yo'q")
     await site_mode.set(db, True)
     from aiohttp.test_utils import TestClient, TestServer
     server = TestServer(__import__("webapp.server", fromlist=["x"]).create_web_app())
     client = TestClient(server); await client.start_server()
     client.session.cookie_jar.update_cookies({"edu_session": await web_accounts.create_session(USER)})
     await Database.update_user_balance(USER, 10000)
-    d = await (await client.get("/api/v1/store/ABCD1234")).json()
-    check("ma'lumot: nom, narx, balans", d["item"]["price"] == 15000 and d["balance"] == 10000 and d["owned"] is False, d)
     r = await client.post("/api/v1/store/ABCD1234/buy")
-    check("pul yetmaydi — yechilmaydi, yetishmagan summa aytiladi", r.status == 402 and (await r.json())["missing"] == 5000
-          and (await Database.get_user(USER)).balance == 10000)
-    await Database.update_user_balance(USER, 10000)
-    before = len(session.calls)
-    r = await client.post("/api/v1/store/ABCD1234/buy"); d = await r.json()
-    job = await web_store.get_job(d.get("job_id", ""))
-    sent = [m for m in session.calls[before:] if type(m).__name__ == "SendDocument"]
-    check("sotib olindi: balansdan yechildi, fayl «Hujjatlarim» da va botga yuborildi", r.status == 200
-          and (await Database.get_user(USER)).balance == 5000 and job and job["status"] == "done"
-          and job.get("result_path") and sent and sent[0].chat_id == USER, (d, job))
-    r = await client.post("/api/v1/store/ABCD1234/buy")
-    check("qayta olish — pul yechilmaydi", r.status == 200 and (await Database.get_user(USER)).balance == 5000)
-    from webapp import store as store_page
-    check("do'kon sahifasidagi tugma — saytda sotib olish", store_page._buy_url("ABCD1234") == "/app#/buy/ABCD1234")
-    await site_mode.set(db, False)
-    check("rejim o'chiq — botda sotib olish (avvalgidek)", store_page._buy_url("ABCD1234").startswith("https://t.me/"))
-    await site_mode.set(db, True)
+    check("do'kondan sotib olish API yo'q, pul yechilmaydi", r.status in (404, 405)
+          and (await Database.get_user(USER)).balance == 10000, r.status)
     await client.close()
 
     print("4) Admin-bot")

@@ -2773,50 +2773,10 @@ def check_cover_credit():
     check("butun oqimda ham muqova tozalanadi",
           "Abdug" not in pages[0] and "2026" not in html_slides.source_of(pages[0]))
 
-    import tempfile
-    from pptx import Presentation
-    from pptx.util import Inches
-    from services import store_publisher
-    deck = Presentation()
-    slide = deck.slides.add_slide(deck.slide_layouts[6])
-    box = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(6), Inches(1))
-    box.text_frame.text = "Tayyorladi: Abdug'aniyeva M.M. | Fan: Ijtimoiy himoya | 2026"
-    keep = slide.shapes.add_textbox(Inches(1), Inches(3), Inches(6), Inches(1))
-    keep.text_frame.text = "Kitob muallifi Alisher Navoiy hayoti haqida"
-    src = os.path.join(tempfile.mkdtemp(), "t.pptx")
-    deck.save(src)
-    clean = Presentation(store_publisher.anonymize(src, ""))
-    texts = [sh.text_frame.text for sh in clean.slides[0].shapes if sh.has_text_frame]
-    check("do'konda o'ylab topilgan ism qatori ham o'chiriladi",
-          "Abdug" not in " ".join(texts) and "Alisher Navoiy" in " ".join(texts), str(texts))
-
-    # Ismni quruvchi o'zi qo'yadi va qutisini belgilaydi — do'kon nusxasida faqat shu quti
-    # bo'shatiladi. Ilgari ism butun matndan qidirilib, "Asim" ismi "Ponasimon" so'zida topilardi
-    # va mavzu nomi bor hamma sarlavha va gap o'chib ketardi.
+    # Muqovadagi ism quruvchida alohida (belgilangan) maydon bo'ladi.
     from services import author_mark
     from services.premium_presentation import pptx_build
     from services.premium_presentation.designer import parse as design_parse
-    deck = Presentation()
-    slide = deck.slides.add_slide(deck.slide_layouts[6])
-    lines = ["Ponasimon suyak va chakka suyaklari", "Tayyorladi: Asim Karimov",
-             "Ponasimon suyakning tanasi turk egarini hosil qiladi.", "Amir Temur",
-             "Asim Karimov ishida aytilganidek, ta'lim sifati oshdi.", "Asim Karimov"]
-    boxes = []
-    for row, line in enumerate(lines):
-        boxes.append(slide.shapes.add_textbox(Inches(1), Inches(0.5 + row), Inches(8), Inches(1)))
-        boxes[-1].text_frame.text = line
-    author_mark.mark(boxes[1])
-    src = os.path.join(tempfile.mkdtemp(), "t.pptx")
-    deck.save(src)
-    clean = Presentation(store_publisher.anonymize(src, "Asim Karimov"))
-    texts = [sh.text_frame.text for sh in clean.slides[0].shapes if sh.has_text_frame]
-    check("do'kon nusxasida belgilangan ism qutisi bo'shatiladi, shakl o'z joyida",
-          texts[1] == "" and len(texts) == len(lines), str(texts))
-    check("slayd mazmuniga tegilmaydi (Asim ≠ Ponasimon, Amir Temur, gap)",
-          texts[0] == lines[0] and texts[2] == lines[2] and texts[3] == lines[3] and texts[4] == lines[4],
-          str(texts))
-    check("belgisiz eski faylda faqat butun satri ism bo'lgan qator bo'shatiladi", texts[5] == "", str(texts))
-
     cover = html_slides._cover_credit(
         '<section class="slide dark"><div class="body"><h1 class="title big">Mavzu</h1></div></section>',
         "Asim Karimov", "uz")

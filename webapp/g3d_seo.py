@@ -42,12 +42,12 @@ def base_url(request: web.Request) -> str:
     domain = g3d.portal_domain()
     if domain and _portal(request):
         return f"https://{domain}"
-    from webapp.store import _origin
-    return _origin(request)
+    from webapp.site_pages import origin
+    return origin(request)
 
 
 def main_site() -> str:
-    """O'zbek sayti (do'kon shu yerda). Portal domenidagi do'kon havolalari shu yerga yo'naltiriladi."""
+    """O'zbek sayti. Portal domenidagi o'zbekcha sahifa havolalari shu yerga yo'naltiriladi."""
     return (os.getenv("MAIN_SITE_URL") or "https://edufayl.org").rstrip("/")
 
 

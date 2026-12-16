@@ -175,6 +175,12 @@ async def main():
         return r.status, body
     job_now = await web_store.get_job(jid)
     check("holat: avtomatik yuborilgan, tahrir yo'q", int(job_now["tg_sent"]) == 1, job_now["tg_sent"])
+    # Yuqoridagi birinchi yuklab olish ham fonda Telegramga yuboradi — u tugashini kutamiz (aks holda sanoq adashadi).
+    await asyncio.sleep(0.3)
+    for _ in range(100):
+        if not web_jobs._sending:
+            break
+        await asyncio.sleep(0.05)
     web_jobs._sent_at.clear()                         # mijoz keyinroq qaytdi (oldingi yuklab olishdan bir daqiqa o'tgan)
     n_docs = len(BOT.docs)
     status_, body = await download()
@@ -379,8 +385,8 @@ async def main():
     print("11) Sahifalar")
     home = await client.get("/")
     html = await home.text()
-    check("bosh sahifa ochiladi: logotip, Tayyor mavzular, kirish", home.status == 200 and "/static/logo.jpg" in html
-          and "Tayyor mavzular" in html and 'id="actions"' in html)
+    check("bosh sahifa ochiladi: logotip, kirish, do'kon yo'q", home.status == 200 and "/static/logo.jpg" in html
+          and "Tayyor mavzular" not in html and 'id="actions"' in html)
     check("'Botdagi hamma xizmat' kabi ortiqcha gaplar yo'q", "brauzerda ham" not in html and "bir xil natija" not in html)
     r = await client.get("/app")
     check("kabinet sahifasi ochiladi", r.status == 200 and "app.js" in await r.text())
@@ -389,8 +395,8 @@ async def main():
         check(f"/static/{name} beriladi", r.status == 200 and kind in r.headers["Content-Type"], r.headers.get("Content-Type"))
     r = await client.get("/static/..%2f..%2fapi.py")
     check("papkadan tashqariga chiqib bo'lmaydi", r.status == 404, r.status)
-    r = await client.get("/shop")
-    check("do'kon sahifasi avvalgidek ishlaydi", r.status == 200 and "/static/logo.jpg" in await r.text())
+    r = await client.get("/shop", allow_redirects=False)
+    check("eski do'kon sahifasi bosh sahifaga (301)", r.status == 301 and r.headers["Location"] == "/", r.status)
 
     print("12) Hujjatlar: narx botdagi bilan bir xil, katta hujjat umumiy navbatda")
     from bot.handlers.documents import get_document_price

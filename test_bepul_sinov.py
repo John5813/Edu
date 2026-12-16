@@ -64,9 +64,6 @@ async def fake_build_deck(topic, slide_count, **kw):
     return path, slide_count, 0
 
 pipeline.build_deck = fake_build_deck
-PUBLISHED = []
-import services.store_publisher as sp
-sp.schedule_publish = lambda *a, **k: PUBLISHED.append(a)
 web_jobs._require_subscription = lambda tid: asyncio.sleep(0)
 
 
@@ -106,7 +103,6 @@ async def server_checks():
     check("Flash Lite — asosiy oqimda, run_step oqimida va chart_data oqimlarida",
           seen["main"] == LITE and seen["step"] == LITE and seen["pool"] == [LITE, LITE], seen)
     check("imkoniyat ishlatildi", not await free_trial.available(701))
-    check("bepul taqdimot do'konga qo'yilmaydi", not PUBLISHED, PUBLISHED)
     check("buyurtmadan keyin global model o'zgarmagan", llm_client._models("text")[0] != LITE
           and llm_client._WORKING.get("text") != LITE, llm_client._models("text")[:2])
     try:
@@ -124,7 +120,6 @@ async def server_checks():
           and seen["source"] == "mix"
           and int(user.balance) == 10_000 - pipeline.price_for(10), (seen, user.balance))
     check("pullik: Flash Lite emas", seen["main"] != LITE and seen["step"] != LITE, seen)
-    check("pullik taqdimot do'konga qo'yiladi", len(PUBLISHED) == 1)
 
     print("4) Tayyorlanmay qolsa imkoniyat qaytadi")
     await Database.create_user(702, "vali", "Vali", "uz")

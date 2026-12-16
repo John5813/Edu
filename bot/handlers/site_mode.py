@@ -8,7 +8,7 @@ import logging
 import re
 
 from aiogram import F, Router
-from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, LoginUrl, Message
 
@@ -197,21 +197,6 @@ async def old_payment_state(message: Message, state: FSMContext, user_lang: str)
     from bot.keyboards import get_main_keyboard
     await _send_home(message, message.from_user.id, user_lang, "site_mode_stale")
     await message.answer("↩️", reply_markup=get_main_keyboard(user_lang))
-
-
-@router.message(_on, CommandStart(deep_link=True, magic=F.args.startswith("buy_")))
-async def store_link(message: Message, command: CommandObject, state: FSMContext, user_lang: str):
-    """Saytdagi eski «Botda sotib olish» havolasi: xarid saytning o'zida (balansdan)."""
-    from database.database import Database
-    await state.clear()
-    code = (command.args or "")[4:].strip().upper()
-    item = await Database.get_store_item(code) if re.fullmatch(r"[A-Z0-9]{8}", code) else None
-    if not item:
-        await _send_home(message, message.from_user.id, user_lang, "site_mode_stale")
-        return
-    import html as _html
-    await _send_home(message, message.from_user.id, user_lang, "site_mode_store", to=f"buy_{code}",
-                     title=_html.escape(item["title"][:150], quote=False))
 
 
 _EXTRA_PAID = set(label_variants("main_menu.book_translate") + label_variants("main_menu.pdf_convert")

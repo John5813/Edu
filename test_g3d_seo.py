@@ -169,7 +169,8 @@ async def main():
         status, headers, _ = await get("/taqdimot")
         check("portalda o'zbek landingi → edufayl.org", status == 301 and headers["Location"].startswith("https://edufayl.org/"))
         status, _, body = await get("/robots.txt", "edufayl.org")
-        check("edufayl.org robots o'zgarmagan", "Allow: /shop" in body)
+        check("edufayl.org robots o'zbek saytniki (sitemap.xml, /edit yopiq)",
+              "Disallow: /edit" in body and "sitemap-3d" not in body, body)
         status, _, body = await get("/sitemap.xml", "edufayl.org")
         check("edufayl.org sitemap o'zgarmagan (urlset)", "<urlset" in body and "sitemap-3d" not in body)
         for path in ("/ru/", "/3d-presentation-maker", "/examples/"):

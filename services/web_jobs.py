@@ -57,7 +57,6 @@ class Kind:
     price: Callable[[Dict], int]
     title: Callable[[Dict], str]
     run: Runner
-    publish_as: str = ""          # do'kon katalogi uchun ish turi ("" — qo'yilmaydi)
     heavy: bool = False           # katta hujjat: botdagi umumiy navbatda birin-ketin bajariladi
     options: Optional[Dict] = None  # sahifadagi forma uchun: hajmlar, qo'shimchalar, maydonlar
     quiet: bool = False           # yordamchi ish (masalan sahifani qayta yozish): Telegramga yuborilmaydi, statistikaga kirmaydi
@@ -370,10 +369,6 @@ async def _after_done(job_id: str, telegram_id: int, kind: Kind, params: Dict, p
         await web_store.update_job(job_id, tg_sent=status, tg_version=file_version(path) if status > 0 else "")
         if kind.key == "presentation_3d" and status > 0:      # botdagi kabi: 3D qanday ochilishi — yo'riqnoma videosi
             await _send_3d_guide(bot, telegram_id)
-        if kind.publish_as and not params.get("trial"):     # bepul sinov katalogga qo'yilmaydi
-            from services.store_publisher import schedule_publish
-            schedule_publish(bot, path, kind.title(params), kind.publish_as,
-                             customer_name=params.get("author", ""), language=params.get("language", "uz"))
     except Exception as exc:
         log.warning("Tayyor faylni Telegramga yuborib bo'lmadi (%s): %s", job_id, exc)
 
@@ -709,15 +704,6 @@ async def purge() -> int:
         await backfill_archive()
     except Exception as exc:
         log.warning("Eski fayllar omborga yuklanmadi: %s", exc)
-    # Do'kon xaridi uchun ombordan olingan vaqtinchalik fayllar.
-    try:
-        for name in os.listdir(RESULTS_DIR):
-            path = os.path.join(RESULTS_DIR, name)
-            if name.startswith("store_") and os.path.isfile(path) and now - os.path.getmtime(path) > 3600:
-                os.remove(path)
-                removed += 1
-    except OSError:
-        pass
     return removed
 
 

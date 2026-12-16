@@ -15,7 +15,7 @@
 <meta property="og:description" content="{{META_DESC}}">
 <meta property="og:url" content="{{CANONICAL}}">
 <meta property="og:image" content="{{OG_IMAGE}}">
-<link rel="stylesheet" href="/shop/style.css">
+<link rel="stylesheet" href="/pages/style.css">
 <script type="application/ld+json">{{JSONLD}}</script>
 </head>
 <body>
@@ -23,14 +23,7 @@
 <header>
   <div class="wrap head-in">
     <a class="logo" href="/" aria-label="Edufayl"><img src="/static/logo-sm.webp" alt="Edufayl" width="44" height="44"></a>
-    <div class="search">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
-      </svg>
-      <form action="/shop" method="get" role="search">
-        <input name="q" type="search" placeholder="Tayyor mavzular ichidan qidiring..." autocomplete="off" aria-label="Tayyor mavzular ichidan qidirish">
-      </form>
-    </div>
+    <span class="search" aria-hidden="true"></span>
     <a class="create" href="{{CREATE}}">+ Yaratish</a>
   </div>
 </header>
@@ -56,8 +49,6 @@
     <ul class="outline">{{INCLUDES}}</ul>
   </section>
 
-  {{READY}}
-
   <section class="about faq">
     <h2>Ko'p beriladigan savollar</h2>
     {{FAQ}}
@@ -65,7 +56,7 @@
 
   <section class="about">
     <h2>Boshqa xizmatlar</h2>
-    <p class="others">{{OTHERS}} · <a href="/shop">Tayyor mavzular</a></p>
+    <p class="others">{{OTHERS}}</p>
   </section>
 </main>
 

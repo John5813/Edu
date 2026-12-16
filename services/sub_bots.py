@@ -5,7 +5,7 @@ Har bir qo'shimcha bot:
     xizmatlar (taqdimot, referat, kurs ishi ...) bitta tizimda yaratiladi;
   * o'z bazasiga ega (`data/bots/<bot_id>.db`): mijozlar, balans, to'lovlar, buyurtmalar, reklama,
     promokod, kanallar va statistika har botda ALOHIDA, bir-biriga aralashmaydi;
-  * markaziy sozlamalarni (AI modeli, funksiyalar, namunalar, do'kon, sayt, Click/Payme/Uzum hisoblari)
+  * markaziy sozlamalarni (AI modeli, funksiyalar, namunalar, sayt, Click/Payme/Uzum hisoblari)
     markaziy bazadan o'qiydi — ular `SHARED` ro'yxatida.
 
 Qanday ishlaydi:
@@ -103,16 +103,11 @@ def using(record: Optional[SubBot]):
 
 # Har botda doim bor (tanlanmaydi): namunalar, yordam, sozlamalar.
 ALWAYS = ("samples", "help", "settings")
-# Qo'shimcha botda hech qachon yo'q: tayyor ishlanmalar do'koni (sotish ham, do'konga chiqarish ham — markaziy).
-NEVER = ("store",)
-NEVER_DEEPLINKS = ("buy_",)
 
 
 def allowed(feature: str) -> bool:
     """Imkoniyat shu botda bormi (markaziy va «hamma imkoniyat»li botlarda — doim bor)."""
     record = CURRENT.get()
-    if record is not None and feature in NEVER:
-        return False
     if record is None or record.mode != LIMITED or feature in ALWAYS:
         return True
     return feature in record.features
@@ -184,18 +179,18 @@ OTHER_KEYS = [f["key"] for f in FEATURES if f.get("os")]
 # Faqat markaziy botdagi admin bo'limlari: qo'shimcha botda ko'rinmaydi va ishlamaydi.
 CENTRAL_ADMIN_BUTTONS = (
     "🤖 Botlar", "🧠 AI nazorati",
-    "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "💾 Xotira hisoboti", "🏪 Do'kon katalogi",
+    "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "💾 Xotira hisoboti",
     "🔁 Qayta jalb", "🌍 3D Slides paneli",
 )
-CENTRAL_ADMIN_COMMANDS = ("nashr", "nashr_ochir", "dokon", "emojiid", "admin2", "global")
+CENTRAL_ADMIN_COMMANDS = ("emojiid", "admin2", "global")
 
 # Qo'shimcha botning «🎛 Funksiyalar boshqaruvi»: faqat shu 4 tugma, har biri shu botning o'zida saqlanadi.
-# Qolganlari (sayt rejimi, do'konga chiqarish, to'lov tizimlari, chek AI, animatsiyalar...) — faqat markaziy botda.
+# Qolganlari (sayt rejimi, to'lov tizimlari, chek AI, animatsiyalar...) — faqat markaziy botda.
 BOT_TOGGLES = ("startup_bonus", "ai_reasoning", "reengage", "reengage_weekly")
 BOT_TOGGLE_CALLBACKS = tuple(f"toggle_{name}_{action}" for name in BOT_TOGGLES for action in ("on", "off")) + (
     "features_close",)
 # Qo'shimcha botda doim o'chiq (markaziy sozlamadan qat'i nazar).
-BOT_DISABLED = ("reengage_old", "bot_site_mode", "store_publish")
+BOT_DISABLED = ("reengage_old", "bot_site_mode")
 
 
 def toggle(name: str, default=None):
@@ -243,8 +238,6 @@ def feature_of_text(text: str) -> Optional[str]:
         command, _, args = text[1:].partition(" ")
         command = command.split("@", 1)[0].lower()
         if command == "start":
-            if any(args.strip().startswith(p) for p in NEVER_DEEPLINKS):
-                return NEVER[0]
             for feature in FEATURES:
                 if any(args.strip().startswith(p) for p in feature.get("deeplinks") or ()):
                     return feature["key"]
@@ -306,7 +299,7 @@ def feature_label(key_: str) -> str:
 SHARED = frozenset({
     "sub_bots",                                      # botlar ro'yxatining o'zi
     "bot_settings", "feature_toggles",               # AI modeli, funksiyalar — markaziy sozlama
-    "sample_files", "store_items",                   # namunalar va do'kon katalogi
+    "sample_files",                                  # namunalar
     "ai_usage", "ai_usage_where", "admin_cost_settings", "admin_cost_history",
     "payme_keys",
     "click_invoices", "payme_orders", "payme_transactions", "uzum_transactions", "uzum_link_source",

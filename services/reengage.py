@@ -569,16 +569,16 @@ async def on_payment_approved(bot, db, user, amount: int) -> int:
 
 # ─────────────────────────────────────────────────────────────── yuborish
 
-def sample_photo() -> Optional[str]:
-    """Katalogdagi zamonaviy taqdimotlardan biri — birinchi varag'ining rasmi (yo'q bo'lsa None)."""
-    from config import STORE_PREVIEW_DIR
+_SAMPLE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "webapp", "site", "static")
 
+
+def sample_photo() -> Optional[str]:
+    """Zamonaviy taqdimot namunasi — bosh sahifadagi namuna slaydlardan biri (yo'q bo'lsa None)."""
     try:
-        folders = [d for d in os.listdir(STORE_PREVIEW_DIR)
-                   if os.path.isfile(os.path.join(STORE_PREVIEW_DIR, d, "1.jpg"))]
+        names = [n for n in os.listdir(_SAMPLE_DIR) if n.startswith("home-deck-") and n.endswith(".jpg")]
     except OSError:
         return None
-    return os.path.join(STORE_PREVIEW_DIR, random.choice(folders), "1.jpg") if folders else None
+    return os.path.join(_SAMPLE_DIR, random.choice(names)) if names else None
 
 
 _PHOTO_IDS: Dict[str, str] = {}

@@ -88,7 +88,7 @@ async def main():
               and "1 000" in text and "5 000 000" in text)
 
         print("\n3) Havolalar")
-        for path in ("/", "/taqdimot", "/shop"):
+        for path in ("/", "/taqdimot", "/kurs-ishi"):
             resp = await client.get(path)
             text = await resp.text()
             check(f"{path}: oferta havolasi", resp.status == 200 and 'href="/oferta"' in text

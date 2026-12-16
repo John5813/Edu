@@ -405,7 +405,7 @@ TEMPLATE = """<!DOCTYPE html>
 <link rel="alternate" hreflang="uz" href="{href_uz}">
 <link rel="alternate" hreflang="ru" href="{href_ru}">
 <link rel="icon" href="/static/icon-64.png">
-<link rel="stylesheet" href="/shop/style.css">
+<link rel="stylesheet" href="/pages/style.css">
 <script type="application/ld+json">{ld}</script>
 <style>
 .legal .about{{margin-top:16px}}
@@ -499,10 +499,10 @@ def render(slug: str, origin: str, lang: str = "uz") -> str:
 
 def _handler(slug: str, lang: str):
     async def handle(request: web.Request) -> web.Response:
-        from webapp import store
+        from webapp import site_pages
 
-        text = render(slug, store._origin(request), lang)
-        return web.Response(text=store._with_style_version(text), content_type="text/html")
+        text = render(slug, site_pages.origin(request), lang)
+        return web.Response(text=site_pages.with_style_version(text), content_type="text/html")
     return handle
 
 

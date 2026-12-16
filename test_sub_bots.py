@@ -104,10 +104,8 @@ def part_menu():
     check("markaziy admin panelida «🤖 Botlar» bor", "🤖 Botlar" in texts(get_admin_keyboard()))
     check("qo'shimcha botda «🤖 Botlar» va markaziy sozlamalar yo'q",
           not set(admin) & set(sub_bots.CENTRAL_ADMIN_BUTTONS) and "📈 Kunlik statistika" in admin, admin)
-    check("«🏪 Do'kon katalogi» admin panelidan olindi", "🏪 Do'kon katalogi" not in texts(get_admin_keyboard()))
     check("tugma → imkoniyat (ruscha ham)", sub_bots.feature_of_text("⚡ Реферат") == "referat")
     check("buyruq va havola → imkoniyat", sub_bots.feature_of_text("/book") == "book_translate"
-          and sub_bots.feature_of_text("/start buy_ABC") == "store"
           and sub_bots.feature_of_text("/start") is None)
     with sub_bots.using(rec):
         check("tanlanmagan → yopiq, tanlangan → ochiq", not sub_bots.allowed("referat") and sub_bots.allowed("tezis"))
@@ -433,10 +431,8 @@ def part_brand():
     from bot.keyboards import get_main_keyboard
     with sub_bots.using(limited):
         labels = [b.text for row in get_main_keyboard("uz").keyboard for b in row]
-        store = sub_bots.allowed("store")
     check("faqat 3D taqdimot: menyuda 3D, Namunalar, Yordam, Sozlamalar", any("3D" in t for t in labels)
           and "📁 Namunalar" in labels and len(labels) == 4, labels)
-    check("tayyor ishlanmalar do'koni qo'shimcha botda yo'q", store is False)
 
 
 async def part_samples():

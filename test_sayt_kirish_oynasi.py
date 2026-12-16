@@ -122,9 +122,9 @@ async def main():
         check("Telegram ichidagi brauzerda chiqadi", await page.locator(MODAL).is_visible())
         await ctx.close()
 
-        # 6) Boshqa sahifalarda (do'kon) avtomatik chiqmaydi
-        ctx, page, _ = await visit(path="/shop")
-        check("do'kon sahifasida avtomatik chiqmaydi", await page.locator(".modal").count() == 0)
+        # 6) Boshqa sahifalarda (xizmat sahifasi) avtomatik chiqmaydi
+        ctx, page, _ = await visit(path="/taqdimot")
+        check("xizmat sahifasida avtomatik chiqmaydi", await page.locator(".modal").count() == 0)
         await ctx.close()
 
         await browser.close()

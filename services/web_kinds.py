@@ -181,8 +181,7 @@ async def _finish_touches(path: str, params: Dict) -> None:
 
 
 register(Kind(key="premium_presentation", label="Zamonaviy taqdimot", normalize=_premium_normalize,
-              price=_premium_price, title=lambda p: p["topic"], run=_premium_run,
-              publish_as="premium_taqdimot", options={"form": "presentation", "eta_minutes": 5}))
+              price=_premium_price, title=lambda p: p["topic"], run=_premium_run, options={"form": "presentation", "eta_minutes": 5}))
 
 
 # ──────────────────────────────────────────────────────────────── hujjatlar (docx)
@@ -208,18 +207,18 @@ def _doc_spec(key: str):
                         DOCUMENT_PRICES, GRADUATION_WORK_PRICES)
     simple = {k: v for k, v in DOCUMENT_PRICES.items() if k != "tezis"}
     return {
-        "independent_work": dict(label="Mustaqil ish", prices=simple, extras=True, free_extras=True, store="mustaqil_ish",
+        "independent_work": dict(label="Mustaqil ish", prices=simple, extras=True, free_extras=True,
                                  eta=150, emoji="🎓"),
-        "referat": dict(label="Referat", prices=simple, extras=True, free_extras=False, store="referat", eta=150),
-        "article": dict(label="Maqola (IMRAD)", prices=dict(ARTICLE_PRICES), extras=False, store="maqola", eta=120),
+        "referat": dict(label="Referat", prices=simple, extras=True, free_extras=False, eta=150),
+        "article": dict(label="Maqola (IMRAD)", prices=dict(ARTICLE_PRICES), extras=False, eta=120),
         "course_work": dict(label="Kurs ishi", prices=dict(COURSE_WORK_PRICES), extras=True, free_extras=False,
-                            store="kurs_ishi", heavy=True, eta=360, plan_style=True),
+                            heavy=True, eta=360, plan_style=True),
         "diploma_work": dict(label="Diplom ishi", prices=dict(DIPLOMA_WORK_PRICES), extras=True, free_extras=False,
-                             store="diplom_ishi", heavy=True, eta=540),
+                             heavy=True, eta=540),
         "bitiruv_ishi": dict(label="Bitiruv malakaviy ishi", prices=dict(GRADUATION_WORK_PRICES), extras=True,
-                             free_extras=False, store="bitiruv_ishi", heavy=True, eta=480),
+                             free_extras=False, heavy=True, eta=480),
         "dissertatsiya": dict(label="Magistrlik dissertatsiyasi", prices=dict(DISSERTATION_PRICES), extras=True,
-                              free_extras=False, store="dissertatsiya", heavy=True, eta=720),
+                              free_extras=False, heavy=True, eta=720),
     }[key]
 
 
@@ -336,7 +335,7 @@ def _doc_options(key: str) -> Dict:
 for _key in ("independent_work", "referat", "article", "course_work", "diploma_work", "bitiruv_ishi", "dissertatsiya"):
     _spec = _doc_spec(_key)
     register(Kind(key=_key, label=_spec["label"], normalize=_doc_normalize(_key), price=_doc_price(_key),
-                  title=lambda p: p["topic"], run=_doc_runner(_key), publish_as=_spec["store"],
+                  title=lambda p: p["topic"], run=_doc_runner(_key),
                   heavy=bool(_spec.get("heavy")), options=_doc_options(_key)))
 
 
@@ -382,7 +381,7 @@ def _thesis_price(_params: Dict) -> int:
 
 
 register(Kind(key="thesis", label="Tezis", normalize=_thesis_normalize, price=_thesis_price,
-              title=lambda p: p["topic"], run=_thesis_run, publish_as="tezis",
+              title=lambda p: p["topic"], run=_thesis_run,
               options={"form": "thesis", "languages": list(DOC_LANGUAGES), "price": _thesis_price({}),
                        "eta_minutes": 1}))
 KINDS_ORDER = ("premium_presentation", "simple_presentation", "presentation_3d", "independent_work", "referat", "article", "thesis", "course_work",
@@ -487,7 +486,7 @@ def _simple_options() -> Dict:
 
 
 register(Kind(key="simple_presentation", label="Taqdimot (chiroyli orqa fonlar)", normalize=_simple_normalize,
-              price=_simple_price, title=lambda p: p["topic"], run=_simple_run, publish_as="taqdimot",
+              price=_simple_price, title=lambda p: p["topic"], run=_simple_run,
               options=_simple_options()))
 # Oddiy taqdimot (chiroyli orqa fonlar) saytda ko'rsatilmaydi: «Taqdimot» faqat zamonaviy tizim orqali
 # ishlaydi. Xizmat ro'yxatda qoladi — ilgari berilgan buyurtmalar va API mos bo'lib qoladi.

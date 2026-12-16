@@ -2931,14 +2931,6 @@ async def premium_ppt_confirm(callback: CallbackQuery, state: FSMContext, db: Da
                 from services.thanks_anim import picker
 
                 await callback.message.answer(picker.note(lang))
-        try:
-            from services.store_publisher import schedule_publish
-
-            schedule_publish(callback.bot, final_path, topic, "premium_taqdimot",
-                             customer_name=client_name,
-                             language="uz" if uz_script.script_of_language(presentation_language) else presentation_language)
-        except Exception as store_err:
-            logger.warning("Katalogga yo'naltirilmadi (premium): %s", store_err)
     except Exception as send_err:
         logger.exception("Premium taqdimot yuborishda xato: %s", send_err)
         # Balansni qaytarish

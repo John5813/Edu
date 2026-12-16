@@ -25,7 +25,6 @@ from bot.handlers import book_translate
 from bot.handlers import test as test_handler
 from bot.handlers import premium_presentation as premium_presentation_handler
 from bot.handlers import project_work
-from bot.handlers import store
 from bot.handlers import stray_files as stray_files_handler
 from bot.handlers import reengage as reengage_handler
 from bot.middlewares import LanguageMiddleware, DatabaseMiddleware
@@ -468,15 +467,6 @@ async def main():
 
     await _load_premium_ai_model()
 
-    # Saytda ishning faqat boshlanishi ko'rsatiladi, shuning uchun eski
-    # nashrlarning ortiqcha ko'rgazma rasmlari hostda qolib ketmasin.
-    try:
-        from services.store_publisher import trim_stored_previews
-
-        await trim_stored_previews()
-    except Exception as exc:
-        logger.warning("Ko'rgazma rasmlarini qisqartirib bo'lmadi: %s", exc)
-
     # Set Mini App domain from environment
     # Domen Mini App havolasiga ham, do'kondagi ish manziliga ham kerak.
     # `REPLIT_DEV_DOMAIN` faqat Replit'da to'ldiriladi — o'z serverida
@@ -631,7 +621,6 @@ async def main():
     # Do'kon ham Stars bilan to'lanadi, shuning uchun u payments.router dagi
     # umumiy successful_payment handleridan oldin turadi; /start buy_... ni
     # ushlash uchun esa start.router dan oldin.
-    dp.include_router(store.router)  # Saytdagi tayyor ishni sotib olish
     # Jarayondan tashqari tashlangan rasm/fayl: «to'lov cheki bo'lsa — sayt orqali yuboring» (eski stiker xizmati o'rnida)
     dp.include_router(stray_files_handler.router)
     dp.include_router(payments.router)  # Handle payment buttons
@@ -693,9 +682,9 @@ async def main():
     # Bot qayta ishga tushganda to'xtab qolgan kitob tarjimalari davom etadi.
     from services import book_jobs
     asyncio.create_task(book_jobs.resume_all(bot))
-    # Do'kondagi eski ishlarning rejasi (sahifa matni) fonda to'ldiriladi, keyin Yandex/Bing'ga e'lon qilinadi.
-    from services import store_seo
-    asyncio.create_task(store_seo.startup(bot))
+    # Sayt sahifalari (xizmatlar, huquqiy) Yandex/Bing'ga e'lon qilinadi (ro'yxat o'zgarganda).
+    from services import indexnow
+    asyncio.create_task(indexnow.startup())
 
     # Bot yangilanganda tayyorlanayotgan sovg'a taqdimotlari uzilgan bo'ladi — mijozlarga sovg'a qaytariladi.
     try:
