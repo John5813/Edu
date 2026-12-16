@@ -685,6 +685,9 @@ async def main():
     # Sayt sahifalari (xizmatlar, huquqiy) Yandex/Bing'ga e'lon qilinadi (ro'yxat o'zgarganda).
     from services import indexnow
     asyncio.create_task(indexnow.startup())
+    # Tibbiy rasm kutubxonasi: manifest → katalog, yangi rasmlar fonda yopiq omborga yuklanadi.
+    from services import medlib
+    asyncio.create_task(medlib.startup(bot))
 
     # Bot yangilanganda tayyorlanayotgan sovg'a taqdimotlari uzilgan bo'ladi — mijozlarga sovg'a qaytariladi.
     try:

@@ -1,0 +1,388 @@
+"""Tibbiy rasm kutubxonasi: katalog (bazada), fayllar (yopiq Telegram omborida), kichik mahalliy kesh.
+
+Nega shunday: serverda joy kam (~2 GB). Rasmlar repoda ham, serverda ham doimiy saqlanmaydi:
+
+1. Repoda faqat manifest — `data/medlib/*.json` (manba havolasi, nomi, o'lchami, kategoriya, litsenziya).
+2. Server ishga tushganda fon vazifasi (`startup`) manifestni bazaga (`medlib_images`) yozadi va hali
+   omborga yuklanmagan rasmlarni birma-bir: manbadan oladi → oq fonga qo'yadi → yopiq guruhga yuklaydi →
+   `file_id` ni bazaga yozadi → mahalliy nusxani o'chiradi. Sekin (Telegram cheklovi), lekin bir marta.
+3. Taqdimotga rasm kerak bo'lganda (`find`) mos rasm katalogdan tanlanadi va ombordan keshga olinadi
+   (`data/medlib_cache`, hajmi cheklangan — eskisi o'chadi).
+
+Ombor — `web_archive.chat_id()` (WEB_ARCHIVE_CHAT_ID yoki STORE_VAULT_CHAT_ID). U bo'lmasa kutubxona
+o'chiq: taqdimotlar avvalgidek internet/AI rasmlari bilan chiqadi.
+"""
+import asyncio
+import glob
+import io
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import time
+import urllib.request
+from typing import Dict, List, Optional
+
+from services.medlib import match
+
+log = logging.getLogger(__name__)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MANIFEST_DIR = os.path.join(ROOT, "data", "medlib")
+CACHE_DIR = os.getenv("MEDLIB_CACHE_DIR") or os.path.join(ROOT, "data", "medlib_cache")
+CACHE_LIMIT = int(os.getenv("MEDLIB_CACHE_MB", "80")) * 1024 * 1024
+MAX_SIDE = 1600
+UA = "Mozilla/5.0 (compatible; edu-catalog/1.0)"
+UPLOAD_PAUSE = float(os.getenv("MEDLIB_UPLOAD_PAUSE", "3.5"))   # guruhga ~17 xabar/daqiqa
+MAX_TRIES = 3
+
+_DDL = """CREATE TABLE IF NOT EXISTS medlib_images(
+    key TEXT PRIMARY KEY, source TEXT, title TEXT, url TEXT, page TEXT, w INTEGER, h INTEGER,
+    cats TEXT, tags TEXT, credit TEXT, license TEXT,
+    file_id TEXT DEFAULT '', bytes INTEGER DEFAULT 0, status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0,
+    updated REAL DEFAULT 0)"""
+
+_index: Optional[match.Index] = None
+_index_at = 0.0
+_import_task: Optional[asyncio.Task] = None
+
+
+def db_file() -> str:
+    from database.database import DATABASE_FILE
+    return DATABASE_FILE
+
+
+def _connect(path: str = "") -> sqlite3.Connection:
+    con = sqlite3.connect(path or db_file(), timeout=30)
+    con.row_factory = sqlite3.Row
+    con.execute(_DDL)
+    return con
+
+
+# ───────────────────────────────────────── manifest → katalog
+
+def manifest_items(folder: str = "") -> List[Dict]:
+    """Repodagi manifestlar: har fayl {source, credit, license, items:[{k,t,u,p,w,h,c,g}]}."""
+    out: List[Dict] = []
+    for path in sorted(glob.glob(os.path.join(folder or MANIFEST_DIR, "*.json"))):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception as exc:
+            log.warning("Tibbiy kutubxona: manifest o'qilmadi (%s): %s", path, exc)
+            continue
+        for it in data.get("items", []):
+            if not it.get("k") or not it.get("u"):
+                continue
+            out.append({"key": f"{data.get('source', 'x')}:{it['k']}", "source": data.get("source", ""),
+                        "title": it.get("t", ""), "url": it["u"], "page": it.get("p", ""),
+                        "w": int(it.get("w") or 0), "h": int(it.get("h") or 0),
+                        "cats": it.get("c") or [], "tags": it.get("g") or [],
+                        "credit": data.get("credit", ""), "license": data.get("license", "")})
+    return out
+
+
+def sync_manifest(path: str = "", folder: str = "") -> int:
+    """Manifestdagi yangi rasmlarni katalogga qo'shadi, mavjudlarining ma'lumotini yangilaydi (file_id saqlanadi)."""
+    items = manifest_items(folder)
+    con = _connect(path)
+    try:
+        with con:
+            for it in items:
+                con.execute(
+                    "INSERT INTO medlib_images(key,source,title,url,page,w,h,cats,tags,credit,license,updated) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET title=excluded.title, "
+                    "page=excluded.page, w=excluded.w, h=excluded.h, cats=excluded.cats, tags=excluded.tags, "
+                    "credit=excluded.credit, license=excluded.license, "
+                    "url=excluded.url, status=CASE WHEN medlib_images.url<>excluded.url THEN 'new' "
+                    "ELSE medlib_images.status END",
+                    (it["key"], it["source"], it["title"], it["url"], it["page"], it["w"], it["h"],
+                     json.dumps(it["cats"], ensure_ascii=False), json.dumps(it["tags"], ensure_ascii=False),
+                     it["credit"], it["license"], time.time()))
+    finally:
+        con.close()
+    _drop_index()
+    return len(items)
+
+
+def _retry_failed(path: str = ""):
+    """Qayta ishga tushganda vaqtinchalik xato bilan qolgan rasmlar yana sinaladi."""
+    con = _connect(path)
+    try:
+        with con:
+            con.execute("UPDATE medlib_images SET tries=0 WHERE status='new'")
+    finally:
+        con.close()
+
+
+def stats(path: str = "") -> Dict[str, int]:
+    try:
+        con = _connect(path)
+    except Exception:
+        return {}
+    try:
+        rows = con.execute("SELECT status, COUNT(*), COALESCE(SUM(bytes),0) FROM medlib_images GROUP BY status")
+        out = {"jami": 0, "tayyor": 0, "kutmoqda": 0, "xato": 0, "hajm": 0}
+        for status, count, size in rows:
+            out["jami"] += count
+            key = {"ok": "tayyor", "new": "kutmoqda", "bad": "xato"}.get(status, "kutmoqda")
+            out[key] += count
+            out["hajm"] += size if status == "ok" else 0
+        return out
+    finally:
+        con.close()
+
+
+# ───────────────────────────────────────── qidiruv
+
+def _drop_index():
+    global _index, _index_at
+    _index, _index_at = None, 0.0
+
+
+def _load_index(path: str = "") -> match.Index:
+    """Faqat omborga yuklangan (`ok`) rasmlar. 10 daqiqada bir yangilanadi (import davom etayotgan bo'lsa)."""
+    global _index, _index_at
+    if _index is not None and time.time() - _index_at < 600 and not path:
+        return _index
+    con = _connect(path)
+    try:
+        rows = con.execute("SELECT key,title,url,w,h,cats,tags,credit,license,file_id,source "
+                           "FROM medlib_images WHERE status='ok' AND file_id<>''").fetchall()
+    finally:
+        con.close()
+    items = []
+    for r in rows:
+        it = dict(r)
+        it["cats"] = json.loads(it["cats"] or "[]")
+        it["tags"] = json.loads(it["tags"] or "[]")
+        items.append(it)
+    index = match.Index(items, corpus=_corpus())
+    if not path:
+        _index, _index_at = index, time.time()
+    return index
+
+
+_CORPUS: List[Dict] = []
+
+
+def _corpus() -> List[Dict]:
+    """Butun manifest (so'z noyobligi uchun) — bir marta o'qiladi."""
+    if not _CORPUS:
+        _CORPUS.extend(manifest_items())
+    return _CORPUS
+
+
+def is_medical_deck(topic: str, prompts: List[str]) -> bool:
+    """Taqdimot tibbiy mavzudami: umumiy tibbiy so'zlar yoki a'zo/kasallik nomlari (o'zbekcha/ruscha ham)."""
+    try:
+        from services.together_service import is_medical
+        if is_medical(topic, *prompts):
+            return True
+    except Exception:                                   # noqa: BLE001
+        pass
+    return bool(match.foreign_words(topic)) or any(
+        w in _ORGAN_WORDS for w in match.words(topic))
+
+
+_ORGAN_WORDS = set(match.FOREIGN.values()) | {"physiology", "pathology", "histology", "cardiology",
+                                              "neurology", "hematology", "embryology", "immunology"}
+
+
+async def find(topic: str, slots: List[Dict[str, str]], bot=None, path: str = "") -> List[Optional[Dict]]:
+    """Har slot ({prompt, heading}) uchun {path, credit, license, title} yoki None.
+
+    Fayl ombordan keshga olinadi; olinmasa — None (slot odatdagi yo'l bilan to'ldiriladi)."""
+    empty: List[Optional[Dict]] = [None] * len(slots)
+    if not slots:
+        return empty
+    try:
+        index = await asyncio.to_thread(_load_index, path)
+    except Exception as exc:
+        log.warning("Tibbiy kutubxona: katalog o'qilmadi: %s", exc)
+        return empty
+    if not index.items:
+        return empty
+    picks = match.pick(index, slots, topic)
+    out: List[Optional[Dict]] = []
+    for chosen in picks:
+        if chosen is None:
+            out.append(None)
+            continue
+        it = index.items[chosen]
+        local = await fetch(it, bot)
+        out.append({"path": local, "credit": it.get("credit") or "", "license": it.get("license") or "",
+                    "title": it.get("title") or "", "key": it["key"]} if local else None)
+    return out
+
+
+# ───────────────────────────────────────── kesh va ombor
+
+def _bot(bot=None):
+    if bot is not None:
+        return bot
+    try:
+        import webapp
+        return webapp.BOT
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _cache_path(key: str) -> str:
+    safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in key)
+    return os.path.join(CACHE_DIR, safe + ".png")
+
+
+def _trim_cache():
+    try:
+        files = [(os.path.getatime(p), os.path.getsize(p), p) for p in glob.glob(os.path.join(CACHE_DIR, "*.png"))]
+    except OSError:
+        return
+    total = sum(size for _, size, _ in files)
+    for _, size, p in sorted(files):
+        if total <= CACHE_LIMIT:
+            break
+        try:
+            os.remove(p)
+            total -= size
+        except OSError:
+            pass
+
+
+async def fetch(item: Dict, bot=None) -> Optional[str]:
+    """Rasmning vaqtinchalik nusxasi (chaqiruvchi o'zi o'chiradi). Kesh asl nusxasi qoladi."""
+    cached = _cache_path(item["key"])
+    if not os.path.exists(cached):
+        bot = _bot(bot)
+        if bot is None or not item.get("file_id"):
+            return None
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = cached + ".part"
+        try:
+            info = await bot.get_file(item["file_id"])
+            await bot.download_file(info.file_path, destination=tmp)
+            os.replace(tmp, cached)
+        except Exception as exc:
+            log.warning("Tibbiy kutubxona: ombordan olinmadi (%s): %s", item["key"], exc)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return None
+        await asyncio.to_thread(_trim_cache)
+    try:
+        os.utime(cached)
+    except OSError:
+        pass
+    # Taqdimot rasmni o'qib bo'lgach faylni o'chiradi — kesh nusxasi saqlanib qolishi uchun alohida nusxa.
+    copy = os.path.join(CACHE_DIR, f"use_{os.getpid()}_{time.time_ns()}.png")
+    try:
+        shutil.copyfile(cached, copy)
+    except OSError:
+        return None
+    return copy
+
+
+def prepare(raw: bytes) -> bytes:
+    """Shaffof PNG → oq fonli PNG, uzun tomoni MAX_SIDE dan oshmaydi. Yaroqsiz rasm — ValueError."""
+    from PIL import Image
+
+    try:
+        im = Image.open(io.BytesIO(raw))
+        im.load()
+    except Exception as exc:                            # noqa: BLE001 — rasm emas yoki buzuq
+        raise ValueError(f"rasm o'qilmadi: {exc}") from exc
+    if min(im.size) < 64:
+        raise ValueError("rasm juda kichik")
+    im = im.convert("RGBA")
+    if max(im.size) > MAX_SIDE:
+        im.thumbnail((MAX_SIDE, MAX_SIDE))
+    bg = Image.new("RGB", im.size, "white")
+    bg.paste(im, mask=im.split()[3])
+    out = io.BytesIO()
+    bg.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+def _download(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = resp.read(25 * 1024 * 1024 + 1)
+    if len(data) > 25 * 1024 * 1024:
+        raise ValueError("rasm juda katta")
+    return data
+
+
+async def import_pending(bot=None, path: str = "", limit: int = 0, download=None,
+                         pause: float = UPLOAD_PAUSE) -> Dict[str, int]:
+    """Omborga hali yuklanmagan rasmlarni yuklaydi. {"ok", "bad"} sonlari."""
+    from aiogram.types import BufferedInputFile
+
+    from services import web_archive
+
+    bot, chat = _bot(bot), web_archive.chat_id()
+    done = {"ok": 0, "bad": 0}
+    if bot is None or not chat:
+        return done
+    download = download or _download
+    con = _connect(path)
+    try:
+        rows = con.execute("SELECT key,title,url,credit FROM medlib_images WHERE status='new' AND tries<? "
+                           "ORDER BY key" + (" LIMIT %d" % int(limit) if limit else ""), (MAX_TRIES,)).fetchall()
+    finally:
+        con.close()
+    for row in rows:
+        key, title, url = row["key"], row["title"], row["url"]
+        file_id, size, status = "", 0, "new"
+        try:
+            data = await asyncio.to_thread(prepare, await asyncio.to_thread(download, url))
+            size = len(data)
+            name = key.split(":", 1)[-1][:60] + ".png"
+            sent = await bot.send_document(chat, BufferedInputFile(data, filename=name),
+                                           caption=f"🩺 Kutubxona · {title}"[:200], parse_mode=None,
+                                           disable_notification=True)
+            file_id = getattr(getattr(sent, "document", None), "file_id", "") or ""
+            status = "ok" if file_id else "new"
+        except ValueError as exc:
+            log.info("Tibbiy kutubxona: rasm yaroqsiz (%s): %s", key, exc)
+            status = "bad"
+        except Exception as exc:
+            log.warning("Tibbiy kutubxona: yuklanmadi (%s): %s", key, exc)
+            retry = getattr(exc, "retry_after", None)
+            if retry:
+                await asyncio.sleep(float(retry) + 1)
+        con = _connect(path)
+        try:
+            with con:
+                con.execute("UPDATE medlib_images SET file_id=?, bytes=?, status=?, tries=tries+?, updated=? "
+                            "WHERE key=?", (file_id, size, status, 0 if status == "ok" else 1, time.time(), key))
+        finally:
+            con.close()
+        done["ok" if status == "ok" else "bad"] += 1 if status in ("ok", "bad") else 0
+        if pause:
+            await asyncio.sleep(pause)
+    if done["ok"]:
+        _drop_index()
+    return done
+
+
+async def startup(bot=None, delay: float = 60):
+    """Server ishga tushgach: manifest → katalog, so'ng fonda omborga import (bloklamaydi)."""
+    await asyncio.sleep(delay)
+    try:
+        count = await asyncio.to_thread(sync_manifest)
+        await asyncio.to_thread(_retry_failed)
+        log.info("Tibbiy kutubxona: manifestda %d ta rasm", count)
+    except Exception as exc:
+        log.warning("Tibbiy kutubxona: manifest katalogga yozilmadi: %s", exc)
+        return
+    while True:
+        try:
+            done = await import_pending(bot, limit=50)
+        except Exception as exc:
+            log.warning("Tibbiy kutubxona: import xatosi: %s", exc)
+            done = {"ok": 0, "bad": 0}
+        if not done["ok"] and not done["bad"]:
+            break
+        log.info("Tibbiy kutubxona: omborga +%d (yaroqsiz %d)", done["ok"], done["bad"])

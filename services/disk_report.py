@@ -130,12 +130,34 @@ def collect() -> Dict:
             *([("Eski do'kon rasmlari (store_previews)", _size(previews), _count(previews))]
               if os.path.isdir(previews) else []),
             ("Vaqtinchalik (temp)", _size(temp), _count(temp)),
+            ("Tibbiy rasmlar keshi (data/medlib_cache)", _size(_medlib_cache()), _count(_medlib_cache())),
             ("Baza (bot.db)", _size(db_file), 0),
             ("Git tarixi (.git)", _size(os.path.join(_ROOT, ".git")), 0),
         ],
         "tables": _db_tables(db_file),
         "store": _store_stats(db_file),
+        "medlib": _medlib_stats(db_file),
     }
+
+
+def _medlib_cache() -> str:
+    from services.medlib import library
+    return library.CACHE_DIR
+
+
+def _medlib_stats(db_file: str) -> Dict:
+    """Tibbiy rasm kutubxonasi: omborga yuklanganlari (jadval hali bo'lmasa — bo'sh)."""
+    try:
+        conn = sqlite3.connect(db_file)
+        try:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='medlib_images'").fetchone():
+                return {}
+        finally:
+            conn.close()
+        from services.medlib import library
+        return library.stats(db_file)
+    except Exception:                                   # noqa: BLE001
+        return {}
 
 
 def render(data: Dict) -> str:
@@ -154,6 +176,12 @@ def render(data: Dict) -> str:
     for table, count, size in data["tables"][:10]:
         part = f"{mb(size)}, " if size else ""
         lines.append(f"• {html.escape(table)}: {part}{count} qator")
+    med = data.get("medlib") or {}
+    if med.get("jami"):
+        lines.append("\n<b>Tibbiy rasm kutubxonasi</b> (yopiq omborda, serverda emas)")
+        lines.append(f"• Tayyor: {med['tayyor']} / {med['jami']} ta ({mb(med['hajm'])})"
+                     + (f", navbatda {med['kutmoqda']}" if med.get("kutmoqda") else "")
+                     + (f", yaroqsiz {med['xato']}" if med.get("xato") else ""))
     store = data["store"]
     if not (store["items"] or store["orders"]):
         return "\n".join(lines)

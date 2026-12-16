@@ -1,0 +1,235 @@
+"""Tibbiy rasm kutubxonasi: manifest → katalog → omborga import → qidiruv → taqdimotga rasm va muallif qatori.
+
+    python test_tibbiy_kutubxona.py
+
+Tarmoq ham, haqiqiy Telegram ham ishlatilmaydi: manba yuklash va bot soxta.
+"""
+import asyncio
+import io
+import json
+import os
+import sys
+import tempfile
+from types import SimpleNamespace
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.chdir(HERE)
+os.environ.setdefault("BOT_TOKEN", "1:x")
+
+FAILS = []
+
+
+def check(name, cond, detail=""):
+    print(("  ok   " if cond else "  XATO ") + name + ("" if cond else f" — {detail}"))
+    if not cond:
+        FAILS.append(name)
+
+
+TMP = tempfile.mkdtemp()
+os.environ["MEDLIB_CACHE_DIR"] = os.path.join(TMP, "cache")
+os.environ["WEB_ARCHIVE_CHAT_ID"] = "-100123"
+
+from PIL import Image  # noqa: E402
+
+from services.medlib import library, match  # noqa: E402
+from services.premium_presentation import html_images  # noqa: E402
+
+
+def png(w=400, h=300, color=(200, 40, 40, 255)):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for x in range(w // 4, 3 * w // 4):
+        for y in range(h // 4, 3 * h // 4):
+            im.putpixel((x, y), color)
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+class FakeBot:
+    """Yopiq guruh o'rnida: yuklangan fayllar xotirada, `file_id` bo'yicha qaytariladi."""
+
+    def __init__(self):
+        self.files, self.sent = {}, 0
+
+    async def send_document(self, chat, document, caption="", **kw):
+        self.sent += 1
+        fid = f"F{self.sent}"
+        self.files[fid] = document.data
+        return SimpleNamespace(document=SimpleNamespace(file_id=fid))
+
+    async def get_file(self, file_id):
+        return SimpleNamespace(file_path=file_id)
+
+    async def download_file(self, file_path, destination):
+        with open(destination, "wb") as fh:
+            fh.write(self.files[file_path])
+
+
+MANIFEST = {
+    "source": "servier", "credit": "Servier Medical Art", "license": "CC BY 4.0",
+    "items": [
+        {"k": "heart", "t": "Heart", "u": "https://x/heart.png", "w": 600, "h": 600,
+         "c": ["Cardiovascular system", "Heart"], "g": ["Organs"]},
+        {"k": "heart-sections", "t": "Heart sections", "u": "https://x/hs.png", "w": 600, "h": 500,
+         "c": ["Cardiovascular system", "Heart"], "g": ["Organs"]},
+        {"k": "lungs", "t": "Lungs", "u": "https://x/lungs.png", "w": 600, "h": 600,
+         "c": ["Respiratory system", "Lungs"], "g": ["Organs"]},
+        {"k": "muscle", "t": "Muscle", "u": "https://x/muscle.png", "w": 600, "h": 600,
+         "c": ["Locomotor system", "Muscles"], "g": ["Muscles"]},
+        {"k": "monocyte", "t": "Monocyte", "u": "https://x/mono.png", "w": 300, "h": 300,
+         "c": ["Cardiovascular system", "Blood"], "g": ["Cells"]},
+        {"k": "broken", "t": "Kidney", "u": "https://x/broken.png", "w": 300, "h": 300,
+         "c": ["Urinary system"], "g": ["Organs"]},
+    ],
+}
+
+
+def download(url):
+    if "broken" in url:
+        return b"not an image"
+    return png()
+
+
+# To'liq hujjat (`deck_style.page`), `.body` dan keyin sahifa raqami bloki ham bor.
+SLIDE = ('<!DOCTYPE html><html><head><style></style></head><body>'
+         '<section class="slide split-slide"><div class="head"><h2 class="title">{h}</h2></div>'
+         '<div class="body"><div class="split">'
+         '<div class="matn"><p>Matn</p></div>'
+         '<div class="rasm" data-prompt="{p}"><p>zaxira matn</p></div></div></div>'
+         '<div class="num">3</div></section></body></html>')
+
+
+async def main():
+    db = os.path.join(TMP, "bot.db")
+    mdir = os.path.join(TMP, "manifest")
+    os.makedirs(mdir)
+    with open(os.path.join(mdir, "servier.json"), "w") as fh:
+        json.dump(MANIFEST, fh)
+
+    print("1) Manifest → katalog")
+    n = library.sync_manifest(db, mdir)
+    check("manifestdan 6 ta rasm", n == 6, n)
+    st = library.stats(db)
+    check("hammasi «kutmoqda»", st.get("kutmoqda") == 6 and st.get("tayyor") == 0, st)
+    library.sync_manifest(db, mdir)
+    check("qayta sinxron — takror yozuv yo'q", library.stats(db).get("jami") == 6)
+
+    print("2) Omborga import")
+    bot = FakeBot()
+    done = await library.import_pending(bot, db, download=download, pause=0)
+    check("5 ta yuklandi, 1 ta yaroqsiz", done == {"ok": 5, "bad": 1}, done)
+    check("botga 5 ta fayl yuborildi", bot.sent == 5, bot.sent)
+    st = library.stats(db)
+    check("katalog: 5 tayyor, 1 xato", st.get("tayyor") == 5 and st.get("xato") == 1, st)
+    stored = Image.open(io.BytesIO(bot.files["F1"]))
+    check("omborda oq fonli (shaffof emas) PNG", stored.mode == "RGB" and stored.getpixel((1, 1)) == (255, 255, 255),
+          (stored.mode, stored.getpixel((1, 1))))
+    again = await library.import_pending(bot, db, download=download, pause=0)
+    check("ikkinchi marta hech narsa yuklanmaydi", again == {"ok": 0, "bad": 0} and bot.sent == 5, again)
+    check("serverda (keshda) yuklangan rasmlar qolmadi", not os.path.exists(library.CACHE_DIR)
+          or not os.listdir(library.CACHE_DIR))
+
+    from services import disk_report
+    med = disk_report._medlib_stats(db)
+    check("xotira hisobotida kutubxona holati", med.get("tayyor") == 5 and med.get("jami") == 6, med)
+
+    print("3) Qidiruv")
+    slots = [
+        {"prompt": "detailed illustration of the human heart cross section", "heading": "Yurak tuzilishi"},
+        {"prompt": "coronary blood supply of the heart muscle", "heading": "Yurak mushagi"},
+        {"prompt": "white blood cell fighting infection", "heading": "Leykotsitlar"},
+        {"prompt": "doctor talking with a patient in a clinic", "heading": "Bemor bilan muloqot"},
+        {"prompt": "human heart anatomy", "heading": "Yurak"},
+    ]
+    found = await library.find("Yurak anatomiyasi", slots, bot=bot, path=db)
+    titles = [f and f["title"] for f in found]
+    check("yurak tuzilishi → yurak rasmi", titles[0] in ("Heart", "Heart sections"), titles)
+    check("«yurak mushagi» → tayanch-harakat «Muscle» emas", titles[1] != "Muscle", titles)
+    check("leykotsit → yurak rasmi emas", titles[2] in (None, "Monocyte"), titles)
+    check("shifokor-bemor sahnasi → kutubxonadan emas", titles[3] is None, titles)
+    check("bir taqdimotda bir rasm ikki marta qo'yilmaydi",
+          len([t for t in titles if t]) == len({t for t in titles if t}), titles)
+    check("muallif va litsenziya bor", found[0]["credit"] == "Servier Medical Art" and found[0]["license"] == "CC BY 4.0")
+    check("fayl vaqtinchalik nusxa (kesh saqlanadi)", os.path.exists(found[0]["path"])
+          and os.path.basename(found[0]["path"]).startswith("use_"))
+    cached = [f for f in os.listdir(library.CACHE_DIR) if not f.startswith("use_")]
+    check("ombordan keshga olindi", len(cached) == len([t for t in titles if t]), cached)
+    for f in found:
+        if f:
+            os.remove(f["path"])
+    check("o'zbekcha/ruscha a'zo nomlari", match.foreign_words("Yurak va o'pka") == ["heart", "lung"]
+          and match.foreign_words("Строение сердца") == ["heart"], match.foreign_words("Yurak va o'pka"))
+    check("«sil» — «silliq» emas", match.foreign_words("silliq mushak") == ["muscle"], match.foreign_words("silliq mushak"))
+    check("tibbiy mavzu aniqlanadi (o'zbekcha)", library.is_medical_deck("Buyrak kasalliklari", []))
+    check("tibbiy bo'lmagan mavzu", not library.is_medical_deck("Amir Temur davri", ["medieval city"]))
+
+    print("4) Taqdimotga ulash (fill_photos)")
+    pages = [SLIDE.format(h="Yurak tuzilishi", p="human heart cross section showing chambers"),
+             SLIDE.format(h="Bemor bilan muloqot", p="doctor talking with a patient")]
+    web_calls, ai_calls = [], []
+
+    async def fake_find(topic, slot_list):
+        web_calls.append(list(slot_list))
+        return [None] * len(slot_list)
+
+    async def fake_generate(prompt):
+        ai_calls.append(prompt)
+        path = os.path.join(TMP, f"ai_{len(ai_calls)}.png")
+        with open(path, "wb") as fh:
+            fh.write(png(color=(40, 40, 200, 255)))
+        return path
+
+    async def lib(topic, slot_list):
+        return await library.find(topic, slot_list, bot=bot, path=db)
+
+    out, placed = await html_images.fill_photos(pages, limit=4, topic="Yurak anatomiyasi", find=fake_find,
+                                                generate=fake_generate, library=lib)
+    check("ikkala blokka rasm qo'yildi", placed == 2, placed)
+    check("1-slayd: kutubxona rasmi, kesilmaydi (fit)", 'class="photo fit"' in out[0], out[0][:300])
+    check("1-slayd: muallif qatori .body ichida",
+          '<p class="foot rasm-manba">Servier Medical Art · CC BY 4.0</p></div><div class="num">3</div></section>'
+          in out[0], out[0][-200:])
+    check("2-slayd: kutubxonada yo'q → internet/AI yo'li", "rasm-manba" not in out[1] and len(ai_calls) == 1, ai_calls)
+    check("internet qidiruvi faqat topilmagan slot uchun", len(web_calls) == 1 and len(web_calls[0]) == 1, web_calls)
+
+    out_ai, _ = await html_images.fill_photos(pages, limit=4, topic="Yurak anatomiyasi", find=fake_find,
+                                              generate=fake_generate, library=lib, source="ai")
+    check("«faqat AI» tanlansa kutubxona ishlatilmaydi", "rasm-manba" not in out_ai[0])
+
+    async def broken(topic, slot_list):
+        raise RuntimeError("katalog buzuq")
+
+    out_b, placed_b = await html_images.fill_photos(pages, limit=4, topic="Yurak anatomiyasi", find=fake_find,
+                                                    generate=fake_generate, library=broken)
+    check("kutubxona xatosi taqdimotni to'xtatmaydi", placed_b == 2 and "rasm-manba" not in out_b[0])
+
+    check("with_credit takrorlamaydi",
+          html_images.with_credit(out[0], "Servier Medical Art · CC BY 4.0").count("rasm-manba") == 1)
+    check("body bo'lmasa ham qo'shiladi", html_images.with_credit('<section class="slide">x</section>', "A")
+          == '<section class="slide">x<p class="foot rasm-manba">A</p></section>')
+
+    print("5) Repodagi haqiqiy manifest")
+    real = library.manifest_items()
+    check("manifestda kamida 500 ta rasm", len(real) >= 500, len(real))
+    check("har birida havola, muallif, litsenziya",
+          all(r["url"].startswith("https://smart.servier.com/") and r["credit"] and r["license"] == "CC BY 4.0"
+              for r in real))
+    idx = match.Index(real)
+    for topic, head, prompt, want in [
+        ("Yurak anatomiyasi", "Yurak", "human heart anatomy", "heart"),
+        ("Nafas olish tizimi", "Alveolalar", "alveoli and capillaries gas exchange", "gas"),
+        ("Bosh miya", "Gippokamp", "brain hippocampus", "hippocampus"),
+        ("Skelet", "Son suyagi", "femur bone", "femur"),
+        ("Qon", "Leykotsitlar", "white blood cell immune defense", "cyte"),
+        ("Qandli diabet", "Insulin", "pancreas insulin secretion", "pancreas"),
+    ]:
+        terms = match.query_terms(prompt, head, topic)
+        res = idx.search(terms, limit=1, subject=match.subject_of(prompt, head, topic))
+        title = idx.items[res[0]]["title"] if res else ""
+        check(f"«{head}» → {title or '—'}", want in title.lower(), title)
+
+
+asyncio.run(main())
+print("\nNATIJA:", "hammasi o'tdi" if not FAILS else f"{len(FAILS)} ta xato: {FAILS}")
+sys.exit(1 if FAILS else 0)

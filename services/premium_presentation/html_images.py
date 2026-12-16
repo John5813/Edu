@@ -21,6 +21,7 @@ blok qoladi — slaydda teshik ochilmaydi va joylashuv buzilmaydi.
 
 import asyncio
 import base64
+import html
 import logging
 import mimetypes
 import os
@@ -422,6 +423,52 @@ def _together_generate(aspect: str = "4:3", topic: str = ""):
     return generate
 
 
+async def _library_photos(topic: str, pages: List[str], wanted, library=None) -> List[Optional[dict]]:
+    """Tibbiy taqdimot uchun kutubxonadan rasmlar: har slotga {path, credit, license} yoki None."""
+    empty: List[Optional[dict]] = [None] * len(wanted)
+    slots = [{"prompt": item[3], "heading": slide_heading(pages[item[0]])} for item in wanted]
+    try:
+        if library is None:
+            from services import medlib, web_archive
+
+            if not web_archive.enabled() or not medlib.is_medical_deck(topic, [s["prompt"] for s in slots]):
+                return empty
+            library = medlib.find
+        found = list(await library(topic, slots))
+        return (found + empty)[:len(wanted)]
+    except Exception as exc:
+        log.warning("Tibbiy kutubxonadan rasm olinmadi: %s", exc)
+        return empty
+
+
+def _credit_text(hit: dict) -> str:
+    """Rasm muallifi qatori: «Servier Medical Art · CC BY 4.0» (litsenziya muallifni ko'rsatishni talab qiladi)."""
+    return " · ".join(part for part in (hit.get("credit") or "", hit.get("license") or "") if part)
+
+
+_BODY_OPEN = re.compile(r'<div\b[^>]*\bclass\s*=\s*(["\'])(?:[^"\']*\s)?body(?:\s[^"\']*)?\1[^>]*>', re.IGNORECASE)
+
+
+def with_credit(page: str, text: str) -> str:
+    """Slayd pastiga kichik manba qatori (`.foot`) — `.body` oxiriga, u topilmasa `</section>` oldiga."""
+    if not text or html.escape(text) in page:
+        return page
+    line = f'<p class="foot rasm-manba">{html.escape(text)}</p>'
+    opening = None
+    for opening in _BODY_OPEN.finditer(page):
+        pass                                            # oxirgi slaydning `.body` si
+    if opening:
+        depth = 1
+        for tag in _DIV.finditer(page, opening.end()):
+            depth += -1 if tag.group(0).startswith("</") else 1
+            if depth == 0:
+                return page[:tag.start()] + line + page[tag.start():]
+    cut = page.lower().rfind("</section>")
+    if cut < 0:
+        return page + line
+    return page[:cut] + line + page[cut:]
+
+
 # Rasm manbasi (mijoz tanlaydi): "web" — doim avval internetdagi haqiqiy foto (topilmaganini AI chizadi:
 # rasm bloki bo'sh qolmaydi), "ai" — hammasini AI chizadi (internetga qaralmaydi), "mix" — avval internet,
 # topilmasa AI (sukut); mavhum/futuristik mavzuda esa AI birinchi (`photo_search.prefer_ai`).
@@ -434,7 +481,7 @@ def _source(value: str) -> str:
 
 async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
                       generate=None, topic: str = "", find=None, formulas: bool = False,
-                      source: str = "mix") -> Tuple[List[str], int]:
+                      source: str = "mix", library=None) -> Tuple[List[str], int]:
     """Rasm bloklariga rasm qo'yadi. (slaydlar, qo'yilgan rasmlar soni).
 
     `topic` berilsa avval internetdan haqiqiy foto qidiriladi (mavzuga bitta
@@ -457,12 +504,23 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
             ai_first = photo_search.prefer_ai(topic)
         except Exception as exc:
             log.warning("Mavzu uchun rasm strategiyasi aniqlanmadi: %s", exc)
-    if topic and source != "ai" and not ai_first and (find is not None or generate is None):
+    # Tibbiy mavzu: avval o'z kutubxonamizdagi aniq tibbiy chizma (Servier Medical Art); topilmagan slot —
+    # odatdagi yo'l (internet → AI).
+    credits: List[str] = [""] * len(wanted)
+    if source != "ai" and wanted:
+        found_lib = await _library_photos(topic, pages, wanted, library)
+        for k, hit in enumerate(found_lib):
+            if hit:
+                searched[k], credits[k] = hit["path"], _credit_text(hit)
+    rest = [k for k in range(len(wanted)) if not searched[k]]
+    if rest and topic and source != "ai" and not ai_first and (find is not None or generate is None):
         slots = []
-        for index, _, _, prompt in wanted:
+        for k in rest:
+            index, prompt = wanted[k][0], wanted[k][3]
             heading = slide_heading(pages[index])
             slots.append(f"{heading} — {prompt}" if heading else prompt)
-        searched = await _search_photos(topic, slots, find, formulas)
+        for k, path in zip(rest, await _search_photos(topic, slots, find, formulas)):
+            searched[k] = path
 
     # Rasm albatta bo'lishi shart: internetdan topilmasa har qanday rejimda AI chizadi.
     if generate is None:
@@ -501,21 +559,29 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
 
     photos = await asyncio.gather(*(one(item[3], found, spares.get(id(item), "")) for item, found in zip(wanted, searched)))
     result, placed, tried = list(pages), 0, len(wanted)
+    page_credits: dict = {}
     # Oxiridan boshlab almashtiriladi — oldingi o'rinlar siljimaydi.
-    for (index, start, end, prompt), uri in sorted(
-            zip(wanted, photos), key=lambda pair: (pair[0][0], -pair[0][1])):
+    for (index, start, end, prompt), uri, credit in sorted(
+            zip(wanted, photos, credits), key=lambda triple: (triple[0][0], -triple[0][1])):
         uri, position = uri
         if not uri:
             continue
         page = result[index]
         # Aniq fanda formula/grafikli rasm kesilmaydi: "Form of a Quadratic Equation" yozuvi chetidan
-        # "rm of a Quadratic..." bo'lib qolardi — butunligicha sig'diriladi.
-        fit = " fit" if formulas else ""
+        # "rm of a Quadratic..." bo'lib qolardi — butunligicha sig'diriladi. Kutubxonadagi tibbiy chizma ham
+        # kesilmaydi (a'zoning bir qismi qirqilib qolmasin).
+        fit = " fit" if formulas or credit else ""
         result[index] = (page[:start] + '<div class="rasm photo-in"><img '
                          f'class="photo{fit}" src="{uri}" alt="" '
                          f'style="object-position:{position}"></div>'
                          + page[end:])
         placed += 1
+        if credit:
+            page_credits.setdefault(index, [])
+            if credit not in page_credits[index]:
+                page_credits[index].append(credit)
+    for index, lines in page_credits.items():
+        result[index] = with_credit(result[index], " · ".join(lines))
     log.info("Rasm bloklari: %d tasi sinaldi, %d tasiga rasm qo'yildi",
              tried, placed)
     return result, placed

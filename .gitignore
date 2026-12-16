@@ -94,3 +94,4 @@ assets/promo/
 
 # Saytdagi tayyor fayllar va taqdimot nusxalari (doimiy, temp emas)
 data/web_jobs/
+data/medlib_cache/
