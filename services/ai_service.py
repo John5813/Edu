@@ -219,6 +219,11 @@ def _target_bounds(word_target: str) -> tuple:
     return min(numbers), max(numbers)
 
 
+def _shortfall_floor(goal: int) -> int:
+    """Shundan kam yetishmasa davomi so'ralmaydi (bitta qisqa so'rov matnga deyarli hech narsa qo'shmaydi)."""
+    return max(40, int(goal * 0.08))
+
+
 def _word_count(text: str) -> int:
     return len(str(text or "").split())
 
@@ -1266,15 +1271,30 @@ IMPORTANT: Respond ONLY in JSON format! Total {total_slides} slides REQUIRED (ma
                 logger.info("%s: %s-%s varaq, bo'lim uzunligi %s", document_type, min_pages, max_pages, word_plan)
 
             sections = []
-            for i, section_title in enumerate(outline['sections']):
-                section_content = await self._generate_section_content(
-                    topic, section_title, i + 1, len(outline['sections']), document_type, language,
-                    word_plan=word_plan
-                )
+            titles = list(outline['sections'])
+            previous = ""
+            for i, section_title in enumerate(titles):
+                if word_plan and 0 < i < len(titles) - 1:
+                    # Asosiy bo'lim — mijoz rejasidagi kabi: hajm to'lmasa davomi so'raladi.
+                    # Ilgari model so'ralganining 60-70 foizini yozsa ham qabul qilinar edi:
+                    # 25-30 varoq tanlagan mijoz 19 varoqlik mustaqil ish olardi.
+                    section_content = await self._generate_subsection_content(
+                        topic, topic, section_title, language, word_plan["body"],
+                        flow={"plan": titles[1:-1],
+                              "before": titles[i - 1] if i > 1 else "",
+                              "after": titles[i + 1] if i + 1 < len(titles) - 1 else "",
+                              "tail": previous},
+                    )
+                else:
+                    section_content = await self._generate_section_content(
+                        topic, section_title, i + 1, len(titles), document_type, language,
+                        word_plan=word_plan
+                    )
                 sections.append({
                     "title": section_title,
                     "content": section_content
                 })
+                previous = section_content
 
             references = await self._generate_references(topic, language)
             
@@ -1679,6 +1699,8 @@ EXACTLY {body_words} words — no more. Fully cover the topic with examples and 
                 matn = clean_text(matn)
                 result = trim_to_last_sentence(matn)
                 if len(result.split()) >= minimum_words:
+                    if word_plan:
+                        result = await self._top_up_section(topic, section_title, language, target, result)
                     return result
                 if len(result.split()) > len(best.split()):
                     best = result
@@ -1690,12 +1712,38 @@ EXACTLY {body_words} words — no more. Fully cover the topic with examples and 
             if len(best.split()) >= max(40, int(minimum_words * 0.6)):
                 logger.warning("Bo'lim me'yordan qisqaroq qabul qilindi (%d so'z, me'yor %d): %s",
                                len(best.split()), minimum_words, section_title[:50])
+                if word_plan:
+                    best = await self._top_up_section(topic, section_title, language, target, best)
                 return best
             raise ValueError(f"«{section_title[:60]}» bo'limi matni yozilmadi (model bo'sh yoki juda qisqa javob qaytardi)")
 
         except Exception as e:
             logger.error(f"Error generating section content: {e}")
             raise
+
+    async def _top_up_section(self, topic: str, section_title: str, language: str,
+                              word_target: str, text: str, max_requests: int = 2) -> str:
+        """Kirish/xulosa so'ralganidan ancha qisqa chiqsa — davomini so'rab qo'shadi.
+
+        Tanlangan varaq soni so'zlar soniga bog'liq: model har bo'limda bir oz kam
+        yozsa, hujjat bir necha varaq qisqa chiqadi.
+        """
+        low, upper = _target_bounds(word_target)
+        goal = (low + upper) // 2
+        for _ in range(max_requests):
+            shortfall = goal - _word_count(text)
+            if shortfall < _shortfall_floor(goal):
+                break
+            ask = min(shortfall + 40, _WORDS_PER_REQUEST)
+            logger.info("Bo'lim hajmi to'lmadi (%s), davomi so'ralmoqda: %d so'z", section_title[:40], ask)
+            more = await self._write_subsection_part(
+                topic, topic, section_title, language, f"{int(ask * 0.9)}-{ask}",
+                part=(2, 2), written=text)
+            more = clean_text(str(more or "").replace("\n", " ")).strip()
+            if not more:
+                break
+            text = f"{text} {more}"
+        return text
 
     @staticmethod
     def _expand_city_abbrevs(text: str) -> str:
@@ -2818,9 +2866,13 @@ JSON formatda:
         # qo'shmaydi.
         attempts = parts
         limit = min(parts + 2, _MAX_SUBSECTION_REQUESTS)
+        # Maqsad — oraliqning o'rtasi (hajm rejasi shunga hisoblangan). Ilgari quyi
+        # chegaradan 80 so'z kam bo'lsa ham qabul qilinardi: o'n beshta bo'limda bu
+        # 4-5 varaq yetishmovchilik edi.
+        goal = (low + upper) // 2
         while attempts < limit:
-            shortfall = low - _word_count(" ".join(written))
-            if shortfall < 80:
+            shortfall = goal - _word_count(" ".join(written))
+            if shortfall < _shortfall_floor(goal):
                 break
             ask = min(shortfall + 60, _WORDS_PER_REQUEST)
             attempts += 1

@@ -53,7 +53,7 @@ print("\n2) Premium oqim")
 from services.premium_presentation import html_slides
 seen = {}
 orig_plan = html_slides.plan_outline
-def fake_plan(topic, count, language, level=2, volume="kop"):
+def fake_plan(topic, count, language, level=2, volume="kop", **kw):
     seen["count"] = count
     raise RuntimeError("stop")
 html_slides.plan_outline = fake_plan
@@ -117,14 +117,16 @@ orig = AIService._make_request
 AIService._make_request = fake_request
 try:
     plan = document_word_plan(10, 15, 4)
-    asyncio.run(ai._generate_section_content("Mavzu", "Asosiy bo'lim", 3, 6, "referat", "uz", word_plan=plan))
-    asyncio.run(ai._generate_section_content("Mavzu", "Kirish", 1, 6, "referat", "uz", word_plan=plan))
-    asyncio.run(ai._generate_section_content("Mavzu", "Xulosa", 6, 6, "referat", "uz", word_plan=plan))
+    # Qisqa javobdan keyin davomi so'ralishi mumkin — har bo'limning BIRINCHI so'rovi tekshiriladi.
+    first = []
+    for title, num in (("Asosiy bo'lim", 3), ("Kirish", 1), ("Xulosa", 6)):
+        first.append(len(prompts))
+        asyncio.run(ai._generate_section_content("Mavzu", title, num, 6, "referat", "uz", word_plan=plan))
 finally:
     AIService._make_request = orig
-check("asosiy bo'lim so'rovida hisoblangan chegara", plan["body"] in prompts[0], (plan, prompts[0][:200]))
-check("kirish so'rovida hisoblangan chegara", plan["intro"] in prompts[1], prompts[1][:200])
-check("xulosa so'rovida hisoblangan chegara", plan["conclusion"] in prompts[2], prompts[2][:200])
+check("asosiy bo'lim so'rovida hisoblangan chegara", plan["body"] in prompts[first[0]], (plan, prompts[first[0]][:200]))
+check("kirish so'rovida hisoblangan chegara", plan["intro"] in prompts[first[1]], prompts[first[1]][:200])
+check("xulosa so'rovida hisoblangan chegara", plan["conclusion"] in prompts[first[2]], prompts[first[2]][:200])
 
 print("\n" + ("✅ hammasi o'tdi" if not FAILS else f"❌ {len(FAILS)} ta xato: {FAILS}"))
 sys.exit(1 if FAILS else 0)
