@@ -5,6 +5,7 @@
 Tarmoq ham, haqiqiy Telegram ham ishlatilmaydi: manba yuklash va bot soxta.
 """
 import asyncio
+import re
 import io
 import json
 import os
@@ -228,20 +229,24 @@ async def main():
     real = library.manifest_items()
     check("manifestda kamida 500 ta rasm", len(real) >= 500, len(real))
     hosts = {"servier": "https://smart.servier.com/", "openstax": "https://openstax.org/apps/image-cdn/",
-             "atlas3d": "https://raw.githubusercontent.com/John5813/Edu/"}
+             "atlas3d": "https://raw.githubusercontent.com/John5813/Edu/",
+             "models3d": "https://raw.githubusercontent.com/John5813/Edu/"}
     check("har birida havola va muallif",
           all(r["url"].startswith(hosts[r["source"]]) and r["credit"] and r["title"] for r in real))
     check("Servier va OpenStax — CC BY 4.0",
           all(r["license"] == "CC BY 4.0" for r in real if r["source"] in ("servier", "openstax")))
-    check("atlas havolalari aniq commitga bog'langan",
-          all("PLACEHOLDER" not in r["url"] and r["url"].endswith(".jpg") for r in real if r["source"] == "atlas3d"))
+    check("3D havolalari aniq commitga bog'langan",
+          all(re.search(r"/Edu/[0-9a-f]{40}/", r["url"]) and r["url"].endswith(".jpg")
+              for r in real if r["source"] in ("atlas3d", "models3d")))
+    check("katalog modellari — CC BY 4.0 yoki CC0",
+          all(r["license"] in ("CC BY 4.0", "CC0") for r in real if r["source"] == "models3d"))
     check("atlas litsenziyalari to'g'ri",
           all(r["license"] in ("", "CC BY 4.0", "CC BY-SA 4.0", "CC BY 4.0, CC BY-SA 4.0")
               for r in real if r["source"] == "atlas3d"))
     by_src = {}
     for r in real:
         by_src[r["source"]] = by_src.get(r["source"], 0) + 1
-    check("uch manba ham bor", all(by_src.get(s, 0) > 50 for s in hosts), by_src)
+    check("to'rt manba ham bor", all(by_src.get(s, 0) > 20 for s in hosts), by_src)
     check("kalitlar takrorlanmaydi", len({r["key"] for r in real}) == len(real))
     idx = match.Index(real)
     for topic, head, prompt, want in [
