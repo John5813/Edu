@@ -586,16 +586,18 @@ class DocumentService:
             elif slide_layouts.image_kind(layout) in ('slide', 'panorama'):
                 wanted.append((i, slide_layouts.image_kind(layout), slide_data.get('title', '')))
 
-        # Avval internetdan haqiqiy foto (mavzuga bitta Brave so'rovi), topilmaganini AI chizadi.
-        found = {}
+        # Tibbiy mavzu: avval o'z kutubxonamizdagi aniq tibbiy rasm (Servier, OpenStax, 3D atlas).
+        found = await self._library_images(wanted, topic)
+        # Keyin internetdan haqiqiy foto (mavzuga bitta Brave so'rovi), topilmaganini AI chizadi.
         try:
             from services import photo_search
 
-            if wanted and photo_search.enabled() and not photo_search.prefer_ai(topic):
+            rest = [w for w in wanted if w[0] not in found]
+            if rest and photo_search.enabled() and not photo_search.prefer_ai(topic):
                 slots = [f"Cover: the most iconic, wide photo of the whole topic «{topic}»" if kind == 'cover'
-                         else title for _, kind, title in wanted]
+                         else title for _, kind, title in rest]
                 paths = await photo_search.find_photos(topic, slots)
-                found = {i: path for (i, _, _), path in zip(wanted, paths) if path}
+                found.update({i: path for (i, _, _), path in zip(rest, paths) if path})
         except Exception as exc:
             logger.warning(f"Internetdan rasm qidirilmadi: {exc}")
 
@@ -656,6 +658,68 @@ class DocumentService:
 
         logger.info(f"Prefetched {len(image_map)} images (max 4 concurrent)")
         return image_map
+
+    # Kutubxona rasmi → muallif qatori («Servier Medical Art · CC BY 4.0»). Kalit — vaqtinchalik fayl yo'li
+    # (har taqdimotda yangi), shuning uchun bir vaqtdagi taqdimotlar aralashmaydi.
+    _library_credits: Dict[str, str] = {}
+
+    async def _library_images(self, wanted: list, topic: str) -> dict:
+        """Tibbiy taqdimotda oddiy slayd rasmlari uchun kutubxonadan mos rasm: {slayd raqami: fayl yo'li}.
+
+        Muqova va keng (panorama) joyga qo'yilmaydi: tibbiy chizma u yerda juda kichik ko'rinadi."""
+        slots = [(i, title) for i, kind, title in wanted if kind == 'slide' and str(title or '').strip()]
+        if not slots:
+            return {}
+        try:
+            from services import medlib, web_archive
+            if not web_archive.enabled() or not medlib.is_medical_deck(topic, [t for _, t in slots]):
+                return {}
+            hits = await medlib.find(topic, [{"prompt": "", "heading": t} for _, t in slots])
+        except Exception as exc:
+            logger.warning("Tibbiy kutubxonadan rasm olinmadi: %s", exc)
+            return {}
+        out = {}
+        for (i, _), hit in zip(slots, hits):
+            if hit and hit.get("path"):
+                out[i] = hit["path"]
+                credit = " · ".join(x for x in (hit.get("credit"), hit.get("license")) if x)
+                DocumentService._library_credits[hit["path"]] = credit
+        if out:
+            logger.info("Tibbiy kutubxona: %d ta slaydga rasm", len(out))
+        return out
+
+    def _add_library_picture(self, slide, image_path: str, credit: str, left: float, top: float,
+                             width: float, height: float):
+        """Kutubxona rasmi kesilmaydi: oq fonli kartaga butunligicha joylanadi, pastida muallif qatori."""
+        from PIL import Image
+
+        strip = 0.32                                      # muallif qatori uchun pastdagi joy (dyuym)
+        dpi = 150
+        W, H = max(1, int(width * dpi)), max(1, int(height * dpi))
+        card = Image.new("RGB", (W, H), "white")
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+            pad = int(0.04 * min(W, H))
+            box_w, box_h = W - 2 * pad, H - 2 * pad - int(strip * dpi)
+            img.thumbnail((max(1, box_w), max(1, box_h)), Image.LANCZOS)
+            card.paste(img, ((W - img.width) // 2, pad + (box_h - img.height) // 2))
+        out = image_path + ".card.png"
+        card.save(out, "PNG", optimize=True)
+        pic = slide.shapes.add_picture(out, PptxInches(left), PptxInches(top), PptxInches(width), PptxInches(height))
+        try:
+            os.remove(out)
+        except OSError:
+            pass
+        box = slide.shapes.add_textbox(PptxInches(left + 0.1), PptxInches(top + height - strip - 0.02),
+                                       PptxInches(max(0.5, width - 0.2)), PptxInches(strip))
+        tf = box.text_frame
+        tf.word_wrap = True
+        para = tf.paragraphs[0]
+        para.text = credit
+        para.font.size = PptxPt(9)
+        para.font.color.rgb = RGBColor(0x70, 0x70, 0x70)
+        para.alignment = PP_ALIGN.RIGHT
+        return pic
 
     async def _brave_retry(self, topic: str, missing: list) -> dict:
         """AI rasm bermagan slotlar uchun bitta Brave qidiruvi (takrorlanmaydi)."""
@@ -719,6 +783,7 @@ class DocumentService:
                 # so we don't leak temp files when generation fails mid-way.
                 for img_val in image_map.values():
                     img_path = img_val[0] if isinstance(img_val, tuple) else img_val
+                    DocumentService._library_credits.pop(img_path, None)
                     if img_path and isinstance(img_path, str) and os.path.exists(img_path):
                         try:
                             os.remove(img_path)
@@ -1562,6 +1627,9 @@ class DocumentService:
         from PIL import Image
         from services import photo_search
 
+        credit = DocumentService._library_credits.pop(image_path, None)
+        if credit is not None:
+            return self._add_library_picture(slide, image_path, credit, left, top, width, height)
         with Image.open(image_path) as img:
             iw, ih = img.size
         pic = slide.shapes.add_picture(image_path, PptxInches(left), PptxInches(top),

@@ -209,12 +209,40 @@ async def main():
     check("body bo'lmasa ham qo'shiladi", html_images.with_credit('<section class="slide">x</section>', "A")
           == '<section class="slide">x<p class="foot rasm-manba">A</p></section>')
 
+    print("4b) Klassik taqdimot (document_service)")
+    await classic(bot, db)
+
+    print("4c) JPEG / WEBP surat")
+    import io as _io
+    from PIL import Image as _Im
+    for fmt in ("JPEG", "WEBP"):
+        buf = _io.BytesIO()
+        _Im.new("RGB", (300, 200), (200, 80, 80)).save(buf, fmt)
+        got = library.prepare(buf.getvalue())
+        check(f"{fmt} → JPEG bo'lib qoladi", got[:3] == b"\xff\xd8\xff")
+    buf = _io.BytesIO()
+    _Im.new("RGBA", (300, 200), (0, 0, 0, 0)).save(buf, "WEBP")
+    check("shaffof WEBP → PNG", library.prepare(buf.getvalue())[:4] == b"\x89PNG")
+
     print("5) Repodagi haqiqiy manifest")
     real = library.manifest_items()
     check("manifestda kamida 500 ta rasm", len(real) >= 500, len(real))
-    check("har birida havola, muallif, litsenziya",
-          all(r["url"].startswith("https://smart.servier.com/") and r["credit"] and r["license"] == "CC BY 4.0"
-              for r in real))
+    hosts = {"servier": "https://smart.servier.com/", "openstax": "https://openstax.org/apps/image-cdn/",
+             "atlas3d": "https://raw.githubusercontent.com/John5813/Edu/"}
+    check("har birida havola va muallif",
+          all(r["url"].startswith(hosts[r["source"]]) and r["credit"] and r["title"] for r in real))
+    check("Servier va OpenStax — CC BY 4.0",
+          all(r["license"] == "CC BY 4.0" for r in real if r["source"] in ("servier", "openstax")))
+    check("atlas havolalari aniq commitga bog'langan",
+          all("PLACEHOLDER" not in r["url"] and r["url"].endswith(".jpg") for r in real if r["source"] == "atlas3d"))
+    check("atlas litsenziyalari to'g'ri",
+          all(r["license"] in ("", "CC BY 4.0", "CC BY-SA 4.0", "CC BY 4.0, CC BY-SA 4.0")
+              for r in real if r["source"] == "atlas3d"))
+    by_src = {}
+    for r in real:
+        by_src[r["source"]] = by_src.get(r["source"], 0) + 1
+    check("uch manba ham bor", all(by_src.get(s, 0) > 50 for s in hosts), by_src)
+    check("kalitlar takrorlanmaydi", len({r["key"] for r in real}) == len(real))
     idx = match.Index(real)
     for topic, head, prompt, want in [
         ("Yurak anatomiyasi", "Yurak", "human heart anatomy", "heart"),
@@ -228,6 +256,70 @@ async def main():
         res = idx.search(terms, limit=1, subject=match.subject_of(prompt, head, topic))
         title = idx.items[res[0]]["title"] if res else ""
         check(f"«{head}» → {title or '—'}", want in title.lower(), title)
+
+
+async def classic(bot, db):
+    from pptx import Presentation
+    from services import medlib
+    from services.document_service import DocumentService
+    from services.template_service import TemplateService
+
+    class FakeTogether:
+        def __init__(self):
+            self.calls = []
+
+        async def _img(self, w, h):
+            path = tempfile.mktemp(suffix=".jpg", dir=TMP)
+            Image.new("RGB", (w, h), (90, 120, 160)).save(path)
+            return path
+
+        async def generate_cover_image(self, *a, **k):
+            return await self._img(800, 1200)
+
+        async def generate_slide_image(self, topic, title, *a, **k):
+            self.calls.append(title)
+            return await self._img(1024, 768)
+
+        async def generate_panoramic_image(self, *a, **k):
+            return await self._img(1344, 576)
+
+    text = ("Yurak to'rt kamerali mushak a'zo. Ikki bo'lmacha va ikki qorinchadan iborat. "
+            "Klapanlar qonni bir tomonga o'tkazadi. Devori uch qavatli.")
+    titles = ["Yurakning tuzilishi", "Bemor bilan muloqot", "O'pkaning tuzilishi", "Tibbiyot tarixi",
+              "Yurak bo'limlari", "Shifokor etikasi", "Yurak qatlamlari", "Davolash usullari"]
+    slides = ([{"title": "Yurak anatomiyasi", "layout": "cover", "content": ""}]
+              + [{"title": t, "layout": "right_image" if k % 2 == 0 else "left_image", "content": text}
+                 for k, t in enumerate(titles)]
+              + [{"title": "Xulosa", "layout": "conclusion", "content": "Xulosa matni."}])
+    organ_titles = {t for t in titles if "Yurak" in t or "O'pka" in t}
+
+    async def fake_find(topic, slot_list, bot_=None, path=""):
+        return await library.find(topic, slot_list, bot=bot, path=db)
+
+    real_find = medlib.find
+    medlib.find = fake_find
+    try:
+        svc = DocumentService.__new__(DocumentService)
+        svc.documents_dir = tempfile.mkdtemp(dir=TMP)
+        svc.together = FakeTogether()
+        svc.use_icons = False
+        svc._last_used_icons = set()
+        out = await svc.create_presentation_with_smart_images("Yurak anatomiyasi", {"slides": slides}, "Talaba",
+                                                              "uz", TemplateService(), "template_20")
+    finally:
+        medlib.find = real_find
+    prs = Presentation(out)
+    texts = [" ".join(sh.text_frame.text for sh in sl.shapes if sh.has_text_frame) for sl in prs.slides]
+    credited = [t for t in texts if "Servier Medical Art · CC BY 4.0" in t]
+    check("klassik: kamida bitta slaydda kutubxona rasmi va muallif qatori", credited, texts)
+    check("klassik: muallif qatori faqat a'zo haqidagi slaydlarda",
+          all(any(o in t for o in organ_titles) for t in credited), credited)
+    check("klassik: kutubxona rasmi qo'yilgan slayd uchun AI chaqirilmadi",
+          not any(c in t for c in svc.together.calls for t in credited), svc.together.calls)
+    check("klassik: tibbiy bo'lmagan slaydlarga AI rasm (avvalgidek)",
+          any(c not in organ_titles for c in svc.together.calls), svc.together.calls)
+    check("klassik: muallif xaritasida qoldiq yo'q", not DocumentService._library_credits,
+          DocumentService._library_credits)
 
 
 asyncio.run(main())

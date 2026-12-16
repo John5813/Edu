@@ -79,7 +79,9 @@ def manifest_items(folder: str = "") -> List[Dict]:
                         "title": it.get("t", ""), "url": it["u"], "page": it.get("p", ""),
                         "w": int(it.get("w") or 0), "h": int(it.get("h") or 0),
                         "cats": it.get("c") or [], "tags": it.get("g") or [],
-                        "credit": data.get("credit", ""), "license": data.get("license", "")})
+                        # Yozuvning o'z muallifi bo'lishi mumkin (3D atlas: BodyParts3D / Z-Anatomy / o'zimiz).
+                        "credit": it.get("cr") or data.get("credit", ""),
+                        "license": it.get("li") if "li" in it else data.get("license", "")})
     return out
 
 
@@ -230,13 +232,21 @@ def _bot(bot=None):
 
 
 def _cache_path(key: str) -> str:
+    """Keshdagi fayl (kengaytmasiz asos): chizma — .png, fotosurat/3D surat — .jpg."""
     safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in key)
-    return os.path.join(CACHE_DIR, safe + ".png")
+    return os.path.join(CACHE_DIR, safe)
+
+
+def _ext(path: str) -> str:
+    with open(path, "rb") as fh:
+        head = fh.read(4)
+    return ".jpg" if head[:3] == b"\xff\xd8\xff" else ".png"
 
 
 def _trim_cache():
     try:
-        files = [(os.path.getatime(p), os.path.getsize(p), p) for p in glob.glob(os.path.join(CACHE_DIR, "*.png"))]
+        files = [(os.path.getatime(p), os.path.getsize(p), p)
+                 for pattern in ("*.png", "*.jpg") for p in glob.glob(os.path.join(CACHE_DIR, pattern))]
     except OSError:
         return
     total = sum(size for _, size, _ in files)
@@ -252,16 +262,18 @@ def _trim_cache():
 
 async def fetch(item: Dict, bot=None) -> Optional[str]:
     """Rasmning vaqtinchalik nusxasi (chaqiruvchi o'zi o'chiradi). Kesh asl nusxasi qoladi."""
-    cached = _cache_path(item["key"])
-    if not os.path.exists(cached):
+    base = _cache_path(item["key"])
+    cached = next((base + e for e in (".png", ".jpg") if os.path.exists(base + e)), "")
+    if not cached:
         bot = _bot(bot)
         if bot is None or not item.get("file_id"):
             return None
         os.makedirs(CACHE_DIR, exist_ok=True)
-        tmp = cached + ".part"
+        tmp = base + ".part"
         try:
             info = await bot.get_file(item["file_id"])
             await bot.download_file(info.file_path, destination=tmp)
+            cached = base + _ext(tmp)
             os.replace(tmp, cached)
         except Exception as exc:
             log.warning("Tibbiy kutubxona: ombordan olinmadi (%s): %s", item["key"], exc)
@@ -276,7 +288,7 @@ async def fetch(item: Dict, bot=None) -> Optional[str]:
     except OSError:
         pass
     # Taqdimot rasmni o'qib bo'lgach faylni o'chiradi — kesh nusxasi saqlanib qolishi uchun alohida nusxa.
-    copy = os.path.join(CACHE_DIR, f"use_{os.getpid()}_{time.time_ns()}.png")
+    copy = os.path.join(CACHE_DIR, f"use_{os.getpid()}_{time.time_ns()}{os.path.splitext(cached)[1]}")
     try:
         shutil.copyfile(cached, copy)
     except OSError:
@@ -295,13 +307,18 @@ def prepare(raw: bytes) -> bytes:
         raise ValueError(f"rasm o'qilmadi: {exc}") from exc
     if min(im.size) < 64:
         raise ValueError("rasm juda kichik")
+    photo = im.format in ("JPEG", "WEBP") and "A" not in im.getbands()
     im = im.convert("RGBA")
     if max(im.size) > MAX_SIDE:
         im.thumbnail((MAX_SIDE, MAX_SIDE))
     bg = Image.new("RGB", im.size, "white")
     bg.paste(im, mask=im.split()[3])
     out = io.BytesIO()
-    bg.save(out, "PNG", optimize=True)
+    # Chizma — PNG (chiziqlar tiniq), fotosurat va 3D surat — JPEG (PNG da 5–10 barobar katta bo'lardi).
+    if photo:
+        bg.save(out, "JPEG", quality=88, optimize=True)
+    else:
+        bg.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 
@@ -338,7 +355,7 @@ async def import_pending(bot=None, path: str = "", limit: int = 0, download=None
         try:
             data = await asyncio.to_thread(prepare, await asyncio.to_thread(download, url))
             size = len(data)
-            name = key.split(":", 1)[-1][:60] + ".png"
+            name = key.split(":", 1)[-1][:60] + (".jpg" if data[:3] == b"\xff\xd8\xff" else ".png")
             sent = await bot.send_document(chat, BufferedInputFile(data, filename=name),
                                            caption=f"🩺 Kutubxona · {title}"[:200], parse_mode=None,
                                            disable_notification=True)
