@@ -184,7 +184,7 @@ OTHER_KEYS = [f["key"] for f in FEATURES if f.get("os")]
 # Faqat markaziy botdagi admin bo'limlari: qo'shimcha botda ko'rinmaydi va ishlamaydi.
 CENTRAL_ADMIN_BUTTONS = (
     "🤖 Botlar", "🧠 AI nazorati",
-    "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "🏪 Do'kon katalogi",
+    "🤖 AI modelni almashtirish", "🔑 Brave kalitlari", "🔄 Botni yangilash", "💾 Xotira hisoboti", "🏪 Do'kon katalogi",
     "🔁 Qayta jalb", "🌍 3D Slides paneli",
 )
 CENTRAL_ADMIN_COMMANDS = ("nashr", "nashr_ochir", "dokon", "emojiid", "admin2", "global")

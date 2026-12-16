@@ -882,6 +882,8 @@ def get_admin_keyboard() -> ReplyKeyboardMarkup:
 
     # Kodni GitHub'dan yangilash — serverga kirmasdan
     keyboard.add(KeyboardButton(text="🔄 Botni yangilash"))
+    # Serverda nima qancha joy egallayotgani (faqat o'qiydi) — services/disk_report.py
+    keyboard.add(KeyboardButton(text="💾 Xotira hisoboti"))
 
     # Orqaga qaytish
     keyboard.add(KeyboardButton(text="👤 Foydalanuvchi rejimi"))

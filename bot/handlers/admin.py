@@ -4415,6 +4415,22 @@ async def _update_status() -> dict:
         return {"ok": False, "error": f"Tekshirib bo'lmadi: {exc}"}
 
 
+@router.message(F.text == "💾 Xotira hisoboti")
+async def handle_disk_report(message: Message):
+    """Serverdagi disk: qaysi papka, jadval va eski do'kon qancha joy egallaydi (hech narsa o'chirilmaydi)."""
+    if not is_admin(message.from_user.id):
+        return
+    from services import disk_report
+
+    wait = await message.answer("⏳ Hisoblanmoqda...")
+    try:
+        text = await disk_report.report()
+    except Exception as exc:                       # noqa: BLE001
+        logger.warning("Xotira hisoboti tuzilmadi: %s", exc)
+        text = f"💾 Xotira hisobotini tuzib bo'lmadi: {_html.escape(str(exc), quote=False)}"
+    await _safe_edit(wait, text)
+
+
 @router.message(F.text == "🔄 Botni yangilash")
 async def handle_self_update(message: Message):
     """Yangilanishlar bor-yo'qligini ko'rsatadi."""
