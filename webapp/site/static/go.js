@@ -17,6 +17,7 @@
   async function target() {
     if (PLACES[to]) return PLACES[to];
     if (/^buy_[A-Z0-9]{8}$/.test(to)) return '/app#/buy/' + to.slice(4);
+    if (/^job_[0-9a-f]{32}$/.test(to)) return '/app#/job/' + to.slice(4);   // botdagi «✏️ Saytda tahrirlash»
     try {
       const c = await E.api('/catalog');
       bot = c.bot || bot;

@@ -67,10 +67,16 @@ async def _create(conn) -> None:
         return
     for sql in _SCHEMA:
         await conn.execute(sql)
-    try:      # eski jadval (birinchi bepul taqdimot ustunisiz)
-        await conn.execute("ALTER TABLE g3d_users ADD COLUMN free_job TEXT NOT NULL DEFAULT ''")
-    except aiosqlite.OperationalError:
-        pass
+    for table, column in (("g3d_users", "free_job TEXT NOT NULL DEFAULT ''"),     # birinchi bepul taqdimot
+                          # Ko'rish paketi yopiq guruhda (ombor): bo'laklar file_id lari (JSON ro'yxat), qaysi
+                          # taqdimot nusxasidan yig'ilgani va hajmi. Serverda nusxa faqat vaqtincha (kesh) turadi.
+                          ("g3d_shares", "pkg TEXT NOT NULL DEFAULT ''"),
+                          ("g3d_shares", "pkg_source TEXT NOT NULL DEFAULT ''"),
+                          ("g3d_shares", "pkg_size INTEGER NOT NULL DEFAULT 0")):
+        try:      # eski jadval — ustun keyin qo'shilgan
+            await conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+        except aiosqlite.OperationalError:
+            pass
     _ready["db"] = _db.DATABASE_FILE
 
 
@@ -95,6 +101,18 @@ async def set_share(job_id: str, telegram_id: int, enabled: bool, token: str) ->
         await conn.execute("UPDATE g3d_shares SET enabled = ? WHERE job_id = ?", (int(bool(enabled)), job_id))
         await conn.commit()
     return await share_of(job_id)
+
+
+async def set_package(job_id: str, file_ids: List[str], source: str, size: int) -> None:
+    """Ko'rish paketi omborga yuklandi (yoki `file_ids=[]` — paket eskirdi, yangisi yuklanadi)."""
+    import json
+
+    async with aiosqlite.connect(_db.DATABASE_FILE) as conn:
+        await _create(conn)
+        await conn.execute("UPDATE g3d_shares SET pkg = ?, pkg_source = ?, pkg_size = ? WHERE job_id = ?",
+                           (json.dumps(list(file_ids)) if file_ids else "", source if file_ids else "",
+                            int(size) if file_ids else 0, job_id))
+        await conn.commit()
 
 
 async def shares() -> List[Dict]:

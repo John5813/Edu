@@ -5,7 +5,6 @@ o'z oqimlari bilan ishlaydi (buyurtma, to'lov, Stars). Router admin routeridan k
 ulanadi: asosiy menyu tugmasi va «Boshqa xizmatlar» bosilganda xizmat saytda ochiladigan tugma beriladi.
 """
 import logging
-
 import re
 
 from aiogram import F, Router
@@ -139,7 +138,8 @@ async def other_service(callback: CallbackQuery, state: FSMContext, user_lang: s
 async def fresh_link(callback: CallbackQuery, user_lang: str):
     """Eski xabardagi «Saytda ochish»: har bosishda yangi bir martalik kirish havolasi (rejimdan qat'i nazar)."""
     to = callback.data.split(":", 1)[1]
-    if to not in ("docs", "profile", "home"):
+    job = bool(re.fullmatch(r"job_[0-9a-f]{32}", to))      # tayyor taqdimot ostidagi «✏️ Saytda tahrirlash»
+    if not job and to not in ("docs", "profile", "home"):
         to = "docs"
     try:
         await callback.answer()
@@ -151,7 +151,8 @@ async def fresh_link(callback: CallbackQuery, user_lang: str):
         log.warning("Sayt havolasi yaratilmadi (%s): %s", callback.from_user.id, exc)
         await callback.message.answer(get_text(user_lang, "site_mode_link_failed"))
         return
-    await callback.message.answer(get_text(user_lang, "site_mode_cabinet"), reply_markup=keyboard)
+    await callback.message.answer(get_text(user_lang, "web_open_job" if job else "site_mode_cabinet"),
+                                  reply_markup=keyboard)
 
 
 # ── Sayt rejimi: botda qolgan pullik kirish yo'llari ham saytga ──────────────────────────────────────────────

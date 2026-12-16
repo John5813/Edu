@@ -361,8 +361,12 @@ async def _after_done(job_id: str, telegram_id: int, kind: Kind, params: Dict, p
             file_id = await web_archive.store(job, path, name)
         if bot is None or web_accounts.is_web_only(telegram_id):
             return          # Telegramsiz akkaunt: fayl faqat saytdan yuklab olinadi
+        markup = await job_buttons(job, await _bot_language(telegram_id)) if job else None
         status = await deliver_to_telegram(bot, telegram_id, kind.title(params) or name, path, name, file_id=file_id,
-                                           remind=True)
+                                           remind=True, markup=markup)
+        if job and kind.key == "presentation_3d":
+            from webapp import g3d_share as share_web           # ko'rish havolasi nusxasi va ombordagi paketi — fonda
+            asyncio.ensure_future(share_web.prepare(job))
         await web_store.update_job(job_id, tg_sent=status, tg_version=file_version(path) if status > 0 else "")
         if kind.key == "presentation_3d" and status > 0:      # botdagi kabi: 3D qanday ochilishi — yo'riqnoma videosi
             await _send_3d_guide(bot, telegram_id)
@@ -414,8 +418,10 @@ async def send_current(job: Dict, telegram_id: int, force: bool = False) -> int:
         name = job.get("result_name") or os.path.basename(path)
         # Ombordagi nusxa (tahrirdan keyin — yangisi yuklanadi): Telegramga serverdan qayta yuklanmaydi.
         file_id = await web_archive.ensure(job, path, name) if local else (job.get("vault_file_id") or "")
+        markup = await job_buttons(job, await _bot_language(telegram_id))
         status = await deliver_to_telegram(webapp.BOT, telegram_id, job.get("title") or name, path if local else "",
-                                           name, file_id=file_id, remind=int(job.get("tg_sent") or 0) <= 0)
+                                           name, file_id=file_id, remind=int(job.get("tg_sent") or 0) <= 0,
+                                           markup=markup)
         await web_store.update_job(job["id"], tg_sent=status, tg_version=file_version(path) if status > 0 and local else "")
         if status < 0:
             _sent_at.pop(job["id"], None)        # yetmadi — keyingi bosishda yana urinadi
@@ -447,8 +453,45 @@ def _docs_button(lang: str):
         text=get_text(lang, "web_open_docs_btn"), callback_data="golink:docs")]])
 
 
+VIEW_KINDS = ("premium_presentation", "simple_presentation", "presentation_3d")    # saytda varaqlab tahrirlanadi
+
+
+async def job_buttons(job: Dict, lang: str):
+    """Tayyor taqdimot ostidagi tugmalar.
+
+    3D: «▶️ 3D ko'rish» — ochiq havola (kirish shart emas, telefonda ham Morph bilan; ustozga yuborsa bo'ladi) va
+    «✏️ Saytda tahrirlash» — faqat egasi uchun (bosilganda bot yangi bir martalik kirish havolasini beradi; ko'rish
+    havolasi boshqalarga yuborilsa ham taqdimotni o'zgartirib bo'lmaydi). Oddiy taqdimot: «✏️ Saytda ko'rish va
+    tahrirlash». Boshqa hujjatlar — tugmasiz."""
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LoginUrl
+    from translations import get_text
+
+    kind = job.get("kind") or ""
+    if kind not in VIEW_KINDS or job.get("status") != "done":
+        return None
+    rows = []
+    if kind == "presentation_3d":
+        try:
+            from webapp import g3d_share as share_web
+            rows.append([InlineKeyboardButton(text=get_text(lang, "web_view3d_btn"), url=await share_web.enable_for(job))])
+        except Exception as exc:                                   # noqa: BLE001
+            log.warning("3D ko'rish havolasi yaratilmadi (%s): %s", job.get("id"), exc)
+    text = get_text(lang, "web_edit3d_btn" if kind == "presentation_3d" else "web_edit_deck_btn")
+    try:
+        from services import site_mode
+        import webapp
+        if site_mode.login_url_buttons():
+            edit = InlineKeyboardButton(text=text, login_url=LoginUrl(url=webapp.public_url(f"/go/tg?to=job_{job['id']}")))
+        else:
+            edit = InlineKeyboardButton(text=text, callback_data=f"golink:job_{job['id']}")
+        rows.append([edit])
+    except Exception as exc:                                       # noqa: BLE001
+        log.warning("Tahrirlash tugmasi yaratilmadi (%s): %s", job.get("id"), exc)
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
 async def deliver_to_telegram(bot, telegram_id: int, title: str, path: str, name: str, file_id: str = "",
-                              remind: bool = False) -> int:
+                              remind: bool = False, markup=None) -> int:
     """Faylni mijozning botiga yuboradi. Qaytaradi: 1 — fayl, 2 — katta fayl uchun havola, -1 — yetmadi.
 
     Fayl ostida faqat mavzu yoziladi. `remind` — birinchi yetkazishda fayldan keyin botdagi eski tizimdagi kabi
@@ -480,7 +523,7 @@ async def deliver_to_telegram(bot, telegram_id: int, title: str, path: str, name
                                        reply_markup=_docs_button(lang), **plain)
                 return 2
             document = file_id or FSInputFile(path, filename=name)
-            await bot.send_document(telegram_id, document, caption=title or None, **plain)
+            await bot.send_document(telegram_id, document, caption=title or None, reply_markup=markup, **plain)
             if remind:
                 try:
                     await bot.send_message(telegram_id, get_text(lang, "document_reminder"), parse_mode="Markdown")
@@ -630,6 +673,8 @@ async def purge() -> int:
     try:
         from services import g3d_share                 # o'chirilgan buyurtmaning ko'rish havolasi va nusxasi
         await g3d_share.purge_orphans()
+        # Ko'rish nusxalari serverda vaqtincha: uzoq ko'rilmagani (paketi omborda) o'chadi, chegara 300 MB.
+        await g3d_share.purge_cache()
     except Exception as exc:
         log.warning("Ko'rish havolalarini tozalab bo'lmadi: %s", exc)
     removed = 0

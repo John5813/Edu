@@ -193,6 +193,7 @@
     view.innerHTML = `${deck.three_d ? E.warn3d() : ''}
       <div class="vtop"><a class="link" href="#/docs">← Hujjatlarim</a>
         <div class="vname"><b>${E.esc(job.title)}</b> <span class="hint" id="v-count"></span></div>
+        ${deck.three_d ? `<a class="btn sm out" id="v-3d" target="_blank" rel="noopener" hidden title="Telefonda ham, kirishsiz ochiladi — ustozingizga yuborsangiz bo‘ladi">▶️ 3D ko‘rish</a>` : ''}
         <a class="btn sm" href="/api/v1/jobs/${E.esc(id)}/file">Yuklab olish</a></div>
       <div class="vgrid" id="vgrid">
         <div class="vmain">
@@ -226,6 +227,11 @@
         </aside>` : ''}
       </div>`;
     const $ = (x) => document.getElementById(x);
+    if (deck.three_d) {        // Morph bilan ko'rish havolasi (telefonda ham; kirish shart emas)
+      E.api('/jobs/' + encodeURIComponent(id) + '/view-link').then((d) => {
+        const a = $('v-3d'); if (a && d && d.url) { a.href = d.url; a.hidden = false; }
+      }).catch(() => {});
+    }
     const img = (n) => `/api/v1/jobs/${encodeURIComponent(id)}/slide/${n}?v=${st.version}`;
     const total = st.slides.length;
     let stopAnim = null, rewritingN = 0, ctxFor = 0;

@@ -244,6 +244,8 @@ GO_PLACES = {"home": "/", "docs": "/app#/docs", "profile": "/app#/profile", "wal
 def go_target(to: str) -> str:
     """Saytdagi ichki manzil (ochiq yo'naltirish yo'q: faqat ma'lum joylar)."""
     to = str(to or "")
+    if re.fullmatch(r"job_[0-9a-f]{32}", to):             # botdagi «✏️ Saytda tahrirlash»: o'sha taqdimot sahifasi
+        return f"/app#/job/{to[4:]}"
     if to.startswith("buy_") and _STORE_CODE.match(to[4:]):
         return f"/app#/buy/{to[4:]}"
     kind = web_jobs.KINDS.get(to)
@@ -1128,6 +1130,9 @@ async def deck_texts_save(request: web.Request) -> web.Response:
     except Exception:
         log.exception("3D/Klassik taqdimot matni saqlanmadi (%s)", job["id"])
         return _error("Saqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring.", 500, "edit")
+    if job.get("kind") == "presentation_3d":
+        from services import g3d_share              # «▶️ 3D ko'rish» havolasi ham yangi matnni ko'rsatsin
+        g3d_share.schedule(job["id"])
     return web.json_response({"ok": True, "deck": web_decks.public(job["id"], deck)})
 
 

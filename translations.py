@@ -1218,6 +1218,18 @@ This document was created with AI assistance and serves as your helper.
         "kk": "⚠️ «{title}» орындалмады. Себебі мен келесі қадам сайттағы кабинетіңізде."
     },
     "web_open_docs_btn": {"uz": "🌐 Saytda ochish", "ru": "🌐 Открыть на сайте", "en": "🌐 Open on the website", "kk": "🌐 Сайтта ашу"},
+    "web_view3d_btn": {"uz": "▶️ 3D ko'rish (telefonda ham)", "ru": "▶️ Смотреть в 3D (и на телефоне)",
+                       "en": "▶️ View in 3D (on phone too)", "kk": "▶️ 3D көру (телефонда да)"},
+    "web_edit3d_btn": {"uz": "✏️ Saytda tahrirlash", "ru": "✏️ Редактировать на сайте", "en": "✏️ Edit on the website",
+                       "kk": "✏️ Сайтта өңдеу"},
+    "web_edit_deck_btn": {"uz": "✏️ Saytda ko'rish va tahrirlash", "ru": "✏️ Смотреть и редактировать на сайте",
+                          "en": "✏️ View and edit on the website", "kk": "✏️ Сайтта көру және өңдеу"},
+    "web_open_job": {
+        "uz": "✏️ Taqdimotingiz saytda: varaqlab ko'ring va kerakli joyini o'zgartiring.\n\nSahifa ochilmasa yoki xato chiqsa — «Qayta yuklash» (↻) tugmasini bosing.",
+        "ru": "✏️ Ваша презентация на сайте: листайте и меняйте нужное.\n\nЕсли страница не открылась или показала ошибку — нажмите «Обновить» (↻).",
+        "en": "✏️ Your presentation is on the website: flip through it and change what you need.\n\nIf the page doesn't open or shows an error, tap “Reload” (↻).",
+        "kk": "✏️ Презентацияңыз сайтта: парақтап көріңіз және қажет жерін өзгертіңіз.\n\nБет ашылмаса немесе қате шықса — «Қайта жүктеу» (↻) батырмасын басыңыз."
+    },
     "site_mode_link_failed": {
         "uz": "⚠️ Havolani tayyorlab bo'lmadi. Bir daqiqadan keyin qayta bosing.",
         "ru": "⚠️ Не удалось подготовить ссылку. Нажмите ещё раз через минуту.",
