@@ -170,6 +170,14 @@ check("diagramma so'ralsa va taqdimotda boshqa sahna bor — shu mavzudagi sahna
       and "diagram" not in pp and html_images._FALLBACK_SCENE not in pp, pp)
 pp = html_images.photo_prompt("a chart", "an infographic of growth")
 check("zaxira tavsif ham yaroqsiz bo'lsa — umumiy sahna", pp.startswith(html_images._FALLBACK_SCENE), pp)
+pp = html_images.photo_prompt("labeled diagram of the four heart chambers and valves", "a man jogging at sunrise")
+check("anatomiya diagrammasi — a'zoning o'zi, boshqa slayd sahnasi emas",
+      "heart chambers" in pp and "jogging" not in pp and "diagram" not in pp and "labeled" not in pp
+      and "without any text" in pp, pp)
+pp = html_images.photo_prompt("diagram of a neuron with dendrites and axon", "a man jogging at sunrise")
+check("hujayra sxemasi — hujayraning o'zi", "neuron" in pp and "jogging" not in pp, pp)
+pp = html_images.photo_prompt("a chart of heart rate by age", "a man jogging at sunrise")
+check("grafik (a'zo nomi bo'lsa ham) — avvalgidek zaxira sahna", "chart" not in pp and "jogging" in pp, pp)
 pp = html_images.photo_prompt("documentary photograph of a crowded street in Tashkent")
 check("oddiy tavsif o'zgarmaydi (uslubni keyin rasm xizmati bir marta qo'shadi)", pp == "documentary photograph of a crowded street in Tashkent" and "realistic natural photograph" not in pp, pp)
 check("rasm tavsifida taqiqlar ro'yxati yo'q (uni _render qo'shadi)", " no " not in pp, pp)

@@ -330,6 +330,40 @@ def _unphotographable(text: str) -> bool:
     return bool(_DIAGRAM_WORDS.search(text)) or len(re.findall(r"[A-Za-z]{3,}", text)) < 3
 
 
+# Chizmasi a'zoning o'zi bo'la oladigan so'zlar (grafik/formula emas): bular «illustration» ga almashadi.
+_SHAPE_WORDS = re.compile(r"\b(?:diagrams?|schemes?|schematics?|infographics?|blueprints?)\b", re.IGNORECASE)
+_LABEL_WORDS = re.compile(r"\b(?:labell?ed|annotated|with\s+(?:labels|annotations|captions)|"
+                          r"showing\s+labels)\b", re.IGNORECASE)
+_DATA_WORDS = re.compile(r"\b(?:charts?|graphs?|flow\s?charts?|mind\s?maps?|formulas?|equations?)\b",
+                         re.IGNORECASE)
+_BIOLOGY = {"cell", "blood", "gland", "vessel", "virus", "bacterium", "dna", "neuron", "tissue", "organ",
+            "anatomy", "anatomical", "chromosome", "embryo", "fetus"}
+
+
+def _anatomical(text: str) -> bool:
+    """Tavsif odam tanasi a'zosi, hujayra yoki boshqa biologik tuzilma haqida (grafik emas)."""
+    if _DATA_WORDS.search(text):
+        return False
+    try:
+        from services.medlib import match
+    except Exception:                                   # noqa: BLE001 — modul bo'lmasa oddiy yo'l
+        return False
+    ws = set(match.words(text))
+    return bool(ws & (match.ORGANS | set(match.PARENT) | _BIOLOGY))
+
+
+def _as_illustration(text: str) -> str:
+    """«a labeled diagram of the heart chambers» → «a clean illustration of the heart chambers, without text»."""
+    out = _LABEL_WORDS.sub(" ", text)
+    out = _SHAPE_WORDS.sub("illustration", out)
+    out = re.sub(r"\b(illustration)(?:\s+\1)+\b", r"\1", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b[Aa]n?\s+illustration\b", "a clean illustration", out)
+    out = re.sub(r"\s{2,}", " ", out).strip(" ,;.")
+    if "illustration" not in out.lower():
+        out = f"clean illustration of {out}"
+    return f"{out}, without any text or labels"
+
+
 def photo_prompt(prompt: str, spare: str = "") -> str:
     """Rasm tavsifini oddiy realistik fotosuratga yo'naltiradi (yumshoq).
 
@@ -337,6 +371,13 @@ def photo_prompt(prompt: str, spare: str = "") -> str:
     sahna chiziladi. Ilgari har qanday mavzuda umumiy «zamonaviy ofisdagi odamlar» chizilardi — XIX asr
     iqtisodchilari haqidagi taqdimotga ham."""
     text = re.sub(r"\s{2,}", " ", prompt or "").strip(" ,;.")
+    # Anatomiya/biologiya: «labeled diagram of the heart chambers» — a'zoning o'zi chiziladi (yozuvsiz
+    # illyustratsiya). Ilgari bunday tavsif «chizib bo'lmaydi» deb boshqa slaydning sahnasi bilan
+    # almashtirilardi: «To'rt kamera va klapanlar» slaydiga yugurayotgan odam tushardi.
+    if _unphotographable(text) and _anatomical(text):
+        drawn = _as_illustration(text)
+        if not _unphotographable(drawn):
+            return drawn
     # Diagramma so'ralgan tavsifning bir qismini olib tashlash uni
     # buzadi ("an of a pyramid"); fotosi bo'lmaydigan narsa o'rniga
     # mavzudagi boshqa sahna (bo'lmasa — umumiy sahna) chiziladi.
