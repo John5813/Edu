@@ -36,6 +36,7 @@ MAX_SIDE = 1600
 UA = "Mozilla/5.0 (compatible; edu-catalog/1.0)"
 UPLOAD_PAUSE = float(os.getenv("MEDLIB_UPLOAD_PAUSE", "3.5"))   # guruhga ~17 xabar/daqiqa
 MAX_TRIES = 3
+RETRY_ROUNDS = 3          # urinishlari tugaganlar navbat oxirida yana necha marta sinaladi
 
 _DDL = """CREATE TABLE IF NOT EXISTS medlib_images(
     key TEXT PRIMARY KEY, source TEXT, title TEXT, url TEXT, page TEXT, w INTEGER, h INTEGER,
@@ -339,7 +340,7 @@ async def import_pending(bot=None, path: str = "", limit: int = 0, download=None
     from services import web_archive
 
     bot, chat = _bot(bot), web_archive.chat_id()
-    done = {"ok": 0, "bad": 0}
+    done = {"ok": 0, "bad": 0, "fail": 0}
     if bot is None or not chat:
         return done
     download = download or _download
@@ -351,7 +352,7 @@ async def import_pending(bot=None, path: str = "", limit: int = 0, download=None
         con.close()
     for row in rows:
         key, title, url = row["key"], row["title"], row["url"]
-        file_id, size, status = "", 0, "new"
+        file_id, size, status, flood = "", 0, "new", False
         try:
             data = await asyncio.to_thread(prepare, await asyncio.to_thread(download, url))
             size = len(data)
@@ -368,15 +369,21 @@ async def import_pending(bot=None, path: str = "", limit: int = 0, download=None
             log.warning("Tibbiy kutubxona: yuklanmadi (%s): %s", key, exc)
             retry = getattr(exc, "retry_after", None)
             if retry:
+                # Telegram «juda tez» dedi — rasmda ayb yo'q: urinish hisoblanmaydi.
                 await asyncio.sleep(float(retry) + 1)
+                flood = True
         con = _connect(path)
         try:
             with con:
                 con.execute("UPDATE medlib_images SET file_id=?, bytes=?, status=?, tries=tries+?, updated=? "
-                            "WHERE key=?", (file_id, size, status, 0 if status == "ok" else 1, time.time(), key))
+                            "WHERE key=?", (file_id, size, status, 0 if status == "ok" or flood else 1,
+                                            time.time(), key))
         finally:
             con.close()
-        done["ok" if status == "ok" else "bad"] += 1 if status in ("ok", "bad") else 0
+        if status in ("ok", "bad"):
+            done[status] += 1
+        else:
+            done["fail"] += 1
         if pause:
             await asyncio.sleep(pause)
     if done["ok"]:
@@ -384,7 +391,27 @@ async def import_pending(bot=None, path: str = "", limit: int = 0, download=None
     return done
 
 
-async def startup(bot=None, delay: float = 60):
+def pending_count(path: str = "") -> int:
+    """Hali omborga yuklanmagan va urinishlari tugamagan rasmlar soni."""
+    con = _connect(path)
+    try:
+        return con.execute("SELECT COUNT(*) FROM medlib_images WHERE status='new' AND tries<?",
+                           (MAX_TRIES,)).fetchone()[0]
+    finally:
+        con.close()
+
+
+def stuck_count(path: str = "") -> int:
+    """Urinishlari tugagan, lekin hali yuklanmagan rasmlar."""
+    con = _connect(path)
+    try:
+        return con.execute("SELECT COUNT(*) FROM medlib_images WHERE status='new' AND tries>=?",
+                           (MAX_TRIES,)).fetchone()[0]
+    finally:
+        con.close()
+
+
+async def startup(bot=None, delay: float = 60, retry_wait: float = 120.0):
     """Server ishga tushgach: manifest → katalog, so'ng fonda omborga import (bloklamaydi)."""
     await asyncio.sleep(delay)
     try:
@@ -394,12 +421,33 @@ async def startup(bot=None, delay: float = 60):
     except Exception as exc:
         log.warning("Tibbiy kutubxona: manifest katalogga yozilmadi: %s", exc)
         return
+    wait, rounds = 0.0, 0
     while True:
         try:
-            done = await import_pending(bot, limit=50)
+            done = await import_pending(bot, limit=50, pause=UPLOAD_PAUSE)
         except Exception as exc:
             log.warning("Tibbiy kutubxona: import xatosi: %s", exc)
-            done = {"ok": 0, "bad": 0}
-        if not done["ok"] and not done["bad"]:
-            break
-        log.info("Tibbiy kutubxona: omborga +%d (yaroqsiz %d)", done["ok"], done["bad"])
+            done = {"ok": 0, "bad": 0, "fail": 0}
+        if done["ok"] or done["bad"]:
+            wait = 0.0
+            log.info("Tibbiy kutubxona: omborga +%d (yaroqsiz %d, xato %d)", done["ok"], done["bad"], done["fail"])
+            continue
+        left = await asyncio.to_thread(pending_count)
+        if not left:
+            # Navbat tugadi, lekin uzoq uzilishda urinishlari tugab qolgan rasmlar bo'lishi mumkin — ular
+            # biroz kutib yana sinaladi (ko'pi bilan RETRY_ROUNDS marta; buzuq rasm «bad» bo'lib ketadi).
+            stuck = await asyncio.to_thread(stuck_count)
+            if not stuck or rounds >= RETRY_ROUNDS:
+                if stuck:
+                    log.warning("Tibbiy kutubxona: %d ta rasm yuklanmadi (keyingi ishga tushishda yana sinaladi)",
+                                stuck)
+                break
+            rounds += 1
+            await asyncio.sleep(max(retry_wait, 600.0) if retry_wait else 0)
+            await asyncio.to_thread(_retry_failed)
+            continue
+        # Bo'lakdagi hammasi vaqtinchalik xato bilan o'tmadi (tarmoq, GitHub, Telegram cheklovi). Ilgari sikl shu
+        # yerda butunlay to'xtardi — import 270 da qotib qolardi. Endi kutib, davom etadi.
+        wait = min(max(wait * 2, retry_wait), 1800.0)
+        log.warning("Tibbiy kutubxona: bo'lak o'tmadi, %d ta qoldi — %.0f s dan keyin qayta", left, wait)
+        await asyncio.sleep(wait)

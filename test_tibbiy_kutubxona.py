@@ -119,7 +119,7 @@ async def main():
     print("2) Omborga import")
     bot = FakeBot()
     done = await library.import_pending(bot, db, download=download, pause=0)
-    check("5 ta yuklandi, 1 ta yaroqsiz", done == {"ok": 5, "bad": 1}, done)
+    check("5 ta yuklandi, 1 ta yaroqsiz", done == {"ok": 5, "bad": 1, "fail": 0}, done)
     check("botga 5 ta fayl yuborildi", bot.sent == 5, bot.sent)
     st = library.stats(db)
     check("katalog: 5 tayyor, 1 xato", st.get("tayyor") == 5 and st.get("xato") == 1, st)
@@ -127,13 +127,16 @@ async def main():
     check("omborda oq fonli (shaffof emas) PNG", stored.mode == "RGB" and stored.getpixel((1, 1)) == (255, 255, 255),
           (stored.mode, stored.getpixel((1, 1))))
     again = await library.import_pending(bot, db, download=download, pause=0)
-    check("ikkinchi marta hech narsa yuklanmaydi", again == {"ok": 0, "bad": 0} and bot.sent == 5, again)
+    check("ikkinchi marta hech narsa yuklanmaydi", again == {"ok": 0, "bad": 0, "fail": 0} and bot.sent == 5, again)
     check("serverda (keshda) yuklangan rasmlar qolmadi", not os.path.exists(library.CACHE_DIR)
           or not os.listdir(library.CACHE_DIR))
 
     from services import disk_report
     med = disk_report._medlib_stats(db)
     check("xotira hisobotida kutubxona holati", med.get("tayyor") == 5 and med.get("jami") == 6, med)
+
+    print("2b) Fonda import uzilishlarda to'xtamaydi")
+    await resilient_import()
 
     print("3) Qidiruv")
     slots = [
@@ -261,6 +264,59 @@ async def main():
         res = idx.search(terms, limit=1, subject=match.subject_of(prompt, head, topic))
         title = idx.items[res[0]]["title"] if res else ""
         check(f"«{head}» → {title or '—'}", want in title.lower(), title)
+
+
+class FloodError(Exception):
+    def __init__(self):
+        super().__init__("Too Many Requests")
+        self.retry_after = 0.01
+
+
+class FlakyBot(FakeBot):
+    """Telegram vaqti-vaqti bilan «juda tez» deydi."""
+
+    def __init__(self):
+        super().__init__()
+        self.calls = 0
+
+    async def send_document(self, chat, document, caption="", **kw):
+        self.calls += 1
+        if self.calls % 7 == 0:
+            raise FloodError()
+        return await super().send_document(chat, document, caption, **kw)
+
+
+async def resilient_import():
+    """Ilgari: bo'lakdagi 50 ta rasm vaqtinchalik xato bilan o'tmasa sikl butunlay to'xtardi (270 da qotib qolgan)."""
+    db = os.path.join(TMP, "resilient.db")
+    mdir = os.path.join(TMP, "manifest_big")
+    os.makedirs(mdir)
+    items = [{"k": f"img{i:03d}", "t": f"Organ {i}", "u": f"https://x/{i}.png", "w": 300, "h": 300} for i in range(130)]
+    with open(os.path.join(mdir, "atlas.json"), "w") as fh:
+        json.dump({"source": "atlas3d", "credit": "X", "license": "CC BY 4.0", "items": items}, fh)
+
+    calls = {"n": 0}
+
+    def flaky_download(url):
+        calls["n"] += 1
+        if 40 <= calls["n"] < 190:        # uzoq uzilish: GitHub javob bermaydi (bir necha bo'lak to'liq o'tmaydi)
+            raise OSError("HTTP Error 429: Too Many Requests")
+        return png()
+
+    saved = (library.db_file, library.MANIFEST_DIR, library._download, library.UPLOAD_PAUSE)
+    library.db_file = lambda: db
+    library.MANIFEST_DIR = mdir
+    library._download = flaky_download
+    library.UPLOAD_PAUSE = 0
+    bot = FlakyBot()
+    try:
+        await asyncio.wait_for(library.startup(bot, delay=0, retry_wait=0), timeout=120)
+    finally:
+        library.db_file, library.MANIFEST_DIR, library._download, library.UPLOAD_PAUSE = saved
+    st = library.stats(db)
+    check("uzilishlar va Telegram cheklovidan keyin ham 130 tasi yuklandi", st.get("tayyor") == 130, st)
+    check("navbatda hech narsa qolmadi", library.pending_count(db) == 0 and library.stuck_count(db) == 0,
+          (library.pending_count(db), library.stuck_count(db)))
 
 
 async def classic(bot, db):
