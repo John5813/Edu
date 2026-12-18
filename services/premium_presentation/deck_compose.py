@@ -304,6 +304,11 @@ CSS = """
 justify-content:center}
 .k .rasm.photo-in{padding:0;background:none}
 .k .rasm .photo{min-height:0;width:100%;height:100%;border-radius:0;object-fit:cover}
+/* Tibbiy chizma / formula (`photo fit`) kesilmaydi: butunligicha, chetlardan ozgina joy bilan. */
+/* Rasm muallifi qatori kompozitsiyada varaq pastida o'ngda (ilgari oqimda tepada chap burchakka tushardi). */
+.k>.rasm-manba{position:absolute;right:48px;bottom:16px;margin:0;font-size:20px;color:#MUTED;z-index:5;
+max-width:900px;text-align:right}
+.k .rasm .photo.fit{object-fit:contain;background:#FFFFFF;padding:4%;box-sizing:border-box}
 .k .rasm-matn{font-size:34px}
 
 /* Rasm chapda, chetigacha */

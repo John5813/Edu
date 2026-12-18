@@ -357,7 +357,61 @@ def _open_page(context, html: str):
     page = context.new_page()
     page.set_content(html, wait_until=_WAIT_UNTIL, timeout=_TIMEOUT_MS)
     fit(page)
+    soften_photos(page)
     return page
+
+
+# Rasm o'z joyidan ancha boshqa shaklda bo'lsa (masalan tik rasm keng joyda), `object-fit:cover` uni
+# ikki chetidan yoki tepa-pastidan qirqib tashlardi — rasmning yarmi ko'rinmasdi. Shunday rasm joyning
+# o'lchamida qayta chiziladi: orqada o'zining xira kattalashgan nusxasi, ustida rasm butunligicha.
+# Natija oddiy <img> bo'lib qoladi — PowerPointga avvalgidek bitta rasm bo'lib o'tadi.
+SOFT_KEEP = 0.72        # rasmning shu ulushidan kamrog'i ko'rinadigan bo'lsa — butunligicha qo'yiladi
+_SOFT_SCRIPT = r"""
+(keep) => {
+  let done = 0;
+  for (const img of document.querySelectorAll(".rasm img.photo, .cover-img img.photo")) {
+    if (img.classList.contains("fit") || img.dataset.soft) continue;
+    const r = img.getBoundingClientRect();
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || r.width < 40 || r.height < 40) continue;
+    const a = nw / nh, b = r.width / r.height;
+    if (Math.min(a / b, b / a) >= keep) continue;
+    const scale = Math.min(2, Math.max(1, Math.max(nw / r.width, nh / r.height)));
+    const W = Math.round(r.width * scale), H = Math.round(r.height * scale);
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const cover = Math.max(W / nw, H / nh) * 1.15;
+    g.filter = "blur(" + Math.round(Math.max(W, H) / 40) + "px) saturate(0.85) brightness(0.92)";
+    g.drawImage(img, (W - nw * cover) / 2, (H - nh * cover) / 2, nw * cover, nh * cover);
+    g.filter = "none";
+    const fitk = Math.min(W / nw, H / nh);
+    g.drawImage(img, (W - nw * fitk) / 2, (H - nh * fitk) / 2, nw * fitk, nh * fitk);
+    try {
+      img.src = c.toDataURL("image/jpeg", 0.9);
+    } catch (e) { continue; }
+    img.style.objectFit = "cover";
+    img.style.objectPosition = "50% 50%";
+    img.dataset.soft = "1";
+    done += 1;
+  }
+  return done;
+}
+"""
+
+
+def soften_photos(page) -> int:
+    """Joyiga sig'maydigan (qattiq qirqiladigan) rasmlarni butunligicha ko'rsatadi. Qaytaradi: soni."""
+    try:
+        done = page.evaluate(_SOFT_SCRIPT, SOFT_KEEP)
+        if done:
+            page.wait_for_function(        # yangi src yuklansin
+                "() => [...document.querySelectorAll('img[data-soft]')].every(i => i.complete)", timeout=5000)
+            log.info("Rasm butunligicha qo'yildi: %d ta", done)
+        return done
+    except Exception as exc:
+        log.warning("Rasm moslanmadi: %s", exc)
+        return 0
 
 
 # Mazmunning eng past nuqtasi (px). Mazmun varaq TEPASIDAN chiqsa yoki katta sarlavhadagi so'z bir
@@ -520,6 +574,7 @@ def shoot(html_slides: List[str], out_dir: str = "temp") -> List[str]:
                     try:
                         page.set_content(html, wait_until=_WAIT_UNTIL,
                                          timeout=_TIMEOUT_MS)
+                        soften_photos(page)
                         page.screenshot(path=path, type="png",
                                         clip={"x": 0, "y": 0,
                                               "width": SLIDE_W_PX,

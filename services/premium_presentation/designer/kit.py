@@ -313,6 +313,10 @@ def text(s, x, y, w, h, paras, align=LEFT, anchor=TOP, gap: float = 0, line_spac
 
 # ───────────────────────────────────────────── rasm va ikonka
 
+# Rasmning shu ulushidan kami ko'rinadigan bo'lsa (qattiq qirqilsa), u butunligicha qo'yiladi.
+SOFT_KEEP = 0.72
+
+
 class Photo:
     """Slayd rasmi (bayt). `crop(w, h)` — markazdan kesilgan JPEG fayl yo'li (vaqtinchalik)."""
 
@@ -323,21 +327,46 @@ class Photo:
         # Formula/grafikli rasm (aniq fan) kesilmaydi: maydonga butunligicha, oq hoshiya bilan sig'diriladi
         # (ilgari "Quadratic Equation" yozuvi chetidan kesilib qolardi).
         self.fit = fit
+        self.cover = False          # True — doim qirqib to'ldiriladi (xira fon nusxasi)
         self._files: List[str] = []
 
+    def keep(self, w: float, h: float) -> float:
+        """Maydonga «cover» bilan qo'yilsa rasmning qancha ulushi ko'rinadi (1 — butunligicha)."""
+        sw, sh = self.image.size
+        a, b = sw / sh, w / h
+        return min(a / b, b / a)
+
     def crop(self, w: float, h: float) -> str:
-        from PIL import Image
+        from PIL import Image, ImageEnhance, ImageFilter
 
         im = self.image
         sw, sh = im.size
         target = w / h
         if self.fit:
-            if sw / sh > target:
-                canvas = Image.new("RGB", (sw, max(sh, int(sw / target))), (255, 255, 255))
+            # Chizma chetlariga tegib turmasin: har tomondan ~4% oq joy.
+            mw, mh = int(sw * 0.08), int(sh * 0.08)
+            sw2, sh2 = sw + mw, sh + mh
+            if sw2 / sh2 > target:
+                canvas = Image.new("RGB", (sw2, max(sh2, int(sw2 / target))), (255, 255, 255))
             else:
-                canvas = Image.new("RGB", (max(sw, int(sh * target)), sh), (255, 255, 255))
+                canvas = Image.new("RGB", (max(sw2, int(sh2 * target)), sh2), (255, 255, 255))
             canvas.paste(im, ((canvas.width - sw) // 2, (canvas.height - sh) // 2))
             im = canvas
+        elif not self.cover and self.keep(w, h) < SOFT_KEEP:
+            # Tik rasm keng joyda (yoki aksincha): qirqilsa yarmi yo'qolardi — orqada o'zining xira
+            # kattalashgan nusxasi, ustida rasm butunligicha.
+            if sw / sh > target:
+                cw, ch = sw, int(sw / target)
+            else:
+                cw, ch = int(sh * target), sh
+            k = max(cw / sw, ch / sh) * 1.15
+            back = im.resize((max(1, int(sw * k)), max(1, int(sh * k))))
+            back = back.crop(((back.width - cw) // 2, (back.height - ch) // 2,
+                              (back.width - cw) // 2 + cw, (back.height - ch) // 2 + ch))
+            back = back.filter(ImageFilter.GaussianBlur(max(cw, ch) / 40))
+            back = ImageEnhance.Brightness(ImageEnhance.Color(back).enhance(0.85)).enhance(0.92)
+            back.paste(im, ((cw - sw) // 2, (ch - sh) // 2))
+            im = back
         elif sw / sh > target:
             nw = int(sh * target)
             im = im.crop(((sw - nw) // 2, 0, (sw - nw) // 2 + nw, sh))
@@ -360,7 +389,9 @@ class Photo:
         image = ImageEnhance.Color(image.filter(ImageFilter.GaussianBlur(radius))).enhance(0.9)
         buffer = io.BytesIO()
         image.save(buffer, "JPEG", quality=80)
-        return cls(buffer.getvalue())
+        out = cls(buffer.getvalue())
+        out.cover = True
+        return out
 
     def cleanup(self) -> None:
         for path in self._files:

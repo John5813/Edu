@@ -10,7 +10,7 @@ from typing import Callable, Dict, List, Optional
 
 from services.author_mark import mark
 
-from .kit import (CENTER, LEFT, MIDDLE, RIGHT, SANS, SERIF, SHAPE, TOP, BOTTOM, Photo, arc_pts, box, fill,
+from .kit import (CENTER, LEFT, MIDDLE, RIGHT, SANS, SERIF, SHAPE, TOP, BOTTOM, SOFT_KEEP, Photo, arc_pts, box, fill,
                   glow, grad, icon, inner_shadow, line, luminance, mix, nofill, oval, photo, poly, rect,
                   ribbon, ring_sector, rotate, shadow, text)
 
@@ -358,8 +358,33 @@ def _panel_accent(c: Ctx, x, y):
     fill(bar, c.pal.glowing, 80)
 
 
-def _band_photo(c: Ctx, spec: Dict, x, y, w, h):
-    photo(c.slide, spec["photo_obj"], x, y, w, h)
+def _band_photo(c: Ctx, spec: Dict, x, y, w, h, safe=None):
+    """Rasm maydoni (x, y, w, h); `safe` — panel qiyaligi yopmaydigan qismi. Butunligicha qo'yiladigan rasm
+    (tibbiy chizma yoki qattiq qirqiladigan rasm) shu qismga joylanadi: aks holda uning cheti panel ostida
+    qolardi. Qolgan joy oq (chizma) yoki rasmning xira nusxasi bilan to'ldiriladi."""
+    pic = spec["photo_obj"]
+    if safe and (pic.fit or pic.keep(w, h) < SOFT_KEEP):
+        if pic.fit:
+            back = rect(c.slide, x, y, w, h)
+            fill(back, "FFFFFF")
+            line(back, None)
+        else:
+            back = Photo.soft(_jpeg(pic), radius=24)
+            try:
+                photo(c.slide, back, x, y, w, h)
+            finally:
+                back.cleanup()
+        photo(c.slide, pic, *safe)
+        return
+    photo(c.slide, pic, x, y, w, h)
+
+
+def _jpeg(pic) -> bytes:
+    import io
+
+    buf = io.BytesIO()
+    pic.image.save(buf, "JPEG", quality=85)
+    return buf.getvalue()
 
 
 # Rasm va matn taxminan teng bo'linadi: matn paneli ~52%, rasm ~48% ko'rinadi (ilgari panel rasmning
@@ -372,7 +397,7 @@ def band_right(c: Ctx, spec: Dict):
     s, p = c.slide, c.pal
     slant = c.rng.randint(150, 230)
     left = 900
-    _band_photo(c, spec, 0, 0, left, 1080)
+    _band_photo(c, spec, 0, 0, left, 1080, safe=(0, 0, left - slant, 1080))
     band = poly(s, [(left, 0), (1920, 0), (1920, 1080), (left - slant, 1080)])
     grad(band, [(0, p.accent), (100, mix(p.accent, p.dark, 0.4))], angle=90)
     shadow(band, blur=40, dist=0, alpha=40)
@@ -386,7 +411,7 @@ def band_left(c: Ctx, spec: Dict):
     s, p = c.slide, c.pal
     slant = c.rng.randint(150, 230)
     right = 1020
-    _band_photo(c, spec, right - slant, 0, 1920 - right + slant, 1080)
+    _band_photo(c, spec, right - slant, 0, 1920 - right + slant, 1080, safe=(right, 0, 1920 - right, 1080))
     band = poly(s, [(0, 0), (right, 0), (right - slant, 1080), (0, 1080)])
     grad(band, [(0, p.dark), (100, mix(p.dark, p.accent, 0.35))], angle=90)
     shadow(band, blur=40, dist=0, alpha=40)
@@ -399,7 +424,7 @@ def band_chevron(c: Ctx, spec: Dict):
         return band_plain(c, spec)
     s, p = c.slide, c.pal
     tip = c.rng.randint(700, 760)
-    _band_photo(c, spec, 0, 0, tip + 200, 1080)
+    _band_photo(c, spec, 0, 0, tip + 200, 1080, safe=(0, 0, tip, 1080))
     band = poly(s, [(tip + 200, 0), (1920, 0), (1920, 1080), (tip + 200, 1080), (tip, 540)])
     grad(band, [(0, mix(p.accent, p.dark, 0.15)), (100, p.dark)], angle=135)
     shadow(band, blur=40, dist=0, alpha=45)

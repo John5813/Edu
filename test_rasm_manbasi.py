@@ -205,8 +205,22 @@ import io as _io
 from PIL import Image as _Image
 buf = _io.BytesIO(); _Image.new("RGB", (400, 100), (200, 0, 0)).save(buf, "JPEG")
 cut = _Image.open(kit.Photo(buf.getvalue(), fit=True).crop(200, 200))
-check("fit: keng rasm kvadratga kesilmay, oq hoshiya bilan", cut.size[0] == cut.size[1] == 400
+check("fit: keng rasm kvadratga kesilmay, oq hoshiya bilan", cut.size[0] == cut.size[1] >= 400
       and cut.getpixel((200, 10))[0] > 240 and cut.getpixel((200, 200))[0] > 150, cut.size)
+# Qattiq qirqiladigan rasm (tik rasm keng joyda) butunligicha: o'rtada rasm, ikki chetda uning xira nusxasi.
+buf = _io.BytesIO(); _Image.new("RGB", (300, 900), (0, 0, 220)).save(buf, "JPEG")
+tall = kit.Photo(buf.getvalue())
+check("tik rasm keng joyda — ko'p qismi qirqilardi", tall.keep(1600, 900) < kit.SOFT_KEEP, tall.keep(1600, 900))
+soft = _Image.open(tall.crop(1600, 900))
+check("qirqilmaydi: maydon shaklida, rasm butun bo'yi bilan o'rtada",
+      abs(soft.size[0] / soft.size[1] - 1600 / 900) < 0.02 and soft.size[1] == 900
+      and soft.getpixel((soft.size[0] // 2, 5))[2] > 180, soft.size)
+near = kit.Photo(buf.getvalue()).crop(300, 800)
+check("shakli yaqin rasm odatdagidek qirqiladi", _Image.open(near).size[1] < 900)
+check("brauzerda ham: qattiq qirqiladigan rasm butunligicha", "SOFT_KEEP" in dir(html_render)
+      and "toDataURL" in html_render._SOFT_SCRIPT)
+from services.premium_presentation import deck_compose as _dc
+check("kompozitsiyada tibbiy chizma kesilmaydi (contain)", ".k .rasm .photo.fit{object-fit:contain" in _dc.CSS)
 from pptx import Presentation as _Prs
 nophoto = ('<html><body><section class="slide k k-rasm-chap"><div class="rasm" data-prompt="cell">'
            '<p class="rasm-matn">Hujayra mikroskopda.</p></div><div class="k-text"><h2 class="title">Hujayra</h2>'
