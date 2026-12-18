@@ -86,11 +86,37 @@ def manifest_items(folder: str = "") -> List[Dict]:
     return out
 
 
+# Kutubxonadan butunlay olib tashlangan rasmlar: manifest qayta yaratilsa ham katalogga qaytmaydi.
+# «Skin (whole body surface)» — yalang'och butun tana (taqdimotda o'rinsiz).
+BLOCKED = {"atlas3d:teri-0", "atlas3d:teri-1", "atlas3d:teri-2", "atlas3d:teri-3", "atlas3d:teri-4",
+           "atlas3d:teri-5"}
+
+
 def sync_manifest(path: str = "", folder: str = "") -> int:
-    """Manifestdagi yangi rasmlarni katalogga qo'shadi, mavjudlarining ma'lumotini yangilaydi (file_id saqlanadi)."""
-    items = manifest_items(folder)
+    """Manifestdagi yangi rasmlarni katalogga qo'shadi, mavjudlarining ma'lumotini yangilaydi (file_id saqlanadi).
+
+    Manifestdan olib tashlangan (yoki `BLOCKED`) rasm katalogdan ham o'chiriladi — taqdimotga boshqa tushmaydi."""
+    items = [it for it in manifest_items(folder) if it["key"] not in BLOCKED]
     con = _connect(path)
     try:
+        if items:
+            # Faqat o'qilgan manifest manbalari solishtiriladi: bitta fayl o'qilmay qolsa, uning butun manbasi
+            # (va ombordagi file_id lari) o'chib ketmasin.
+            keep = {it["key"] for it in items}
+            sources = {it["source"] for it in items}
+            gone = [key for key, source in con.execute("SELECT key, source FROM medlib_images")
+                    if key in BLOCKED or (source in sources and key not in keep)]
+            with con:
+                con.executemany("DELETE FROM medlib_images WHERE key=?", [(k,) for k in gone])
+            for key in gone:
+                base = _cache_path(key)
+                for cached in glob.glob(glob.escape(base) + ".*") + [base]:
+                    try:
+                        os.remove(cached)
+                    except OSError:
+                        pass
+            if gone:
+                log.info("Tibbiy kutubxona: %d ta rasm katalogdan olib tashlandi", len(gone))
         with con:
             for it in items:
                 con.execute(

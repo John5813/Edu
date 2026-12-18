@@ -216,6 +216,23 @@ async def main():
     print("4b) Klassik taqdimot (document_service)")
     await classic(bot, db)
 
+    print("4e) Olib tashlangan rasm katalogdan ham o'chadi")
+    import sqlite3 as _sq
+    con = _sq.connect(db)
+    with con:
+        con.execute("INSERT OR REPLACE INTO medlib_images(key,source,title,url,status,file_id) "
+                    "VALUES('atlas3d:teri-0','atlas3d','Skin (whole body surface)','u','ok','F1')")
+        con.execute("INSERT OR REPLACE INTO medlib_images(key,source,title,url,status,file_id) "
+                    "VALUES('boshqa:x','boshqa','X','u','ok','F2')")
+    con.close()
+    library.sync_manifest(db, mdir)
+    con = _sq.connect(db)
+    keys = {r[0] for r in con.execute("SELECT key FROM medlib_images")}
+    con.close()
+    check("taqiqlangan rasm (yalang'och tana) o'chirildi", "atlas3d:teri-0" not in keys)
+    check("o'qilmagan manba tegilmaydi", "boshqa:x" in keys)
+    check("repoda yalang'och tana rasmi yo'q", not any("teri-" in r["key"] for r in library.manifest_items()))
+
     print("4d) Tibbiy taqdimot: avval rasm, keyin matn")
     await picture_first(TMP)
 
