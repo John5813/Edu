@@ -213,14 +213,19 @@ def has_photo(body: str) -> bool:
 PHOTOS_PER_10 = {"kop": 4, "kam": 4}
 
 
-def photos_per_10(volume: str = "kop") -> int:
+# Tibbiy taqdimotda rasmlar o'z kutubxonamizdan (bepul, aniq chizmalar): har 10 slaydga kamida shuncha.
+MEDICAL_PHOTOS_PER_10 = 6
+
+
+def photos_per_10(volume: str = "kop", medical: bool = False) -> int:
     """Har 10 slaydga rasm: admin paneldan qo'yilgan bo'lsa shu (`image_quota`, "premium"), aks holda sukut."""
     from services import image_quota
 
-    return image_quota.per10("premium", PHOTOS_PER_10.get(volume, PHOTOS_PER_10["kop"]))
+    per = image_quota.per10("premium", PHOTOS_PER_10.get(volume, PHOTOS_PER_10["kop"]))
+    return max(per, MEDICAL_PHOTOS_PER_10) if medical else per
 
 
-def photo_quota(total: int, volume: str = "kop") -> int:
+def photo_quota(total: int, volume: str = "kop", medical: bool = False) -> int:
     """Nechta slaydda rasm bo'lishi mo'ljallanadi: har 10 ta asosiy slaydga `PHOTOS_PER_10` (yuqoriga
     yaxlitlanadi). Bu mo'ljal: reja uni rasmga mos slaydlar (`html_slides.ensure_photos`) hisobidan to'ldiradi,
     tuzilmali slaydlar (jarayon, qiyos, raqam) rasm uchun buzilmaydi.
@@ -229,7 +234,7 @@ def photo_quota(total: int, volume: str = "kop") -> int:
     (muqovaga rasm alohida qo'yiladi).
     """
     main = max(int(total or 0) - 2, 0)
-    per = photos_per_10(volume)
+    per = photos_per_10(volume, medical)
     return -(-main * per // 10)
 
 

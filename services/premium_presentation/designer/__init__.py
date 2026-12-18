@@ -184,6 +184,8 @@ class Designer:
             log.warning("%d-sahifa %s uslubida matn to'liq chizilmadi — HTML dan chiziladi", index + 1, name)
             _drop_last(presentation)
             return False
+        if spec.get("photo_credit") and photo is not None:
+            _credit_line(slide, spec["photo_credit"], self.pal)
         log.info("%d-sahifa: %s uslubi", index + 1, name)
         return True
 
@@ -206,6 +208,14 @@ class Designer:
     def close(self) -> None:
         if self.cover is not None:
             self.cover.cleanup()
+
+
+def _credit_line(slide, credit: str, pal) -> None:
+    """Rasm muallifi va litsenziyasi — slayd pastida o'ngda mayda yozuv (Servier, BodyParts3D: CC BY 4.0)."""
+    try:
+        kit.text(slide, 900, 1044, 990, 30, [[(credit, 12, pal.muted)]], align=kit.RIGHT, anchor=kit.BOTTOM)
+    except Exception as exc:                            # noqa: BLE001 — yozuvsiz ham slayd to'liq
+        log.warning("Rasm muallifi yozilmadi: %s", exc)
 
 
 def _drop_last(presentation) -> None:

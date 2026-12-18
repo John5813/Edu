@@ -372,6 +372,21 @@ REPAIR = {
 PHOTO_BRIEF = (" — MATN VA RASM bloki bilan ko'rsating: bir tomonda bitta fikrni ochgan 1-2 yaxlit abzats "
                "(to'liq, bog'langan gaplar), bir tomonda mavzuga mos real fotosurat.")
 
+# Tibbiy taqdimot: kutubxonadagi aniq rasmlar ro'yxati rejaga beriladi — reja slaydlarni shu rasmlarga qarab
+# tuzadi (avval rasm, keyin matn). `html_slides.plan_outline`.
+PICTURES_PLAN = (
+    "\n\nTIBBIY RASMLAR. Kutubxonada shu mavzuga oid quyidagi aniq tibbiy rasmlar bor (inglizcha nomi):\n"
+    "⟨list⟩\n"
+    "Rejani shu rasmlarga tayanib tuzing: rasm bilan ko'rsatsa bo'ladigan slaydlarni 'matn_rasm' qiling, har "
+    "biriga ro'yxatdan bitta rasm tanlang va raqamini \"picture\" maydoniga yozing (masalan "
+    "{\"title\": \"...\", \"brief\": \"...\", \"category\": \"matn_rasm\", \"picture\": 3}). Bunday "
+    "slaydning sarlavhasi va mazmuni AYNAN shu rasmda ko'rinadigan a'zo, tuzilma yoki jarayon haqida bo'lsin. "
+    "Har rasm bir marta. Ro'yxatda rasmi yo'q fikrlarni (raqamlar, profilaktika, davolash bosqichlari) boshqa "
+    "kategoriyalar bilan bering. Har 10 slaydning taxminan ⟨photos⟩ tasi rasmli bo'lsin.\n")
+# Rasm biriktirilgan slayd mazmuniga qo'shiladi: matn rasmga mos yozilsin.
+PICTURE_BRIEF = (" — Slayddagi rasm tayyor: «⟨title⟩»⟨about⟩. Matn aynan shu rasmda ko'rinadigan narsani "
+                 "tushuntirsin; rasm blokining data-prompt tavsifi ham shu narsa haqida bo'lsin.")
+
 LEADS = {
     "system": "Sen taqdimot muharririsan. Faqat JSON qaytar.",
     "item": "⟨n⟩. Sarlavha: ⟨title⟩\nMatn: ⟨text⟩",

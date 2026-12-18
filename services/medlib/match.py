@@ -31,7 +31,7 @@ different various several two three four main major key typical person people pa
 WEAK = set("cell cells tissue type stage section cross other general adult child".split())
 
 SYNONYMS: Dict[str, str] = {
-    "cardiac": "heart", "cardio": "heart", "myocardium": "heart",
+    "cardiac": "heart", "cardio": "heart", "myocardium": "heart", "myocardial": "heart",
     "myocardial": "heart", "coronary": "coronary",
     "pulmonary": "lung", "lungs": "lung", "alveolus": "alveoli", "alveolar": "alveoli",
     "renal": "kidney", "nephron": "nephron", "kidneys": "kidney",
@@ -103,7 +103,7 @@ FOREIGN: Dict[str, str] = {
     "yurak": "heart", "o'pka": "lung", "opka": "lung", "buyrak": "kidney", "jigar": "liver",
     "oshqozon osti": "pancreas", "oshqozon": "stomach", "me'da": "stomach", "meda": "stomach",
     "miya": "brain", "suyak": "bone", "skelet": "skeleton", "ko'z": "eye", "quloq": "ear",
-    "teri": "skin", "qon tomir": "vessel", "qon": "blood", "tomir": "vessel", "arteriya": "artery",
+    "teri": "skin", "qon aylanish": "vessel", "nafas": "lung", "qon tomir": "vessel", "qon": "blood", "tomir": "vessel", "arteriya": "artery",
     "vena": "vein", "ichak": "intestine", "mushak": "muscle", "nerv": "nerve", "asab": "nerve",
     "hujayra": "cell", "tish": "tooth", "umurtqa": "vertebra", "bo'g'im": "joint", "bogim": "joint",
     "qalqonsimon": "thyroid", "bez": "gland", "homila": "fetus", "embrion": "embryo",
@@ -118,7 +118,7 @@ FOREIGN: Dict[str, str] = {
     # ruscha
     "сердц": "heart", "сердеч": "heart", "лёгк": "lung", "легк": "lung", "легоч": "lung", "почк": "kidney",
     "почеч": "kidney", "печен": "liver", "поджелуд": "pancreas", "желуд": "stomach", "мозг": "brain",
-    "кост": "bone", "скелет": "skeleton", "глаз": "eye", "кож": "skin", "кров": "blood", "сосуд": "vessel",
+    "кост": "bone", "скелет": "skeleton", "глаз": "eye", "кож": "skin", "кров": "blood", "сосуд": "vessel", "кровообращ": "vessel", "дыхат": "lung",
     "артери": "artery", "вен": "vein", "кишеч": "intestine", "кишк": "intestine", "мышц": "muscle",
     "нерв": "nerve", "клетк": "cell", "зуб": "tooth", "позвон": "vertebra", "сустав": "joint",
     "щитовид": "thyroid", "желез": "gland", "плод": "fetus", "эмбрион": "embryo", "матк": "uterus",
@@ -330,3 +330,83 @@ def pick(index: Index, slots: Iterable[Dict[str, str]], topic: str = "",
             used_titles.add((index.items[chosen].get("title") or "").lower())
         out.append(chosen)
     return out
+
+
+# ───────────────────────────────────────── mavzu bo'yicha rasmlar ro'yxati (reja uchun)
+
+_SICK_TOPIC = re.compile(r"kasallik|xastalik|patolog|disease|disorder|illness|болезн|заболев|патолог|ауру",
+                         re.IGNORECASE)
+# Keng a'zo nomi — uning qismlari ham mavzuga kiradi («qon tomirlari» → arteriya, vena, aorta, kapillyar).
+WIDE: Dict[str, Set[str]] = {
+    "vessel": {"artery", "vein", "aorta", "capillary"},
+    "blood": {"erythrocyte", "leukocyte", "platelet"},
+    "lung": {"bronchus", "alveoli", "trachea"},
+}
+# Bo'limdosh rasm (nomi mavzuda yo'q) bunday teglar bilan reja ro'yxatiga kirmaydi: asbob, ekran, sxema.
+_SIDE_TAGS = {"Equipments", "Others", "Graphics", "Shapes", "Treatments", "Diagnostics"}
+
+
+def topic_pictures(index: "Index", topic: str, limit: int = 20) -> List[int]:
+    """Mavzuga oid turli rasmlar (raqamlari): reja ular orasidan slaydlarga rasm tanlaydi.
+
+    Avval nomi mavzudagi a'zo yoki uning qismi bo'lgan rasmlar, keyin shu a'zolar tizimidagi (Servier
+    bo'limi, masalan «Cardiovascular system») boshqa rasmlar. Mavzu kasallik haqida bo'lsa kasallik
+    rasmlari oldinda, aks holda orqada. Bir xil nomli rasm bir marta; bir bo'lim rasmlari ketma-ket
+    to'planib qolmaydi (yurak, arteriya, vena navbat bilan)."""
+    ws = set(words(topic) + foreign_words(topic))
+    organs = {w for w in ws if w in ORGANS or w in PARENT or w in FOREIGN.values()}
+    for w in list(organs):
+        organs |= WIDE.get(w, set())
+    if not organs:
+        return []
+    group = with_parents(organs)
+    sick_topic = bool(_SICK_TOPIC.search(topic or ""))
+    terms = {w: 1.0 for w in ws | organs}
+    base: Dict[int, float] = {}
+    systems: Dict[str, int] = {}
+    for i, it in enumerate(index.items):
+        own = bool(with_parents(index.title_words[i]) & group)
+        s = index.score(i, terms)
+        if not own and set(it.get("tags") or []) & _SIDE_TAGS:
+            continue
+        if own:
+            s = max(s, 2.0)
+        if s <= 0:
+            continue
+        base[i] = min(s, 5.0)
+        cats = it.get("cats") or []
+        if len(cats) >= 2 and cats[0].startswith("Anatomy"):
+            systems[cats[1]] = systems.get(cats[1], 0) + 1
+    # Tizimdosh rasmlar (nomi mavzuda yo'q) — kasallik mavzusida yoki o'z rasmlari kam bo'lganda.
+    main = {name for name, n in systems.items() if n >= 3} if sick_topic or len(base) < 10 else set()
+    scored: List[List] = []
+    for i, it in enumerate(index.items):
+        s = base.get(i, 0.0)
+        cats = it.get("cats") or []
+        if not s and len(cats) >= 2 and cats[1] in main and not set(it.get("tags") or []) & _SIDE_TAGS:
+            s = 1.0
+        if not s:
+            continue
+        if index.sick[i]:
+            s += 4.0 if sick_topic else -1.0
+        scored.append([s, i])
+    chosen: List[int] = []
+    seen: Set[str] = set()
+    groups: Dict[str, int] = {}
+
+    def part(i: int) -> str:
+        cats = index.items[i].get("cats") or []
+        return (cats[-1] if cats else "") or (index.title_words[i] or [""])[0]
+
+    pool = list(scored)
+    while pool and len(chosen) < limit:
+        best = max(pool, key=lambda p: (p[0] - 0.8 * groups.get(part(p[1]), 0), -p[1]))
+        pool.remove(best)
+        i = best[1]
+        title = (index.items[i].get("title") or "").lower().split(" – ")[0].strip()
+        if title in seen:
+            continue
+        seen.add(title)
+        groups[part(i)] = groups.get(part(i), 0) + 1
+        chosen.append(i)
+    return chosen

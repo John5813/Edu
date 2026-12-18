@@ -464,22 +464,83 @@ def _together_generate(aspect: str = "4:3", topic: str = ""):
     return generate
 
 
-async def _library_photos(topic: str, pages: List[str], wanted, library=None) -> List[Optional[dict]]:
-    """Tibbiy taqdimot uchun kutubxonadan rasmlar: har slotga {path, credit, license} yoki None."""
+_LIB_KEY = re.compile(r'\bdata-lib\s*=\s*(["\'])(.*?)\1', re.IGNORECASE)
+
+
+def pinned_key(page: str, start: int) -> str:
+    """Rejada shu rasm blokiga biriktirilgan kutubxona rasmi kaliti (`data-lib`) yoki ""."""
+    opening = page[start:page.find(">", start) + 1]
+    match = _LIB_KEY.search(opening)
+    return html.unescape(match.group(2)).strip() if match else ""
+
+
+async def _library_photos(topic: str, pages: List[str], wanted, library=None,
+                          pinned=None) -> Tuple[List[Optional[dict]], bool]:
+    """Tibbiy taqdimot uchun kutubxonadan rasmlar: (har slotga {path, credit, license} yoki None, kutubxona
+    ishladimi).
+
+    1) Rejada biriktirilgan rasm (`data-lib`) — aynan o'sha (`pinned(key)`).
+    2) Biriktirilmagan blok — qidiruv (`library(topic, slots)`), faqat tavsifning O'ZI a'zo/tuzilma haqida
+       bo'lsa: «yugurayotgan odam» tavsifli slaydga mavzu nomi tufayli yurak to'qimasi qo'yilmasin.
+    """
     empty: List[Optional[dict]] = [None] * len(wanted)
+    keys = [pinned_key(pages[item[0]], item[1]) for item in wanted]
     slots = [{"prompt": item[3], "heading": slide_heading(pages[item[0]])} for item in wanted]
     try:
         if library is None:
             from services import medlib, web_archive
 
-            if not web_archive.enabled() or not medlib.is_medical_deck(topic, [s["prompt"] for s in slots]):
-                return empty
-            library = medlib.find
-        found = list(await library(topic, slots))
-        return (found + empty)[:len(wanted)]
+            if not web_archive.enabled():
+                return empty, False
+            if not any(keys) and not medlib.is_medical_deck(topic, [s["prompt"] for s in slots]):
+                return empty, False
+            library, pinned = medlib.find, pinned or medlib.by_key
+        found: List[Optional[dict]] = list(empty)
+        for k, key in enumerate(keys):
+            if key and pinned is not None:
+                try:
+                    found[k] = await pinned(key)
+                except Exception as exc:                # noqa: BLE001
+                    log.warning("Biriktirilgan rasm olinmadi (%s): %s", key, exc)
+        ask = [k for k in range(len(wanted)) if not found[k] and _anatomical(wanted[k][3] or "")]
+        if ask:
+            taken = {hit.get("key") for hit in found if hit}
+            hits = list(await library(topic, [slots[k] for k in ask]))
+            for k, hit in zip(ask, hits):
+                if hit and hit.get("key") not in taken:
+                    found[k] = hit
+                    taken.add(hit.get("key"))
+        return (found + empty)[:len(wanted)], True
     except Exception as exc:
         log.warning("Tibbiy kutubxonadan rasm olinmadi: %s", exc)
-        return empty
+        return empty, False
+
+
+async def _library_spares(topic: str, used: set, count: int, pinned=None, spare=None) -> List[dict]:
+    """Oxirgi chora: mavzudagi hali ishlatilmagan kutubxona rasmlari (ko'pi bilan `count`).
+
+    Aniq anatomiyani AI chizmaydi (kamera, tomir joyi xato chiqadi) — internetdan ham topilmasa, shu
+    mavzuning boshqa aniq rasmi qo'yiladi, rasm joyi bo'sh qolmaydi."""
+    if count <= 0:
+        return []
+    try:
+        if spare is None or pinned is None:
+            from services import medlib
+
+            spare = spare or (lambda t: [p["key"] for p in medlib.topic_pictures(t, 30)])
+            pinned = pinned or medlib.by_key
+        keys = [k for k in await asyncio.to_thread(spare, topic) if k not in used]
+        out = []
+        for key in keys:
+            if len(out) >= count:
+                break
+            hit = await pinned(key)
+            if hit:
+                out.append(hit)
+        return out
+    except Exception as exc:                            # noqa: BLE001
+        log.warning("Kutubxonadan zaxira rasm olinmadi: %s", exc)
+        return []
 
 
 def _credit_text(hit: dict) -> str:
@@ -522,7 +583,7 @@ def _source(value: str) -> str:
 
 async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
                       generate=None, topic: str = "", find=None, formulas: bool = False,
-                      source: str = "mix", library=None) -> Tuple[List[str], int]:
+                      source: str = "mix", library=None, pinned=None, spare=None) -> Tuple[List[str], int]:
     """Rasm bloklariga rasm qo'yadi. (slaydlar, qo'yilgan rasmlar soni).
 
     `topic` berilsa avval internetdan haqiqiy foto qidiriladi (mavzuga bitta
@@ -533,7 +594,18 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
     for index, page in enumerate(pages):
         for start, end, prompt in photo_blocks(page):
             wanted.append((index, start, end, prompt))
-    wanted = wanted[:max(0, int(limit))]
+    # Kutubxona rasmi biriktirilgan bloklar (tibbiy reja) chegaradan tashqarida qolmaydi: ular bepul va slayd
+    # matni aynan shu rasm haqida yozilgan.
+    room = max(0, int(limit))
+    pinned_count = sum(1 for item in wanted if pinned_key(pages[item[0]], item[1]))
+    kept, free = [], max(0, room - pinned_count)
+    for item in wanted:
+        if pinned_key(pages[item[0]], item[1]):
+            kept.append(item)
+        elif free > 0:
+            kept.append(item)
+            free -= 1
+    wanted = kept
 
     source = _source(source)
     searched: List[Optional[str]] = [None] * len(wanted)
@@ -548,11 +620,14 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
     # Tibbiy mavzu: avval o'z kutubxonamizdagi aniq tibbiy chizma (Servier Medical Art); topilmagan slot —
     # odatdagi yo'l (internet → AI).
     credits: List[str] = [""] * len(wanted)
+    medical = False
+    used_keys: set = set()
     if source != "ai" and wanted:
-        found_lib = await _library_photos(topic, pages, wanted, library)
+        found_lib, medical = await _library_photos(topic, pages, wanted, library, pinned)
         for k, hit in enumerate(found_lib):
             if hit:
                 searched[k], credits[k] = hit["path"], _credit_text(hit)
+                used_keys.add(hit.get("key"))
     rest = [k for k in range(len(wanted)) if not searched[k]]
     if rest and topic and source != "ai" and not ai_first and (find is not None or generate is None):
         slots = []
@@ -562,6 +637,15 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
             slots.append(f"{heading} — {prompt}" if heading else prompt)
         for k, path in zip(rest, await _search_photos(topic, slots, find, formulas)):
             searched[k] = path
+    # Tibbiy taqdimot: aniq anatomiya (a'zo, tuzilma) AI ga chizdirilmaydi — topilmagan bunday blokka
+    # mavzudagi boshqa kutubxona rasmi qo'yiladi; AI faqat sahnalar uchun (shifokor, bemor, sport).
+    no_ai: set = set()
+    if medical:
+        exact = [k for k in range(len(wanted)) if not searched[k] and _anatomical(wanted[k][3] or "")]
+        for k, hit in zip(exact, await _library_spares(topic, used_keys, len(exact), pinned, spare)):
+            searched[k], credits[k] = hit["path"], _credit_text(hit)
+            used_keys.add(hit.get("key"))
+        no_ai = {k for k in exact if not searched[k]}
 
     # Rasm albatta bo'lishi shart: internetdan topilmasa har qanday rejimda AI chizadi.
     if generate is None:
@@ -574,11 +658,11 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
     usable = [item[3] for item in wanted if not _unphotographable(item[3] or "")]
     spares = {id(item): usable[k % len(usable)] for k, item in enumerate(wanted)} if usable else {}
 
-    async def one(prompt, found, spare=""):
+    async def one(prompt, found, spare="", skip_ai=False):
         if found:
             position = _photo_position(found, 0.78)
             return _take_uri(found), position
-        if generate is None:
+        if generate is None or skip_ai:
             return None, "50% 50%"
         path = None
         async with gate:
@@ -598,7 +682,8 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
         position = _photo_position(path, 0.78)
         return _take_uri(path), position
 
-    photos = await asyncio.gather(*(one(item[3], found, spares.get(id(item), "")) for item, found in zip(wanted, searched)))
+    photos = await asyncio.gather(*(one(item[3], found, spares.get(id(item), ""), k in no_ai)
+                                    for k, (item, found) in enumerate(zip(wanted, searched))))
     result, placed, tried = list(pages), 0, len(wanted)
     page_credits: dict = {}
     # Oxiridan boshlab almashtiriladi — oldingi o'rinlar siljimaydi.
@@ -623,9 +708,33 @@ async def fill_photos(pages: List[str], limit: int = MAX_PHOTOS,
                 page_credits[index].append(credit)
     for index, lines in page_credits.items():
         result[index] = with_credit(result[index], " · ".join(lines))
+    if medical:     # boshqa taqdimotlarda rasmsiz blok zaxira matni bilan qoladi (avvalgi dizayn)
+        result = _drop_empty(result, {wanted[k][0] for k, (uri, _) in enumerate(photos) if not uri},
+                             {wanted[k][0] for k, (uri, _) in enumerate(photos) if uri})
     log.info("Rasm bloklari: %d tasi sinaldi, %d tasiga rasm qo'yildi",
              tried, placed)
     return result, placed
+
+
+_KAM_SECTION = re.compile(r'<section\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*\s)?k(?:\s[^"\']*)?["\']', re.IGNORECASE)
+
+
+def _drop_empty(pages: List[str], empty: set, filled: set) -> List[str]:
+    """Rasm topilmagan blok bo'sh quti bo'lib qolmasin: ichidagi zaxira matn slayd matniga qo'shilib, blok
+    olib tashlanadi (ko'p matnli slayd). Kam matnli kompozitsiyani dizayner o'zi rasmsiz ko'rinishga o'tkazadi."""
+    if not empty:
+        return pages
+    from . import html_slides
+
+    out = list(pages)
+    for index in empty - filled:
+        if _KAM_SECTION.search(out[index]):
+            continue
+        try:
+            out[index] = html_slides._no_photo(out[index])
+        except Exception as exc:                        # noqa: BLE001
+            log.warning("%d-slayd: bo'sh rasm bloki olinmadi: %s", index + 1, exc)
+    return out
 
 
 # ───────────────────────────────────────────────── xira fon

@@ -216,6 +216,9 @@ async def main():
     print("4b) Klassik taqdimot (document_service)")
     await classic(bot, db)
 
+    print("4d) Tibbiy taqdimot: avval rasm, keyin matn")
+    await picture_first(TMP)
+
     print("4c) JPEG / WEBP surat")
     import io as _io
     from PIL import Image as _Im
@@ -381,6 +384,121 @@ async def classic(bot, db):
           any(c not in organ_titles for c in svc.together.calls), svc.together.calls)
     check("klassik: muallif xaritasida qoldiq yo'q", not DocumentService._library_credits,
           DocumentService._library_credits)
+
+
+async def picture_first(tmp):
+    from services.premium_presentation import html_slides, llm_client
+    from services.premium_presentation import prompts as P
+    from services.premium_presentation.designer import parse as dparse
+
+    real = library.manifest_items()
+    idx = match.Index(real, corpus=real)
+    titles = [idx.items[i]["title"] for i in match.topic_pictures(idx, "Yurak qon tomirlari")]
+    check("mavzu rasmlari: yurak ham, tomirlar ham", any("Heart" in t for t in titles)
+          and any(w in " ".join(titles) for w in ("Aorta", "Vein", "Arter")), titles)
+    check("mavzu rasmlari: bir xil nom takrorlanmaydi", len({t.lower() for t in titles}) == len(titles), titles)
+    sick = [idx.items[i] for i in match.topic_pictures(idx, "Yurak qon tomirlari kasalliklari", 10)]
+    check("kasallik mavzusida kasallik rasmlari oldinda",
+          sum(1 for it in sick if "Diseases" in (it.get("tags") or [])) >= 4, [it["title"] for it in sick])
+    check("tibbiy bo'lmagan mavzu — ro'yxat bo'sh", match.topic_pictures(idx, "Amir Temur davri") == [])
+
+    pictures = [{"key": "servier:a", "title": "Heart", "about": "Heart"},
+                {"key": "servier:b", "title": "Arterial wall", "about": "Arteries"},
+                {"key": "atlas3d:c", "title": "Coronary arteries", "about": "3D model"}]
+    asked = []
+
+    def fake_plan(system, prompt, **kw):
+        asked.append(prompt)
+        return {"fan": "biologiya", "slides": [
+            {"title": "Yurak", "brief": "muqova", "category": "muqova"},
+            {"title": "Reja", "brief": "reja", "category": "reja"},
+            {"title": "Yurak tuzilishi", "brief": "to'rt kamera", "category": "matn_rasm", "picture": 1},
+            {"title": "Kasallik raqamlari", "brief": "statistika", "category": "korsatkichlar", "picture": 2},
+            {"title": "Toj arteriyalar", "brief": "yurakni oziqlantiradi", "category": "kartalar", "picture": 3},
+            {"title": "Sog'lom turmush", "brief": "sport va ovqat", "category": "jarayon"},
+            {"title": "Arteriya devori", "brief": "uch qavat", "category": "matn_rasm", "picture": 3},
+            {"title": "Xulosa", "brief": "xulosa: asosiy fikrlar", "category": "yakun"}]}
+
+    saved = llm_client._call_openrouter
+    llm_client._call_openrouter = fake_plan
+    try:
+        with P.use("uz"):
+            plan = html_slides.plan_outline("Yurak qon tomirlari", 8, "uz", pictures=pictures)
+    finally:
+        llm_client._call_openrouter = saved
+    slides = plan["slides"]
+    check("reja so'roviga rasmlar ro'yxati qo'shiladi", "TIBBIY RASMLAR" in asked[0]
+          and "2. Arterial wall (Arteries)" in asked[0], asked[0][-600:])
+    check("rasmli slaydga reja tanlagan rasm", slides[2].get("picture", {}).get("key") == "servier:a"
+          and "«Heart»" in slides[2]["brief"], slides[2])
+    check("raqamli slaydga rasm biriktirilmaydi", "picture" not in slides[3] and slides[3]["category"] == "korsatkichlar",
+          slides[3])
+    check("kartalar → rasmli slayd (rasm reja tanlagani)", slides[4]["category"] == "matn_rasm"
+          and slides[4]["picture"]["key"] == "atlas3d:c", slides[4])
+    check("bitta rasm ikki slaydga emas", "picture" not in slides[6], slides[6])
+
+    body = ('<section class="slide"><div class="body"><div class="rasm" data-prompt="human heart">'
+            '<p class="rasm-matn">x</p></div></div></section>')
+    pinned_body = html_slides.pin_pictures([body, body, body], slides[:3])[2]
+    check("rasm blokiga kutubxona kaliti", 'data-lib="servier:a"' in pinned_body, pinned_body)
+
+    # fill_photos: biriktirilgan rasm aynan o'zi; sahna slaydiga kutubxona qidirilmaydi; anatomiyaga AI yo'q.
+    def page(h, p, key=""):
+        lib = f' data-lib="{key}"' if key else ""
+        return SLIDE.format(h=h, p=p).replace('data-prompt=', lib.strip() + ' data-prompt=', 1) if key \
+            else SLIDE.format(h=h, p=p)
+
+    pages = [page("Toj arteriyalar", "coronary arteries of the heart", "atlas3d:c"),
+             page("Sog'lom yurak uchun qoidalar", "person jogging in a park at sunrise"),
+             page("Yurak klapanlari", "heart valves opening and closing")]
+    fetched, searched, ai = [], [], []
+
+    def img(name, color):
+        path = os.path.join(tmp, name)
+        with open(path, "wb") as fh:
+            fh.write(png(color=color))
+        return path
+
+    async def pinned(key):
+        fetched.append(key)
+        return {"path": img(f"pin_{len(fetched)}.png", (10, 200, 10, 255)), "credit": "BodyParts3D (DBCLS)",
+                "license": "CC BY 4.0", "title": "Coronary arteries", "key": key}
+
+    async def lib(topic, slot_list):
+        searched.append([s["prompt"] for s in slot_list])
+        return [None] * len(slot_list)
+
+    async def web(topic, slot_list):
+        return [None] * len(slot_list)
+
+    def spare(topic):
+        return ["atlas3d:c", "servier:valves"]
+
+    async def gen(prompt):
+        ai.append(prompt)
+        return img(f"ai_{len(ai)}.png", (200, 200, 10, 255))
+
+    out, placed = await html_images.fill_photos(pages, limit=1, topic="Yurak qon tomirlari", find=web,
+                                                generate=gen, library=lib, pinned=pinned, spare=spare)
+    check("biriktirilgan rasm chegaradan tashqarida qolmaydi va aynan o'zi olinadi",
+          fetched[0] == "atlas3d:c" and "BodyParts3D (DBCLS) · CC BY 4.0" in out[0], fetched)
+    check("sahna tavsifli slaydga kutubxona qidirilmaydi",
+          all("jogging" not in p for batch in searched for p in batch), searched)
+
+    out, placed = await html_images.fill_photos(pages, limit=6, topic="Yurak qon tomirlari", find=web,
+                                                generate=gen, library=lib, pinned=pinned, spare=spare)
+    check("anatomiya topilmasa — mavzudagi boshqa kutubxona rasmi (ishlatilgani emas)",
+          "servier:valves" in fetched and placed == 3, fetched)
+    check("AI faqat sahnani chizadi", len(ai) == 1 and all("jogging" in a for a in ai), ai)
+
+    sec = ('<html><body><section class="slide k k-rasm-chap"><div class="rasm photo-in">'
+           f'<img class="photo fit" src="data:image/png;base64,{__import__("base64").b64encode(png()).decode()}">'
+           '</div><div class="k-text"><h2 class="title">Toj arteriyalar</h2><p class="lead">Lead</p>'
+           '<p class="k-p">Matn</p></div><p class="foot rasm-manba">BodyParts3D (DBCLS) · CC BY 4.0</p>'
+           '</section></body></html>')
+    spec = dparse.spec_of(sec, 3, 10)
+    check("vektor dizaynga rasm muallifi o'tadi", spec and spec.get("photo_credit") == "BodyParts3D (DBCLS) · CC BY 4.0",
+          spec and {k: v for k, v in spec.items() if k != "photo"})
 
 
 asyncio.run(main())

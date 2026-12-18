@@ -645,6 +645,19 @@ REPAIR = {
 PHOTO_BRIEF = (" — show it with the TEXT AND PHOTO block: on one side 1-2 flowing paragraphs that open one idea "
                "(full, connected sentences), on the other a real photograph that fits the topic.")
 
+# Medical deck: the list of ready library pictures goes to the planner (picture first, then text).
+PICTURES_PLAN = (
+    "\n\nMEDICAL PICTURES. The library has these exact medical pictures on this topic:\n"
+    "⟨list⟩\n"
+    "Build the plan around these pictures: make the slides that a picture can show 'matn_rasm', pick one "
+    "picture from the list for each and put its number in the \"picture\" field (for example "
+    "{\"title\": \"...\", \"brief\": \"...\", \"category\": \"matn_rasm\", \"picture\": 3}). The title and "
+    "content of such a slide must be EXACTLY about the organ, structure or process the picture shows. "
+    "Each picture once. Give ideas with no picture in the list (numbers, prevention, treatment steps) other "
+    "categories. About ⟨photos⟩ of every 10 slides should have a picture.\n")
+PICTURE_BRIEF = (" — The slide picture is ready: «⟨title⟩»⟨about⟩. The text explains exactly what the picture "
+                 "shows; the picture block's data-prompt describes the same thing.")
+
 LEADS = {
     "system": "You are the editor of a presentation. Reply with JSON only.",
     "item": "⟨n⟩. Title: ⟨title⟩\nText: ⟨text⟩",

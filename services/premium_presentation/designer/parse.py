@@ -95,13 +95,15 @@ def spec_of(page: str, index: int, total: int) -> Optional[Dict]:
     para = " ".join(_clean(e.text_content()) for e in _find(section, "k-p"))
     photo = _photo(section)
 
+    # Kutubxona rasmi muallifi (`.rasm-manba`, litsenziya talabi): vektor slaydga ham yoziladi.
+    credit = _first(section, "rasm-manba") if photo else ""
     if layout in deck_compose.PHOTO_LAYOUTS or layout == "rasm_fon":
         return {"kind": "photo", "layout": layout, "title": title, "lead": lead, "text": para, "photo": photo,
-                "photo_fit": _photo_fit(section)}
+                "photo_fit": _photo_fit(section), "photo_credit": credit}
     if layout == "iqtibos":
         return {"kind": "photo", "title": title, "quote": _first(section, "quote"),
                 "by": _first(section, "quote-by").lstrip("—– ").strip(), "text": para, "photo": photo,
-                "photo_fit": _photo_fit(section)}
+                "photo_fit": _photo_fit(section), "photo_credit": credit}
     if layout == "kartalar":
         items = [{"title": _first(c, "k-h"), "note": _first(c, "k-d")} for c in _all(section, "k-card")]
         return _items("group", title, lead, items)

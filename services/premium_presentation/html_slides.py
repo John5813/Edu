@@ -15,6 +15,7 @@ Slaydlar bo'laklab so'raladi: bitta so'rovda o'nta to'liq HTML hujjat
 so'ralsa, javob token chegarasiga urilib oxirgisi chala keladi.
 """
 
+import html as _html
 import logging
 import os
 import re
@@ -294,7 +295,8 @@ _CONCLUSION_BRIEF = {code: _conclusion_brief(code) for code in ("uz", "uz-cyrl",
 
 
 def plan_outline(topic: str, count: int, language: str,
-                 level: int = 2, volume: str = "kop", context: str = "") -> Dict:
+                 level: int = 2, volume: str = "kop", context: str = "",
+                 pictures: Optional[List[Dict]] = None) -> Dict:
     """Har slayd uchun sarlavha, bir qatorli mazmun va joylashuv kategoriyasi.
 
     Slaydlar bo'laklab yoziladi va har bo'lak avvalgisining HTML'ini
@@ -327,6 +329,7 @@ def plan_outline(topic: str, count: int, language: str,
         + prompts.fill(T["language"], target=prompts.target(language))
         # Mijoz istagi, materiali va internet faktlari: reja (sarlavhalar, slayd turlari) shularga qarab tuziladi.
         + (("\n\n" + context.strip() + "\n\n") if context.strip() else "")
+        + (_pictures_note(pictures, volume, language) if pictures else "")
         + T["json"]
     )
     raw, hint = [], ""
@@ -385,8 +388,13 @@ def plan_outline(topic: str, count: int, language: str,
         outline.append({"title": title, "brief": brief, "category": category, **({"padded": True} if padded else {})})
 
     outline = ensure_charts(outline, language, guess if guess in deck_logic.NARRATIVE else family)
-    outline = ensure_photos(outline, volume, language)
+    if pictures:
+        _take_pictures(outline, raw, pictures)
+    outline = ensure_photos(outline, volume, language,
+                            want=deck_logic.photo_quota(len(outline), volume, medical=True) if pictures else None)
     outline = exact_rules(outline, family, topic, language)
+    if pictures:
+        _picture_briefs(outline, volume, language)
     for item in outline:
         item.pop("padded", None)
     # Kod darajasida kategoriya almashtirilmaydi (ilgari shunday edi va
@@ -440,6 +448,10 @@ def _spread_planned_photos(outline: List[Dict], want: int) -> None:
     for index, item in enumerate(outline):
         if item["category"] != "matn_rasm":
             continue
+        # Kutubxona rasmi biriktirilgan slayd (tibbiy taqdimot) rasmsiz qilinmaydi: uning matni shu rasm haqida.
+        if item.get("picture") and len(kept) < want:
+            kept.append(index)
+            continue
         if (kept and index - kept[-1] <= 1) or len(kept) >= want:
             item["category"] = _PHOTO_SPARE
             log.info("%d-slayd: rasmli slayd ketma-ket yoki kvotadan ortiq — %s", index + 1, _PHOTO_SPARE)
@@ -447,9 +459,10 @@ def _spread_planned_photos(outline: List[Dict], want: int) -> None:
         kept.append(index)
 
 
-def ensure_photos(outline: List[Dict], volume: str = "kop", language: str = "uz") -> List[Dict]:
+def ensure_photos(outline: List[Dict], volume: str = "kop", language: str = "uz",
+                  want: Optional[int] = None) -> List[Dict]:
     count = len(outline)
-    want = deck_logic.photo_quota(count, volume)
+    want = deck_logic.photo_quota(count, volume) if want is None else want
     # Kam matnlida rasm joyini kompozitsiya almashtiradi — u yerda ketma-ket rasmli slaydlar mumkin.
     if volume != "kam":
         _spread_planned_photos(outline, want)
@@ -482,6 +495,84 @@ def ensure_photos(outline: List[Dict], volume: str = "kop", language: str = "uz"
     if volume != "kam":
         _assign_photo_sides(outline)
     return outline
+
+
+# ───────────────────────────────────────────── tibbiy taqdimot: avval rasm, keyin matn
+#
+# Tibbiy mavzuda reja kutubxonadagi tayyor rasmlar ro'yxatini ko'radi va rasmli slaydga bittasini biriktiradi
+# (`picture`). Slayd matni shu rasmda ko'rinadigan narsa haqida yoziladi, rasm blokiga esa kalit (`data-lib`)
+# qo'yiladi — `html_images.fill_photos` aynan shu rasmni oladi. Ilgari avval matn yozilib, keyin unga rasm
+# qidirilardi: «Sog'lom yurak uchun to'rt qoida» slaydiga yurak mushagi to'qimasi tushardi.
+
+def medical_pictures(topic: str, limit: int = 20) -> List[Dict]:
+    """Tibbiy mavzu va kutubxona ishlayotgan bo'lsa — mavzuga oid tayyor rasmlar, aks holda []."""
+    try:
+        from services import medlib, web_archive
+
+        if not web_archive.enabled() or not medlib.is_medical_deck(topic, []):
+            return []
+        pictures = medlib.topic_pictures(topic, limit)
+    except Exception as exc:                            # noqa: BLE001 — kutubxonasiz ham taqdimot chiqadi
+        log.warning("Tibbiy kutubxona rasmlari olinmadi: %s", exc)
+        return []
+    return pictures if len(pictures) >= 2 else []
+
+
+def _pictures_note(pictures: List[Dict], volume: str, language: str) -> str:
+    lines = "\n".join(f"{n}. {p['title']}" + (f" ({p['about']})" if p.get("about") else "")
+                      for n, p in enumerate(pictures, 1))
+    return prompts.fill(prompts.get(language).PICTURES_PLAN, list=lines,
+                        photos=deck_logic.photos_per_10(volume, medical=True))
+
+
+def _take_pictures(outline: List[Dict], raw: List, pictures: List[Dict]) -> None:
+    """Reja tanlagan rasm raqamlari (`picture`) → slaydga kutubxona rasmi. Bir rasm bir marta; muqova, reja,
+    xulosa va diagramma/misol kabi tuzilmali slaydlarga rasm biriktirilmaydi."""
+    used = set()
+    for index, item in enumerate(outline):
+        src = raw[index] if index < len(raw) and isinstance(raw[index], dict) else {}
+        try:
+            number = int(src.get("picture") or 0)
+        except (TypeError, ValueError):
+            number = 0
+        if not 1 <= number <= len(pictures) or number in used or not 1 < index < len(outline) - 1:
+            continue
+        if item["category"] not in ("matn_rasm", "iqtibos") + _PHOTO_CANDIDATES:
+            continue
+        used.add(number)
+        item["category"] = "matn_rasm" if item["category"] != "iqtibos" else "iqtibos"
+        item["picture"] = dict(pictures[number - 1])
+
+
+def _picture_briefs(outline: List[Dict], volume: str, language: str) -> None:
+    """Rasm biriktirilgan rasmli slayd mazmuniga rasm nomi qo'shiladi; rasmsiz qolgan slayddan kalit olinadi."""
+    photo_categories = ("matn_rasm", "iqtibos") if volume == "kam" else ("matn_rasm",)
+    P = prompts.get(language)
+    for item in outline:
+        picture = item.get("picture")
+        if not picture:
+            continue
+        if item["category"] not in photo_categories:
+            item.pop("picture", None)
+            continue
+        about = f" ({picture['about']})" if picture.get("about") else ""
+        item["brief"] = item["brief"] + prompts.fill(P.PICTURE_BRIEF, title=picture["title"], about=about)
+
+
+_LIB_TARGET = re.compile(r'(<div\b(?=[^>]*\bclass\s*=\s*["\'][^"\']*(?<![-\w])rasm(?![-\w]))'
+                         r'(?=[^>]*\bdata-prompt\s*=)(?![^>]*\bdata-lib\s*=))', re.IGNORECASE)
+
+
+def pin_pictures(bodies: List[str], outline: List[Dict]) -> List[str]:
+    """Rejada rasm biriktirilgan slaydning rasm blokiga kutubxona kaliti (`data-lib`) qo'yiladi."""
+    out = list(bodies)
+    for index, body in enumerate(out):
+        picture = outline[index].get("picture") if index < len(outline) else None
+        if not picture or not picture.get("key"):
+            continue
+        key = _html.escape(picture["key"], quote=True)
+        out[index] = _LIB_TARGET.sub(lambda m: m.group(1) + f' data-lib="{key}"', body, count=1)
+    return out
 
 
 def _assign_photo_sides(outline: List[Dict]) -> None:
@@ -1063,8 +1154,10 @@ def _write_slides(topic, slide_count, theme, language, level, preferences, sourc
     # Matn hajmi rang sxemasida turadi: "kam" — kompozitsiyalar (deck_compose), aks holda ko'p matnli bloklar.
     volume = "kam" if getattr(theme, "layout", "") == "kam" else "kop"
     kam = volume == "kam"
+    # Tibbiy mavzu: reja kutubxonadagi tayyor rasmlarga qarab tuziladi (avval rasm, keyin matn).
+    pictures = medical_pictures(topic)
     plan = plan_outline(topic, slide_count, language, level, volume,
-                        context=_plan_context(topic, language, preferences, source_text))
+                        context=_plan_context(topic, language, preferences, source_text), pictures=pictures)
     outline = chart_data.ground(plan["slides"], topic, language, level, sentences="1-2" if kam else "2-3")
     outline = chart_data.ground_kpis(outline, topic, language)
     if kam:
@@ -1202,6 +1295,8 @@ def _write_slides(topic, slide_count, theme, language, level, preferences, sourc
         slides = photo_sides(slides, outline)
         # Har slaydga sahna (fon, sarlavha, blok varianti): taqdimot bo'yicha eng kam ishlatilgani.
         slides = deck_art.direct(slides, getattr(theme, "style", ""))
+    if pictures:
+        slides = pin_pictures(slides, outline)
     return build_pages(slides, theme, language)
 
 

@@ -220,6 +220,42 @@ async def find(topic: str, slots: List[Dict[str, str]], bot=None, path: str = ""
     return out
 
 
+def topic_pictures(topic: str, limit: int = 20, path: str = "") -> List[Dict]:
+    """Reja uchun: omborda tayyor turgan, mavzuga oid rasmlar [{key, title, about}] (ko'pi bilan `limit`).
+
+    Reja slaydlarni shu rasmlarga qarab tuzadi va har rasmli slaydga bittasini biriktiradi — slayd matni
+    rasmda ko'rinayotgan narsa haqida yoziladi (avval matn, keyin rasm qidirilganda ular mos kelmasdi)."""
+    try:
+        index = _load_index(path)
+    except Exception as exc:
+        log.warning("Tibbiy kutubxona: katalog o'qilmadi: %s", exc)
+        return []
+    out = []
+    for i in match.topic_pictures(index, topic, limit):
+        it = index.items[i]
+        cats = [c for c in it.get("cats") or [] if c and not c.startswith(("Anatomy and", "Medical Spec", "3D"))]
+        about = " / ".join(dict.fromkeys(cats[-2:]))
+        if it.get("source") == "atlas3d" or (it.get("key") or "").startswith("atlas3d:"):
+            about = (about + " / " if about else "") + "3D model"
+        out.append({"key": it["key"], "title": it.get("title") or "", "about": about})
+    return out
+
+
+async def by_key(key: str, bot=None, path: str = "") -> Optional[Dict]:
+    """Rejada slaydga biriktirilgan rasm: {path, credit, license, title, key} yoki None."""
+    try:
+        index = await asyncio.to_thread(_load_index, path)
+    except Exception as exc:
+        log.warning("Tibbiy kutubxona: katalog o'qilmadi: %s", exc)
+        return None
+    for it in index.items:
+        if it["key"] == key:
+            local = await fetch(it, bot)
+            return {"path": local, "credit": it.get("credit") or "", "license": it.get("license") or "",
+                    "title": it.get("title") or "", "key": key} if local else None
+    return None
+
+
 # ───────────────────────────────────────── kesh va ombor
 
 def _bot(bot=None):
