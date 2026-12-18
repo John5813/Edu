@@ -1595,6 +1595,9 @@ def get_ai_target_keyboard(routing: Optional[bool] = None) -> InlineKeyboardMark
     keyboard.add(InlineKeyboardButton(
         text="💎 Zamonaviy taqdimot",
         callback_data="ai_model_target_premium"))
+    keyboard.add(InlineKeyboardButton(
+        text="🔌 Rasm API: Together / OpenRouter",
+        callback_data="img_provider_menu"))
     # Rasm modeli ham har xizmat uchun alohida: rasm eng qimmat qism,
     # shuning uchun arzon xizmatga arzon model qo'yish mumkin.
     for target, title in IMAGE_TARGET_TITLES.items():
@@ -1642,18 +1645,30 @@ IMAGE_TARGET_TITLES = {
 
 
 def get_image_model_selection_keyboard(current_model: str,
-                                       target: str) -> InlineKeyboardMarkup:
-    """Rasm modellari ro'yxati (Together AI)."""
-    from config import IMAGE_MODELS
+                                       target: str, provider: str = "together") -> InlineKeyboardMarkup:
+    """Tanlangan provayderning rasm modellari."""
+    from config import IMAGE_MODELS, OPENROUTER_IMAGE_MODELS
 
     keyboard = InlineKeyboardBuilder()
-    for model_key, model_info in IMAGE_MODELS.items():
+    models = OPENROUTER_IMAGE_MODELS if provider == "openrouter" else IMAGE_MODELS
+    for model_key, model_info in models.items():
         mark = "✅ " if model_key == current_model else ""
         keyboard.add(InlineKeyboardButton(
             text=f"{mark}{model_info['name']} - {model_info['price']}",
             callback_data=f"select_img_model_{target}_{model_key}"))
     keyboard.add(InlineKeyboardButton(text="⬅️ Orqaga",
                                       callback_data="ai_model_back"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
+
+def get_image_provider_keyboard(provider: str) -> InlineKeyboardMarkup:
+    keyboard = InlineKeyboardBuilder()
+    for key, name in (("together", "Together AI"), ("openrouter", "OpenRouter")):
+        keyboard.add(InlineKeyboardButton(
+            text=f"{'✅ ' if key == provider else ''}{name}",
+            callback_data=f"img_provider_set_{key}"))
+    keyboard.add(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="ai_model_back"))
     keyboard.adjust(1)
     return keyboard.as_markup()
 

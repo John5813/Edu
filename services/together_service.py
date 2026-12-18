@@ -5,11 +5,13 @@ import re
 import aiohttp
 import asyncio
 import base64
+import binascii
 import email.utils
 import httpx
 import time
 import uuid
 import random
+from types import SimpleNamespace
 from typing import Optional, Dict
 from together import Together
 from openai import AsyncOpenAI
@@ -138,6 +140,8 @@ def is_medical(*texts: str) -> bool:
 def image_price(model_id: str, aspect: str = "") -> Optional[float]:
     """Bitta rasm narxi ($). Piksel bo'yicha olinadigan model (`usd_per_mp`, masalan Qwen) — shu nisbatda
     so'raladigan o'lchamga qarab; qolganlari — `config.IMAGE_MODELS` dagi «~$0.03» yozuvidan. Ro'yxatda yo'q — None."""
+    if model_id.startswith("openrouter:"):
+        return None  # OpenRouter xarajati javobdagi usage.cost dan olinadi.
     info = _catalog_entry(model_id)
     if not info:
         return None
@@ -316,6 +320,8 @@ async def routed_chain(target: str, category: str) -> list:
 
     if category not in ROUTE_TARGETS:
         return await image_model_chain(target)
+    if await image_provider() == "openrouter":
+        return await image_model_chain(category)
     first = await chosen_image_model(category)
     extra = ["Qwen/Qwen-Image"] if first != "Qwen/Qwen-Image" else []
     out = list(dict.fromkeys(m for m in [first, *extra, *IMAGE_ROUTE_FALLBACKS] if m))
@@ -329,11 +335,12 @@ def _route_failed(model: str, category: str) -> None:
     try:
         from services import admin_alerts
 
+        advice = ("OpenRouter hisobida balans va model ruxsatini tekshiring" if model.startswith("openrouter:")
+                  else "Together hisobida model ochiqligini (Privacy → Passthrough models) tekshiring")
         admin_alerts.alert(
             f"image_route_{category}",
             f"ℹ️ Rasm: «{category}» toifasi modeli {model} ishlamadi, rasmlar zaxira model bilan "
-            "chizilyapti. Together hisobida model ochiqligini (Privacy → Passthrough models) tekshiring yoki admin "
-            "paneldan boshqa model tanlang.", cooldown=6 * 3600.0)
+            f"chizilyapti. {advice} yoki admin paneldan boshqa model tanlang.", cooldown=6 * 3600.0)
     except Exception:
         pass
 
@@ -346,11 +353,9 @@ class TogetherImageService:
     
     def __init__(self):
         self.api_key = os.getenv("TOGETHER_API_KEY")
-        if not self.api_key:
-            raise ValueError("TOGETHER_API_KEY environment variable is required")
         # _call_model owns retries, so SDK-level retries would multiply requests and
         # obscure the rate-limit headers needed to schedule the next attempt.
-        self._client = Together(api_key=self.api_key, max_retries=0)
+        self._client = Together(api_key=self.api_key, max_retries=0) if self.api_key else None
         self._own_clients = {}             # qo'shimcha botlarning o'z Together kalitlari bilan mijozlar
         self.image_semaphore = asyncio.Semaphore(
             max(1, int(os.getenv("TOGETHER_IMAGE_CONCURRENCY", "2"))))
@@ -360,8 +365,10 @@ class TogetherImageService:
         # qarang: `chosen_image_model`.
         
         self._ai_client = AsyncOpenAI(
-            api_key=os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY") or "dummy-key",
-            base_url=os.environ.get("AI_INTEGRATIONS_OPENROUTER_BASE_URL")
+            api_key=(os.environ.get("AI_INTEGRATIONS_OPENROUTER_API_KEY")
+                     or os.environ.get("OPENROUTER_API_KEY") or "dummy-key"),
+            base_url=(os.environ.get("AI_INTEGRATIONS_OPENROUTER_BASE_URL")
+                      or os.environ.get("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1")
         )
         # GPT-4o - rasm promptlari uchun (kuchliroq versiya)
         self.ai_model = "openai/gpt-4o"
@@ -510,7 +517,10 @@ class TogetherImageService:
             path = await self._save_response(response, stem)
             if path:
                 logger.info(f"Image generated with {model} ({target}, {category}): {path}")
-                _count_image(model, target, aspect)
+                if model.startswith("openrouter:"):
+                    _count_image(model, target, aspect, _response_cost(response))
+                else:
+                    _count_image(model, target, aspect)
                 _report_credit_errors(no_credit, drawn=True)
                 if category in ROUTE_TARGETS and chain and model != chain[0] \
                         and chain[0] not in {e.model for e in no_credit}:
@@ -556,7 +566,10 @@ class TogetherImageService:
             path = await self._save_response(response, stem)
             if path:
                 logger.info(f"Image generated with {model} ({stem}): {path}")
-                _count_image(model, stem)
+                if model.startswith("openrouter:"):
+                    _count_image(model, stem, cost=_response_cost(response))
+                else:
+                    _count_image(model, stem)
                 _report_credit_errors(no_credit, drawn=True)
                 return path
             logger.error(f"No image data from {model}")
@@ -569,6 +582,11 @@ class TogetherImageService:
 
         Har modelga o'z parametrlari: `steps` (qabul qiladiganiga), o'lcham (`sizes` — rasm nisbatiga mos),
         `negative_prompt` (qabul qiladiganiga)."""
+        if model.startswith("openrouter:"):
+            return await self._call_openrouter(prompt, model, aspect)
+        if not self.client:
+            logger.error("Together image API key is not configured")
+            return None
         extra = _model_params(model, aspect, negative)
 
         # Wrap the SDK call with a hard timeout (Together can hang on transient
@@ -645,6 +663,72 @@ class TogetherImageService:
                 else:
                     await asyncio.sleep(backoff)
 
+    async def _call_openrouter(self, prompt: str, model: str, aspect: str = "",
+                               attempts: int = 2, mark_unavailable: bool = True):
+        key = openrouter_image_key()
+        if not key:
+            logger.error("OpenRouter image API key is not configured")
+            return None
+        payload = {"model": model.removeprefix("openrouter:"), "prompt": prompt,
+                   "response_format": "b64_json", "n": 1}
+        if aspect in ("1:1", "4:3", "16:9"):
+            payload["aspect_ratio"] = aspect
+        url = "https://openrouter.ai/api/v1/images"
+        for attempt in range(attempts):
+            try:
+                async with self.image_semaphore:
+                    async with httpx.AsyncClient(timeout=IMAGE_TIMEOUT) as client:
+                        response = await asyncio.wait_for(
+                            client.post(url, headers={"Authorization": f"Bearer {key}"}, json=payload),
+                            timeout=IMAGE_TIMEOUT)
+                response.raise_for_status()
+                data = response.json()
+                if not isinstance(data, dict):
+                    logger.error("OpenRouter image model %s returned an invalid response", model)
+                    return None
+                images = data.get("data")
+                if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+                    logger.error("OpenRouter image model %s returned no image data", model)
+                    return None
+                item = images[0]
+                image_url = item.get("url")
+                image_data = item.get("b64_json")
+                if not ((isinstance(image_url, str) and image_url) or
+                        (isinstance(image_data, str) and image_data)):
+                    logger.error("OpenRouter image model %s returned an empty image", model)
+                    return None
+                usage = data.get("usage")
+                return SimpleNamespace(
+                    data=[SimpleNamespace(url=image_url if isinstance(image_url, str) else None,
+                                          b64_json=image_data if isinstance(image_data, str) else None)],
+                    usage=usage if isinstance(usage, dict) else {},
+                )
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                logger.warning("OpenRouter image model %s failed: HTTP %s: %s",
+                               model, status, exc.response.text[:300])
+                if status in (401, 402, 403):
+                    from services import admin_alerts
+                    admin_alerts.alert("openrouter_image_auth",
+                                       f"⚠️ OpenRouter rasm API xatosi: HTTP {status}. "
+                                       "API kaliti, balans va model ruxsatini tekshiring.")
+                if status not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                    if mark_unavailable:
+                        if status in (429, 500, 502, 503, 504):
+                            _unavailable[model] = time.monotonic() + _SLOW_TTL
+                        else:
+                            _mark_unavailable(model, f"HTTP {status}")
+                    return None
+                await asyncio.sleep(min(_retry_delay(exc, attempt), 10))
+            except (httpx.RequestError, asyncio.TimeoutError, ValueError) as exc:
+                logger.warning("OpenRouter image model %s request failed: %s", model, exc)
+                if attempt == attempts - 1:
+                    if mark_unavailable:
+                        _unavailable[model] = time.monotonic() + _SLOW_TTL
+                    return None
+                await asyncio.sleep(1)
+        return None
+
     async def _save_response(self, response, stem: str) -> Optional[str]:
         if not response.data:
             return None
@@ -657,8 +741,13 @@ class TogetherImageService:
         if getattr(item, "b64_json", None):
             filepath = os.path.join("temp", filename)
             os.makedirs("temp", exist_ok=True)
+            try:
+                content = base64.b64decode(item.b64_json, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                logger.error("Image response contains invalid base64: %s", exc)
+                return None
             with open(filepath, "wb") as f:
-                f.write(base64.b64decode(item.b64_json))
+                f.write(content)
             return filepath
         return None
 
@@ -1008,7 +1097,15 @@ _IMAGE_SERVICE = {"docs": "Hujjatlar", "presentation": "Oddiy taqdimot", "premiu
                   "med3d": "3D Anatomiya", "pro3d": "3D Pro"}
 
 
-def _count_image(model: str, source: str = "", aspect: str = "") -> None:
+def _response_cost(response) -> Optional[float]:
+    cost = getattr(response, "usage", {}).get("cost")
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
+        return float(cost)
+    logger.warning("OpenRouter image response did not include a valid usage.cost")
+    return None
+
+
+def _count_image(model: str, source: str = "", aspect: str = "", cost: Optional[float] = None) -> None:
     """AI nazorati: chizilgan rasm, uni chizgan model, xizmat (`source` — maqsad yoki fayl nomi boshi) va narxi
     (o'lchamga qarab, mikrodollarda — kunlik $ hisobi shundan)."""
     try:
@@ -1018,18 +1115,21 @@ def _count_image(model: str, source: str = "", aspect: str = "") -> None:
         ai_usage.record("image", model, service=ai_usage.current() or _IMAGE_SERVICE.get(source)
                         or _IMAGE_SERVICE.get(key) or "Boshqa")
         ai_usage.record("photo", ai_usage.PHOTO_AI)
-        price = image_price(model, aspect)
-        if price:
+        price = cost if cost is not None else image_price(model, aspect)
+        if price is not None and price > 0:
             ai_usage.record("cost", model, count=int(round(price * ai_usage.MICRO)))
     except Exception:
         pass
 
 
 def _catalog_entry(model_id: str) -> dict:
-    from config import IMAGE_MODELS
+    from config import IMAGE_MODELS, OPENROUTER_IMAGE_MODELS
 
-    for info in IMAGE_MODELS.values():
-        if info["id"].lower() == (model_id or "").lower():
+    is_openrouter = (model_id or "").startswith("openrouter:")
+    catalog = OPENROUTER_IMAGE_MODELS if is_openrouter else IMAGE_MODELS
+    raw_id = model_id.removeprefix("openrouter:") if is_openrouter else model_id
+    for info in catalog.values():
+        if info["id"].lower() == (raw_id or "").lower():
             return info
     return {}
 
@@ -1132,42 +1232,103 @@ def _env_default(target: str) -> str:
     return os.getenv("TOGETHER_IMAGE_MODEL") or IMAGE_MODELS[DEFAULT_IMAGE_MODEL]["id"]
 
 
-async def chosen_image_model(target: str) -> str:
-    """`target` xizmati uchun tanlangan model ID'si (bazadan, keshlab)."""
-    from config import IMAGE_MODELS
+def openrouter_image_key() -> str:
+    from services import sub_bots
+    return (sub_bots.key("openrouter") or os.getenv("AI_INTEGRATIONS_OPENROUTER_API_KEY")
+            or os.getenv("OPENROUTER_API_KEY") or "")
 
-    cached = _choice_cache.get(target)
+
+async def image_provider() -> str:
+    cached = _choice_cache.get("__provider__")
     if cached and cached[1] > time.monotonic():
         return cached[0]
-    model_id = _env_default(target)
+    from database.database import Database
+    try:
+        value = await Database.get_bot_setting("image_provider")
+    except Exception as exc:
+        logger.warning("Image provider setting unavailable: %s", exc)
+        raise
+    provider = value or "together"
+    if provider not in ("together", "openrouter"):
+        raise ValueError(f"Unknown image provider: {provider}")
+    _choice_cache["__provider__"] = (provider, time.monotonic() + _CHOICE_TTL)
+    return provider
+
+
+async def probe_openrouter_image(model_id: str) -> bool:
+    """Aynan shu model bilan bitta pullik rasm chizib, natijani tekshiradi."""
+    import tempfile
+    from PIL import Image
+
+    model = "openrouter:" + model_id
+    service = get_together_service()
+    response = await service._call_openrouter(
+        "A simple blue circle on a plain white background.", model, aspect="1:1",
+        attempts=1, mark_unavailable=False)
+    if response is None:
+        return False
+    _count_image(model, "admin_test", "1:1", _response_cost(response))
+    try:
+        with tempfile.TemporaryDirectory(prefix="image_probe_") as folder:
+            path = await service._save_response(response, os.path.join(folder, "probe"))
+            if not path:
+                logger.warning("OpenRouter image probe returned no usable image: %s", model_id)
+                return False
+            with Image.open(path) as image:
+                image.verify()
+    except (OSError, ValueError, SyntaxError) as exc:
+        logger.warning("OpenRouter image probe returned an invalid image (%s): %s", model_id, exc)
+        return False
+    return True
+
+
+async def chosen_image_model(target: str) -> str:
+    """`target` xizmati uchun tanlangan model ID'si (bazadan, keshlab)."""
+    from config import IMAGE_MODELS, OPENROUTER_IMAGE_MODELS, DEFAULT_OPENROUTER_IMAGE_MODEL
+
+    provider = await image_provider()
+    cache_key = f"openrouter:{target}" if provider == "openrouter" else target
+    cached = _choice_cache.get(cache_key)
+    if cached and cached[1] > time.monotonic():
+        return cached[0]
+    models = OPENROUTER_IMAGE_MODELS if provider == "openrouter" else IMAGE_MODELS
+    model_id = ("openrouter:" + models[DEFAULT_OPENROUTER_IMAGE_MODEL]["id"]
+                if provider == "openrouter" else _env_default(target))
     try:
         from database.database import Database
 
-        key = await Database.get_image_model(target)
-        if key in IMAGE_MODELS:
-            model_id = IMAGE_MODELS[key]["id"]
+        key = await Database.get_image_model(f"openrouter_{target}" if provider == "openrouter" else target)
+        if key in models:
+            model_id = ("openrouter:" if provider == "openrouter" else "") + models[key]["id"]
     except Exception as e:
         logger.warning(f"Image model choice unavailable ({target}): {e}")
-    _choice_cache[target] = (model_id, time.monotonic() + _CHOICE_TTL)
+    _choice_cache[cache_key] = (model_id, time.monotonic() + _CHOICE_TTL)
     return model_id
 
 
-def forget_image_model_choice(target: Optional[str] = None) -> None:
+def forget_image_model_choice(target: Optional[str] = None, model_id: Optional[str] = None) -> None:
     """Admin modelni almashtirgach keshni tozalaydi."""
     if target is None:
         _choice_cache.clear()
         _unavailable.clear()
     else:
-        model = _choice_cache.pop(target, (None,))[0]
-        _unavailable.pop(model, None)
+        for key in (target, f"openrouter:{target}"):
+            model = _choice_cache.pop(key, (None,))[0]
+            _unavailable.pop(model, None)
+        if model_id:
+            _unavailable.pop(model_id, None)
 
 
 async def image_model_chain(target: str) -> list:
     """Tanlangan model, keyin zaxiralar; yaqinda ishlamaganlar oxiriga."""
-    from config import IMAGE_MODEL_FALLBACKS, PRESENTATION_IMAGE_FALLBACKS
+    from config import (IMAGE_MODEL_FALLBACKS, PRESENTATION_IMAGE_FALLBACKS,
+                        OPENROUTER_IMAGE_FALLBACKS, OPENROUTER_IMAGE_MODELS)
 
     # Taqdimot va hujjatlar — arzon zaxiralar (FLUX.2 Dev, Qwen); 3D xizmatlar — o'z (eski) ro'yxati.
-    fallbacks = PRESENTATION_IMAGE_FALLBACKS if target in ROUTED_SERVICES else IMAGE_MODEL_FALLBACKS
+    if await image_provider() == "openrouter":
+        fallbacks = ["openrouter:" + OPENROUTER_IMAGE_MODELS[k]["id"] for k in OPENROUTER_IMAGE_FALLBACKS]
+    else:
+        fallbacks = PRESENTATION_IMAGE_FALLBACKS if target in ROUTED_SERVICES else IMAGE_MODEL_FALLBACKS
     chain = []
     for model in [await chosen_image_model(target), *fallbacks]:
         if model and model not in chain:

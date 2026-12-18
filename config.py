@@ -651,6 +651,48 @@ IMAGE_MODELS = {
 
 DEFAULT_IMAGE_MODEL = "juggernaut_pro"
 
+# OpenRouter Images API narxlari: 2026-12-18 holatiga, provayder va o'lchamga qarab o'zgarishi mumkin.
+OPENROUTER_IMAGE_MODELS = {
+    "or_klein": {
+        "id": "black-forest-labs/flux.2-klein-4b",
+        "name": "FLUX.2 Klein 4B",
+        "price": "dan $0.014/MP",
+        "description": "Tez va arzon, narxi rasm maydoniga bog'liq",
+    },
+    "or_krea_turbo": {
+        "id": "krea/krea-2-medium-turbo",
+        "name": "Krea 2 Medium Turbo",
+        "price": "~$0.015/rasm",
+        "description": "Tez va arzon tasvirlar",
+    },
+    "or_qwen_turbo": {
+        "id": "qwen/qwen-image-2.1-turbo",
+        "name": "Qwen Image 2.1 Turbo",
+        "price": "~$0.0184/rasm",
+        "description": "Odamlar va murakkab sahnalar uchun",
+    },
+    "or_riverflow_fast": {
+        "id": "sourceful/riverflow-v2.5-fast",
+        "name": "Riverflow 2.5 Fast",
+        "price": "~$0.019/rasm (1K)",
+        "description": "Tez, matn va kompozitsiyani yaxshi ushlaydi",
+    },
+    "or_flux_pro": {
+        "id": "black-forest-labs/flux.2-pro",
+        "name": "FLUX.2 Pro",
+        "price": "dan $0.03/MP",
+        "description": "Sifatli realistik rasmlar; narx rasm maydoniga bog'liq",
+    },
+    "or_seedream_lite": {
+        "id": "bytedance-seed/seedream-5-0-lite",
+        "name": "Seedream 5.0 Lite",
+        "price": "~$0.035/rasm",
+        "description": "Yuqori aniqlikdagi tasvirlar",
+    },
+}
+DEFAULT_OPENROUTER_IMAGE_MODEL = "or_klein"
+OPENROUTER_IMAGE_FALLBACKS = ["or_klein", "or_krea_turbo"]
+
 # ── Aqlli model tanlash (rasm mavzusiga qarab)
 # Hujjat va taqdimot rasmlari 3 toifaga bo'linadi (toifani matn yozuvchi AI beradi, bermasa kalit so'zlardan):
 #   general          — tarix, iqtisod, biznes, tabiat, binolar, buyumlar: xizmatning o'z modeli (sukut — Juggernaut,

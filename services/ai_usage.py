@@ -165,7 +165,7 @@ def _cost_block(today: Dict[str, Dict[str, int]]) -> str:
     if not total:
         return ""
     counts = today.get("image", {})
-    lines = [f"💵 Rasmlar xarajati (Together, taxminiy): ${total:.2f}"]
+    lines = [f"💵 Rasmlar xarajati (taxminiy): ${total:.2f}"]
     for name, usd in sorted(costs.items(), key=lambda item: -item[1])[:8]:
         n = counts.get(name, 0)
         lines.append(f"  • {name} — ${usd:.2f} ({n} ta × ${usd / n if n else 0:.4f})")

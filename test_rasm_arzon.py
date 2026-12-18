@@ -148,8 +148,13 @@ async def chosen(target):
     return config.IMAGE_ROUTE_DEFAULTS.get(target, JUG)
 
 
-real = (ts.routing_on, ts.chosen_image_model, ts.list_account_image_models if hasattr(ts, "list_account_image_models") else None)
+async def together_provider():
+    return "together"
+
+
+real = (ts.routing_on, ts.chosen_image_model, ts.image_provider)
 ts.routing_on, ts.chosen_image_model = yes, chosen
+ts.image_provider = together_provider
 ts._unavailable.clear()
 try:
     asyncio.run(run("Samarkand Registan square at sunset, no text", "Samarqand me'morchiligi"))
@@ -164,6 +169,7 @@ try:
     check("hujjatlar eski yo'lida (yozuv taqiqi suffiksi)", "text" in sent[0][1].lower(), sent)
 finally:
     ts.routing_on, ts.chosen_image_model = real[0], real[1]
+    ts.image_provider = real[2]
     ts._unavailable.clear()
 
 print("6) Har 10 slaydga rasm soni (admin)")

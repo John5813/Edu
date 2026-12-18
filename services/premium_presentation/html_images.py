@@ -277,7 +277,7 @@ _PROMPT = re.compile(r"\bdata-prompt\s*=\s*([\"'])(.*?)\1",
 def photos_enabled() -> bool:
     """Rasm chizdirish yoqilganmi.
 
-    Together kaliti bo'lsa — yoqilgan. Hisobda mablag' tugasa uni
+    Rasm API kaliti bo'lsa — yoqilgan. Hisobda mablag' tugasa uni
     `PREMIUM_PHOTOS=0` bilan o'chirish mumkin: har so'rov bekorga vaqt
     olmasin. O'chiq bo'lsa rasm o'rnida qo'shimcha matn turadi.
     """
@@ -287,7 +287,9 @@ def photos_enabled() -> bool:
     if flag in ("1", "true", "yes", "on", "ha"):
         return True
     from services import sub_bots
-    return bool(sub_bots.key("together") or os.getenv("TOGETHER_API_KEY"))
+    return bool(sub_bots.key("together") or os.getenv("TOGETHER_API_KEY")
+                or sub_bots.key("openrouter") or os.getenv("AI_INTEGRATIONS_OPENROUTER_API_KEY")
+                or os.getenv("OPENROUTER_API_KEY"))
 
 
 def photo_blocks(page: str) -> List[Tuple[int, int, str]]:
