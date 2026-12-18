@@ -13,6 +13,8 @@ os.environ.setdefault("BOT_TOKEN", "1:x")
 
 import httpx
 from PIL import Image
+from pptx import Presentation
+from pptx.util import Inches
 
 import config
 from bot.handlers import admin
@@ -82,7 +84,7 @@ class OpenRouterImageTests(unittest.IsolatedAsyncioTestCase):
         cb = Callback("img_model_target_presentation")
         await admin.image_model_target(cb, self.db)
         buttons = [button for row in cb.message.edits[0][1].inline_keyboard for button in row]
-        self.assertEqual(len([b for b in buttons if b.callback_data.startswith("select_img_model_")]), 6)
+        self.assertEqual(len([b for b in buttons if b.callback_data.startswith("select_img_model_")]), 10)
         self.assertTrue(all(info["price"] in " ".join(b.text for b in buttons)
                             for info in config.OPENROUTER_IMAGE_MODELS.values()))
 
@@ -109,7 +111,9 @@ class OpenRouterImageTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_each_model_uses_images_endpoint_and_saves_response(self):
         calls = []
-        image = b"image bytes"
+        buffer = io.BytesIO()
+        Image.new("RGB", (2, 2), "blue").save(buffer, format="PNG")
+        image = buffer.getvalue()
 
         def handle(request):
             calls.append(request)
@@ -126,20 +130,22 @@ class OpenRouterImageTests(unittest.IsolatedAsyncioTestCase):
                 with open(path, "rb") as saved:
                     self.assertEqual(saved.read(), image)
                 self.assertEqual(ts._response_cost(response), 0.0184)
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 10)
         for request, info in zip(calls, config.OPENROUTER_IMAGE_MODELS.values()):
             self.assertEqual(str(request.url), "https://openrouter.ai/api/v1/images")
             self.assertEqual(request.headers["authorization"], "Bearer test-key")
             self.assertEqual(json.loads(request.content), {
                 "model": info["id"], "prompt": "a landscape", "response_format": "b64_json",
-                "n": 1, "aspect_ratio": "16:9",
+                "n": 1, "aspect_ratio": "16:9", **info.get("request_params", {}),
             })
 
     async def test_failed_model_uses_only_openrouter_fallback_and_records_cost(self):
         await self.db.set_bot_setting("image_provider", "openrouter")
         await self.db.set_image_model("openrouter_docs", "or_qwen_turbo")
         calls = []
-        image = base64.b64encode(b"image bytes").decode()
+        buffer = io.BytesIO()
+        Image.new("RGB", (2, 2), "blue").save(buffer, format="PNG")
+        image = base64.b64encode(buffer.getvalue()).decode()
 
         def handle(request):
             model = json.loads(request.content)["model"]
@@ -177,7 +183,7 @@ class OpenRouterImageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sinovdan o'tmadi", cb.message.status_edits[0])
         self.assertFalse(cb.message.deleted)
 
-    async def test_probe_generates_and_validates_actual_images_for_six_models(self):
+    async def test_probe_generates_and_validates_actual_images_for_all_models(self):
         content = io.BytesIO()
         Image.new("RGB", (2, 2), "blue").save(content, format="PNG")
         encoded = base64.b64encode(content.getvalue()).decode()
@@ -198,8 +204,49 @@ class OpenRouterImageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([body["model"] for body in calls],
                          [info["id"] for info in config.OPENROUTER_IMAGE_MODELS.values()])
         self.assertTrue(all(body["aspect_ratio"] == "1:1" for body in calls))
-        self.assertEqual(count.call_count, 6)
+        self.assertEqual(count.call_count, 10)
         self.assertEqual(count.call_args.args[3], 0.015)
+
+    async def test_new_models_can_be_selected(self):
+        await self.db.set_bot_setting("image_provider", "openrouter")
+        with patch.object(ts, "probe_openrouter_image", new=AsyncMock(return_value=True)) as probe:
+            for key in ("or_recraft_flash", "or_flux3_klein", "or_gpt_image2", "or_seedream_flash"):
+                cb = Callback(f"select_img_model_docs_{key}")
+                await admin.select_image_model(cb, self.db)
+                self.assertIn("faol", cb.message.status_edits[-1])
+                self.assertEqual(await self.db.get_image_model("openrouter_docs"), key)
+                probe.assert_awaited_with(config.OPENROUTER_IMAGE_MODELS[key]["id"])
+
+    async def test_openrouter_webp_and_jpeg_are_saved_as_png(self):
+        service = ts.TogetherImageService()
+        for fmt in ("WEBP", "JPEG"):
+            source = io.BytesIO()
+            Image.new("RGB", (5, 3), "blue").save(source, format=fmt)
+            response = SimpleNamespace(
+                data=[SimpleNamespace(url=None, b64_json=base64.b64encode(source.getvalue()).decode())],
+                normalize_png=True,
+            )
+            path = await service._save_response(response, os.path.join(self.tmp.name, fmt))
+            with Image.open(path) as image:
+                self.assertEqual(image.format, "PNG")
+                self.assertEqual(image.size, (5, 3))
+            slides = Presentation()
+            slide = slides.slides.add_slide(slides.slide_layouts[6])
+            slide.shapes.add_picture(path, Inches(0), Inches(0))
+
+        source = io.BytesIO()
+        Image.new("RGB", (5, 3), "blue").save(source, format="WEBP")
+        downloaded = os.path.join(self.tmp.name, "downloaded.png")
+        with open(downloaded, "wb") as file:
+            file.write(source.getvalue())
+        response = SimpleNamespace(
+            data=[SimpleNamespace(url="https://example.test/image", b64_json=None)],
+            normalize_png=True,
+        )
+        with patch.object(service, "_download_image", new=AsyncMock(return_value=downloaded)):
+            path = await service._save_response(response, "download")
+        with Image.open(path) as image:
+            self.assertEqual(image.format, "PNG")
 
     async def test_probe_rejects_bad_image_and_does_not_retry_paid_request(self):
         calls = []

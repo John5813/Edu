@@ -671,6 +671,7 @@ class TogetherImageService:
             return None
         payload = {"model": model.removeprefix("openrouter:"), "prompt": prompt,
                    "response_format": "b64_json", "n": 1}
+        payload.update(_catalog_entry(model).get("request_params", {}))
         if aspect in ("1:1", "4:3", "16:9"):
             payload["aspect_ratio"] = aspect
         url = "https://openrouter.ai/api/v1/images"
@@ -702,6 +703,7 @@ class TogetherImageService:
                     data=[SimpleNamespace(url=image_url if isinstance(image_url, str) else None,
                                           b64_json=image_data if isinstance(image_data, str) else None)],
                     usage=usage if isinstance(usage, dict) else {},
+                    normalize_png=True,
                 )
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
@@ -737,7 +739,11 @@ class TogetherImageService:
         if getattr(item, "url", None):
             path = await self._download_image(item.url, filename)
             if path:
-                return path
+                if not getattr(response, "normalize_png", False):
+                    return path
+                path = await asyncio.to_thread(_normalize_image_png, path)
+                if path:
+                    return path
         if getattr(item, "b64_json", None):
             filepath = os.path.join("temp", filename)
             os.makedirs("temp", exist_ok=True)
@@ -748,6 +754,8 @@ class TogetherImageService:
                 return None
             with open(filepath, "wb") as f:
                 f.write(content)
+            if getattr(response, "normalize_png", False):
+                return await asyncio.to_thread(_normalize_image_png, filepath)
             return filepath
         return None
 
@@ -1103,6 +1111,31 @@ def _response_cost(response) -> Optional[float]:
         return float(cost)
     logger.warning("OpenRouter image response did not include a valid usage.cost")
     return None
+
+
+def _normalize_image_png(path: str) -> Optional[str]:
+    """OpenRouter JPEG/WebP rasmlarini fayl kengaytmasiga mos PNG ga o'tkazadi."""
+    import io
+    from PIL import Image
+
+    try:
+        with Image.open(path) as image:
+            image.load()
+            if image.format != "PNG":
+                converted = io.BytesIO()
+                png_image = image if image.mode in ("1", "L", "LA", "P", "RGB", "RGBA", "I", "I;16") \
+                    else image.convert("RGB")
+                png_image.save(converted, format="PNG")
+                with open(path, "wb") as output:
+                    output.write(converted.getvalue())
+        return path
+    except (OSError, ValueError, SyntaxError) as exc:
+        logger.error("OpenRouter image could not be converted to PNG: %s", exc)
+        try:
+            os.remove(path)
+        except OSError as cleanup_error:
+            logger.warning("Could not remove invalid image %s: %s", path, cleanup_error)
+        return None
 
 
 def _count_image(model: str, source: str = "", aspect: str = "", cost: Optional[float] = None) -> None:

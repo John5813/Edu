@@ -653,6 +653,32 @@ DEFAULT_IMAGE_MODEL = "juggernaut_pro"
 
 # OpenRouter Images API narxlari: 2026-12-18 holatiga, provayder va o'lchamga qarab o'zgarishi mumkin.
 OPENROUTER_IMAGE_MODELS = {
+    "or_recraft_flash": {
+        "id": "recraft/recraft-v4.1-flash-v2",
+        "name": "Recraft V4.1 Flash V2",
+        "price": "~$0.007/rasm",
+        "description": "Arzon va tez rasm generatsiyasi",
+    },
+    "or_flux3_klein": {
+        "id": "black-forest-labs/flux-3-image-klein",
+        "name": "FLUX 3 Image Klein",
+        "price": "~$0.009/rasm (1K)",
+        "description": "Arzon 1K tasvirlar",
+        "request_params": {"resolution": "1K"},
+    },
+    "or_gpt_image2": {
+        "id": "openai/gpt-image-2",
+        "name": "GPT Image 2",
+        "price": "low: $5/$30 mln token",
+        "description": "Arzon low sifati: kirish $5/M, rasm tokenlari $30/M; umumiy narx o'zgaradi",
+        "request_params": {"quality": "low"},
+    },
+    "or_seedream_flash": {
+        "id": "bytedance-seed/seedream-5-0-flash",
+        "name": "Seedream 5.0 Flash",
+        "price": "~$0.018/rasm",
+        "description": "Tez va arzon Seedream tasvirlari",
+    },
     "or_klein": {
         "id": "black-forest-labs/flux.2-klein-4b",
         "name": "FLUX.2 Klein 4B",

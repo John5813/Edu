@@ -19,12 +19,13 @@ Optional secrets used by feature areas:
 - `TOGETHER_API_KEY` — Together image generation
 
 The admin AI model settings include an image API selector. Together remains the default; OpenRouter and Together
-retain separate per-service and smart-category model choices. OpenRouter uses its Images API and a selection of six
+retain separate per-service and smart-category model choices. OpenRouter uses its Images API and a selection of ten
 models; displayed prices are estimates and may change with provider and image dimensions. If a selected OpenRouter
 model fails, the listed OpenRouter fallback models are tried, not Together. Selecting or reselecting an OpenRouter
 model generates one paid test image with that exact model; the choice is saved only if the image is valid.
 Independent 3D Pro/Katalog 3D image pipelines keep
 their own model settings.
+GPT Image 2 uses low quality to control token-based costs; FLUX 3 Image Klein uses the 1K tier.
 - `BRAVE_API_KEY` (yoki `BRAVE_SEARCH_API_KEY`) — taqdimot rasmlari avval internetdan (Brave Image Search) qidiriladi: mavzuga bitta so'rov, topilmagan slaydni AI chizadi. `PHOTO_SEARCH=0` — o'chirish
 - `FAL_API_KEY` — media and infographic generation
 - `OPENAI_API_KEY` — selected media and presentation helpers
